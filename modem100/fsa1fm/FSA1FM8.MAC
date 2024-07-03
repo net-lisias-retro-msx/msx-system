@@ -1,7 +1,17 @@
-;  
-;   FSA1FM8 -> Source re-created by Z80DIS 2.2
-;      Z80DIS was written by Kenneth Gielow
-;                            Palo Alto, CA
+; FSA1FM-0.MAC
+;
+; MSX-MODEM Panasonic FSA1FM
+;
+; Source re-created by Z80DIS 2.2
+; Z80DIS was written by Kenneth Gielow, Palo Alto, CA
+;
+; Code Copyrighted by ASCII and maybe others
+; Source comments by Arjen Zeilemaker
+;
+; Sourcecode supplied for STUDY ONLY
+; Recreation NOT permitted without authorisation of the copyrightholders
+;
+
         .Z80
         ORG	4090H
 
@@ -604,7 +614,7 @@ I.42EB:	DI
         POP	AF                      ; restore registers
         EI				; enable slot 3-3 in page 1
         EX	AF,AF'
-        LD	A,0A8H
+        LD	A,128+028H
         DI
         PUSH	AF
         PUSH	BC
@@ -665,7 +675,7 @@ I.42EB:	DI
         POP	AF                      ; restore registers
         EI
         EX	AF,AF'
-        LD	A,0AAH
+        LD	A,128+02AH
         DI
         PUSH	AF
         PUSH	BC

@@ -162,7 +162,7 @@ C.40CC:	JP	J$43AE                  ; get received byte (printer echo)
 ?.40CF:	JP	J$4362                  ; initialize download text/log flags
 ?.40D2:	JP	C.437A                  ; initialize printer echo flags
 ?.40D5:	JP	C.500D
-?.40D8:	JP	C.5320
+?.40D8:	JP	C.5320                  ; enable printer echo
 ?.40DB:	JP	C.534F                  ; finish printer echo
 ?.40DE:	JP	C.53E4                  ; cancel printer echo
 ?.40E1:	JP	C.4F02                  ; update counter
@@ -361,13 +361,13 @@ C.41DA:	PUSH	HL
 ;	     Outputs ________________________
 
 C$41E7:	CALL	C.42F8                  ; normal ?
-        JR	Z,J.420C                ; yep,
+        JR	Z,J.420C                ; yep, skip
         LD	A,(D$619C)
-        AND	A
+        AND	A                       ; extended printer mode ?
         LD	A,B
-        JR	Z,C.419B                ; print byte (with buffer)
-        BIT	5,(HL)
-        JR	NZ,J.420C
+        JR	Z,C.419B                ; nope, print byte (with buffer)
+        BIT	5,(HL)                  ; printer mode already activated ?
+        JR	NZ,J.420C               ; yep, skip init
         PUSH	BC
         LD	A,(D.61C5)
         AND	A                       ; english ?
@@ -378,7 +378,7 @@ J$4204:	CALL	C.42C7                  ; set printer mode
         POP	BC
         RET	C                       ; aborted, quit
         RET	Z                       ; time out, quit
-        SET	5,(HL)
+        SET	5,(HL)                  ; printer mode activated
 J.420C:	LD	A,(D.61C5)
         AND	A                       ; english ?
         LD	A,B
@@ -673,7 +673,7 @@ C.437A:	LD	A,(D.61C5)              ; english flag
         POP	BC
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine determine flags type
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -686,7 +686,7 @@ C.4392:	PUSH	BC
         POP	DE
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine determine flags type
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -739,7 +739,7 @@ C$43C8:	OR	A
         BIT	0,(IX+0)
         RES	0,(IX+0)
         RET	NZ
-        CALL	C.4392
+        CALL	C.4392                  ; determine flags type
         JR	C,J$4400                ; normal flags,
         JR	NZ,J$43EE               ; printer echo flags,
         LD	HL,(D$6094)             ; number of bytes in receive buffer (download text/log)
@@ -749,7 +749,7 @@ C$43C8:	OR	A
         PUSH	IX
         CALL	C.6000
         DEFB	0
-        DEFw	C.412C
+        DEFw	C.412C                  ; signal sender to resume if buffer almost empty, get received byte (download text/log)
         POP	IX
         JR	J.4414
 
@@ -760,7 +760,7 @@ J$43EE:	LD	HL,(D.6092)             ; number of bytes in receive buffer (printer 
         PUSH	IX
         CALL	C.6000
         DEFB	0
-        DEFW	C.412F
+        DEFW	C.412F                  ; signal sender to resume if buffer almost empty, get received byte (printer echo)
         POP	IX
         JR	J.4414
 
@@ -771,12 +771,12 @@ J$4400:	LD	HL,(D.6090)             ; number of bytes in receive buffer
         PUSH	IX
         CALL	C.6000
         DEFB	0
-        DEFW	C.40A2
+        DEFW	C.40A2                  ; wait for received byte
         POP	IX
         EI
-        RET	C
-        RET	Z
-        RET	M
+        RET	C                       ; CTRL-STOP, quit
+        RET	Z                       ; null byte, quit
+        RET	M                       ; error, quit
 J.4414:	LD	B,A
         LD	A,(D.6073)
         OR	A                       ; literal mode ?
@@ -841,7 +841,7 @@ J.447E:	OR	A
         INC	A                       ; 8 bits data byte ?
         LD	A,B
         RET	NZ                      ; nope, quit
-        CALL	C.4392
+        CALL	C.4392                  ; determine flags type
         LD	A,(D.61C5)              ; english flag
         JR	C,J.4495                ; normal flags,
         LD	A,(D.619A)              ; english flag download text/log
@@ -983,7 +983,7 @@ J$4559:	CP	')'
         JR	Z,J$456B
         CP	03H
         RET	NZ
-J$456B:	CALL	C.4392
+J$456B:	CALL	C.4392                  ; determine flags type
         LD	HL,D.61C5               ; english flag
         JR	C,J.457B                ; normal flags,
         LD	HL,D.619A
@@ -1003,7 +1003,7 @@ J$457D:	CP	" "
 J$458A:	CP	"&"
         RET	NZ
         LD	A,B
-        CALL	C.4392
+        CALL	C.4392                  ; determine flags type
         JR	C,J$459C                ; normal flags,
         RET	NZ                      ; printer echo flags, quit
         CP	":"
@@ -1486,9 +1486,9 @@ J$488C:	LD	IX,ERROR
 
 ; _COMINI
 
-C.4893:	CALL	C.5BD4			; evaluate comidentifier and check if this one
-        PUSH	BC
-        PUSH	DE
+C.4893:	CALL	C.5BD4			; evaluate com identifier and check if this one
+        PUSH	BC                      ; store string size
+        PUSH	DE                      ; store last BASIC character
         PUSH	HL
         EXX
         PUSH	HL
@@ -1507,16 +1507,16 @@ C.4893:	CALL	C.5BD4			; evaluate comidentifier and check if this one
         LD	(IY+12),A
         LDIR
         POP	HL
-        POP	DE
-        POP	BC
+        POP	DE                      ; restore last BASIC character
+        POP	BC                      ; restore string size
         LD	A,B
         AND	C
-        INC	A
-        JR	NZ,J$48D3
-        LD	A,D
-        AND	A
-        JR	Z,J$48C6
-        CP	":"
+        INC	A                       ; no string ?
+        JR	NZ,J$48D3               ; nope,
+        LD	A,D                     ; last BASIC character
+        AND	A                       ; end of line ?
+        JR	Z,J$48C6                ; yep,
+        CP	":"                     ; end of statement ?
 J$48C6:	JP	Z,J$492E
         CP	")"
         JR	Z,J$48EC
@@ -1530,8 +1530,8 @@ J$48D3:	PUSH	HL
         EXX
         POP	HL
         LD	A,B
-        AND	A
-        JR	Z,J$48E8
+        AND	A                       ; empty string ?
+        JR	Z,J$48E8                ; yep,
         PUSH	IY
         POP	DE
 J$48DF:	LD	A,(HL)
@@ -1573,7 +1573,7 @@ J$491C:	CALL	C.5B6E			; check for BASIC character
         LD	(D$6071),A              ; timeout value
 J.492A:	CALL	C.5B6E			; check for BASIC character
         DEFB	")"
-J$492E:	LD	(IY+4),4EH
+J$492E:	LD	(IY+4),"N"
         CALL	C.6000
         DEFB	0
         DEFW	C.411A                  ; initialize serial
@@ -1584,7 +1584,7 @@ J$492E:	LD	(IY+4),4EH
         JR	Z,J$4949                ; nope,
         CALL	C.6000
         DEFB	0
-        DEFW	C.4150
+        DEFW	C.4150                  ; RS232.STAT
 J$4949:	AND	A
         RET
 
@@ -1595,7 +1595,7 @@ D$4957:	DEFB	0
 
 ; _COMSTAT
 
-C.4958:	CALL	C.5821                  ; evaluate comidentifier and check if this one, check for "," locate variable and check for ")"
+C.4958:	CALL	C.5821                  ; evaluate com identifier and check if this one, check for "," locate variable and check for ")"
         RET	C
         CALL	C.6000
         DEFB	0
@@ -1609,13 +1609,13 @@ C.4958:	CALL	C.5821                  ; evaluate comidentifier and check if this 
 
 ; _COMBREAK
 
-C.496F:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.496F:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
         CALL	C.6000
         DEFB	0
         DEFW	C.40F9                  ; port open ?
         JP	Z,J.487B                ; nope, file not open error
-        LD	A,D
+        LD	A,D                     ; last BASIC character
         CP	","
         JR	Z,J$4992
         DEC	HL
@@ -1775,7 +1775,7 @@ J$4A2F:	CALL	C.4F02                  ; update counter
 ; _COMTERM
 
 C.4A50:	CALL	C.49B8                  ; store foreground, background and border color
-        CALL	C.5BD4			; evaluate comidentifier and check if this one
+        CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C$506C                  ; evaluate comterm mode
         DEC	HL
         CALL	C.5B76                  ; get next BASIC character
@@ -1787,7 +1787,7 @@ J$4A63:	CALL	C.6000
         DEFW    I$40F9                  ; port open ?
         JR	Z,J$4A70                ; nope,
         LD	A,0FFH
-        LD	(D$635C),A
+        LD	(D$635C),A              ; set ??? flag
 J$4A70:	PUSH	HL
         CALL	C.5BBB                  ; close all i/o channels
         XOR	A                       ; off hook
@@ -3402,13 +3402,13 @@ I$547B:
 
 ; _COMHELP
 
-C.5494:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.5494:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
-        LD	A,D
-        AND	A
-        JR	Z,J.54A6
-        CP	":"
-        JR	Z,J.54A6
+        LD	A,D                     ; last BASIC character
+        AND	A                       ; end of of line ?
+        JR	Z,J.54A6                ; yep,
+        CP	":"                     ; end of statement ?
+        JR	Z,J.54A6                ; yep,
         CALL	C.5B6E			; check for BASIC character
         DEFB	")"
 J.54A6:	PUSH	HL
@@ -3518,7 +3518,7 @@ C.5677:	DEFB	03EH                    ; NET flag
 
 C.5678:	XOR	A                       ; COM flag
 J$5679:	LD	(D.6065),A
-        CALL	C.5BD4			; evaluate comidentifier and check if this one
+        CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
 J$5682:	CALL	C.5B6E			; check for BASIC character
         DEFB	","
@@ -3557,13 +3557,13 @@ C.56B5:	DEFB	03EH                    ; NET flag
 
 C.56B6:	XOR	A                       ; COM flag
         LD	(D.6065),A
-        CALL	C.5BD4			; evaluate comidentifier and check if this one
+        CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
-        LD	A,D
-        AND	A
-        JR	Z,J.56CC
-        CP	":"
-        JR	Z,J.56CC
+        LD	A,D                     ; last BASIC character
+        AND	A                       ; end of line ?
+        JR	Z,J.56CC                ; yep,
+        CP	":"                     ; end of statement ?
+        JR	Z,J.56CC                ; yep,
         CALL	C.5B6E			; check for BASIC character
         DEFB	")"
 J.56CC:	LD	IX,OFFTRP
@@ -3577,13 +3577,13 @@ C.56D2:	DEFB	03EH                    ; NET flag
 
 C.56D3:	XOR	A                       ; COM flag
         LD	(D.6065),A
-        CALL	C.5BD4			; evaluate comidentifier and check if this one
+        CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
-        LD	A,D
-        AND	A
-        JR	Z,J.56E9
-        CP	3AH	; ":"
-        JR	Z,J.56E9
+        LD	A,D                     ; last BASIC character
+        AND	A                       ; end of line ?
+        JR	Z,J.56E9                ; yep,
+        CP	":"                     ; end of statement ?
+        JR	Z,J.56E9                ; yep,
         CALL	C.5B6E			; check for BASIC character
         DEFB	")"
 J.56E9:	LD	IX,ONTRP
@@ -3597,13 +3597,13 @@ C.56EF:	DEFB	03EH                    ; NET flag
 
 C.56F0:	XOR	A                       ; COM flag
         LD	(D.6065),A
-        CALL	C.5BD4			; evaluate comidentifier and check if this one
+        CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
-        LD	A,D
-        AND	A
-        JR	Z,J.5706
-        CP	":"
-        JR	Z,J.5706
+        LD	A,D                     ; last BASIC character
+        AND	A                       ; end of line ?
+        JR	Z,J.5706                ; yep,
+        CP	":"                     ; end of statement ?
+        JR	Z,J.5706                ; yep,
         CALL	C.5B6E			; check for BASIC character
         DEFB	")"
 J.5706:	LD	IX,STPTRP               ; disable trap
@@ -3794,7 +3794,7 @@ C.57E0:	PUSH	HL                      ; store BASIC pointer
 
 ; _NETCONFIG
 
-C.57ED:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.57ED:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
         CALL	C.5B6E			; check for BASIC character
         DEFB	","
@@ -3812,7 +3812,7 @@ C.57ED:	CALL	C.5BD4			; evaluate comidentifier and check if this one
 
 ; _NETSTAT
 
-?.580D:	CALL	C.5821                  ; evaluate comidentifier and check if this one, check for "," locate variable and check for ")"
+?.580D:	CALL	C.5821                  ; evaluate com identifier and check if this one, check for "," locate variable and check for ")"
         RET	C
         PUSH	HL                      ; store BASIC pointer
         CALL	C.6000
@@ -3824,11 +3824,11 @@ J.5818:	LD	(DAC+2),HL              ; store result in DAC
         AND	A
         RET
 
-;	  Subroutine evaluate comidentifier and check if this one, check for "," locate variable and check for ")"
+;	  Subroutine evaluate com identifier and check if this one, check for "," locate variable and check for ")"
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5821:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.5821:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
 
 ;	  Subroutine check for "," locate variable and check for ")"
@@ -3848,12 +3848,12 @@ C$5827:	CALL	C.5B6E			; check for BASIC character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5835:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.5835:	CALL	C.5BD4			; evaluate com identifier and check if this one
         JR	J.585D                  ; illegal function call
 
 ; _NETHOOK
 
-C.583A:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.583A:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
         CALL	C.5B6E			; check for BASIC character
         DEFB	","
@@ -3875,7 +3875,7 @@ J.585D:	JP	J$4884		        ; illegal function call error
 
 ; _NETSPK
 
-?.5860:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+?.5860:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
         CALL	C.5B6E			; check for BASIC character
         DEFB	","
@@ -3897,7 +3897,7 @@ J.585D:	JP	J$4884		        ; illegal function call error
 
 C.5881:	LD	DE,0FFFFH               ; default mode = -1, default parameter2 = -1
         LD	A,0FFH                  ; default = no protocol
-        CALL	C.5A22                  ; evaluate comidentifier with option and two optional parameters
+        CALL	C.5A22                  ; evaluate com identifier with option and two optional parameters
         RET	C
         CP	0FFH                    ; protocol specified ?
         JR	NZ,J.585D               ; yep, illegal function call
@@ -3929,7 +3929,7 @@ C.5881:	LD	DE,0FFFFH               ; default mode = -1, default parameter2 = -1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.58B3:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.58B3:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
         CALL	C.5B6E			; check for BASIC character
         DEFB	","
@@ -3952,7 +3952,7 @@ C.58B3:	CALL	C.5BD4			; evaluate comidentifier and check if this one
 
 C.58D8:	LD	A,"O"                   ; default = O (originate)
         LD	DE,002FFH               ; default dial protocol = -1, default modem protocol = 2 (CCITT V21 300bps Full duplex)
-        CALL	C.5A22                  ; evaluate comidentifier with option and two optional parameters
+        CALL	C.5A22                  ; evaluate com identifier with option and two optional parameters
         RET	C
         SUB	'O'                     ; originate ?
         JR	Z,J.58EC                ; yep,
@@ -4013,7 +4013,7 @@ J$593E:	LD	(D.606D),DE             ; store receiver baudrate
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5948:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.5948:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
         XOR	A
         INC	A
@@ -4023,7 +4023,7 @@ C.5948:	CALL	C.5BD4			; evaluate comidentifier and check if this one
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5952:	CALL	C.5BD4			; evaluate comidentifier and check if this one
+C.5952:	CALL	C.5BD4			; evaluate com identifier and check if this one
         CALL	C.5C3D                  ; check for empty or no string
         XOR	A
 J$5959:	PUSH	AF                      ; store DIAL/DIALC flag
@@ -4144,13 +4144,13 @@ J.5A19:	CALL	C.6000
         AND	A
         RET
 
-;	  Subroutine evaluate comidentifier with option and two optional timer parameters
+;	  Subroutine evaluate com identifier with option and two optional timer parameters
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.5A22:	LD	(D.6065),A              ; store protocol default
         LD	(D.6066),DE             ; store timer #1 and #2 defaults
-        CALL	C.5BD4			; evaluate comidentifier and check if this one
+        CALL	C.5BD4			; evaluate com identifier and check if this one
         LD	A,B
         AND	C
         INC	A                       ; no string ?
@@ -4196,7 +4196,7 @@ J$5A6D:	LD	A,(D.6065)              ; protocol
 
 C.5A72:	LD	A,"T"                   ; default protocol = T
         LD	DE,0                    ; default timer #1 = 0, default timer #2 = 0
-        CALL	C.5A22                  ; evaluate comidentifier with option and two optional parameters
+        CALL	C.5A22                  ; evaluate com identifier with option and two optional parameters
         RET	C
         CALL	C.5A82                  ; store protocol and timer values
         RET	NC                      ; no error, quit
@@ -4495,7 +4495,7 @@ C.5BC8:	PUSH	IY
         RET
 
 
-;	  Subroutine evaluate comidentifier and check if this one
+;	  Subroutine evaluate com identifier and check if this one
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

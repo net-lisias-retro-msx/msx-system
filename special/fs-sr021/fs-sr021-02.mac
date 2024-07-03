@@ -9193,7 +9193,7 @@ J$34B0:	IN	A,(0DBH)
 ;
 ;	-----------------
 J$34B9:	LD	A,(D.D49E)
-	BIT	6,A			; ? extension found ?
+	BIT	6,A			; panasonic JIS2 ROM ?
 	JR	Z,J$34C6		; nope,
 	CALL	C$355F
 	JP	J.3556			; quit
@@ -9203,7 +9203,7 @@ J$34C6:	CALL	C.0C10
 	JP	J.3477
 
 J$34CE:	LD	A,(D.D49E)
-	BIT	6,A			; ? extension found ?
+	BIT	6,A			; panasonic JIS2 ROM ?
 	JR	Z,J$34DB		; nope,
 	CALL	C$359E
 	JP	J.3556			; quit
@@ -9223,7 +9223,7 @@ J$34E3:	LD	HL,I.D1BD
 ;
 ;	-----------------
 J$34F6:	LD	A,(D.D49E)
-	BIT	6,A			; ? extension found ?
+	BIT	6,A			; panasonic JIS2 ROM ?
 	JR	Z,J$3503		; nope,
 	CALL	C$35C5
 	JP	J.3556			; quit

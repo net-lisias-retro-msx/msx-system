@@ -188,6 +188,7 @@ D.7FC0	EQU	7FC0H			; segment select / line status
 ;   b7 = send break disabled
 ;   b3 = disable receiver
 ; NCU register 2, write
+;   b7 = pulse dial
 ; NCU register 3, write
 ;   transmitter data
 
@@ -235,20 +236,20 @@ C.4034:	DI
 
 	DEFS	4040H-$,0
 
-; MSX modem jump table
+; MSX modem vendor specific jump table
 
 I$4040:	JP	C.4327                  ; CTRL-STOP pressed (reset STOP flag) ?
-I$4043:	JP	J.5216                  ; clear receive buffer
-I$4046:	JP	C.5FA7                  ; get carrier detect status
-I$4049:	JP	C.5676			; RS232.LOC
+?.4043:	JP	J.5216                  ; clear receive buffer
+?.4046:	JP	C.5FA7                  ; get carrier detect status
+?.4049:	JP	C.5676			; RS232.LOC
 ?.404C:	JP	C.55DB			; RS232.GETCHR
-I.404F:	JP	C.5CCF			; RS232.SNDCHR
-I.4052:	JP	C.5C3F                  ; wait for received byte
-I.4055:	JP	C.434E			; echo to screen/printer (literal)
-I$4058:	JP	J$5FAC			; initialize dial tone detect
-I.405B:	JP	J$5FC1			; finish dial tone detect
-I.405E:	JP	C.43F9                  ; counter #1, clear
-I$4061:	JP	C.440C			; counter #1, get number of seconds
+?.404F:	JP	C.5CCF			; RS232.SNDCHR
+?.4052:	JP	C.5C3F                  ; wait for received byte
+?.4055:	JP	C.434E			; echo to screen/printer (literal)
+?.4058:	JP	J$5FAC			; initialize dial tone detect
+?.405B:	JP	J$5FC1			; finish dial tone detect
+?.405E:	JP	C.43F9                  ; counter #1, clear
+?.4061:	JP	C.440C			; counter #1, get number of seconds
 ?.4064:	JP	C.43AC			; get my slotid
 ?.4067:	JP	C.4736			; comterm
 ?.406A:	JP	J$45DA                  ; comterm ??
@@ -428,21 +429,21 @@ J$415C:	DI
 	EI
 	PUSH	AF
 	LD	HL,HOKVLD
-	BIT	0,(HL)
-	JR	NZ,J$41B1
+	BIT	0,(HL)			; EXTBIO initialized ?
+	JR	NZ,J$41B1		; yep, skip
 	SET	0,(HL)
 	LD	HL,EXTBIO
 	LD	B,5
 J$41AC:	LD	(HL),0C9H
 	INC	HL
-	DJNZ	J$41AC
+	DJNZ	J$41AC			; initialize EXTBIO
 J$41B1:	XOR	A
-	LD	DE,256*8+1
+	LD	DE,256*8+1		; device = serial, function = return number of channels
 	CALL	EXTBIO
 	LD	HL,D.604A
 	LD	(HL),A			; store serial number
 	XOR	A
-	LD	DE,256*0+1
+	LD	DE,256*0+1		; device = broadcast, function = return number of trap entries used
 	CALL	EXTBIO
 	ADD	A,A
 	ADD	A,A
@@ -554,12 +555,12 @@ I$424B:	RST	30H
 
 
 I$4250:	PUSH	DE
-	LD	E,02H	; 2 
+	LD	E,2			; function = disable interrupt
 	JR	J$4258
 
 ?.4255:	PUSH	DE
-	LD	E,03H	; 3 
-J$4258:	LD	D,0
+	LD	E,3			; function = enable interrupt
+J$4258:	LD	D,0			; device = broadcast
 	PUSH	IX
 	PUSH	IY
 	CALL	EXTBIO
@@ -613,9 +614,9 @@ J$427B:	PUSH	AF
 
 ; build device name table
 
-J$4294:	LD	A,08H                   ; MSX-serial device 
+J$4294:	LD	A,08H                   ; device = MSX-serial 
 	CALL	C.4311			; write byte to slot
-	LD	A,00H
+	LD	A,0			; reserved byte
 	CALL	C.4311			; write byte to slot
 J$429E:	JP	J.430C                  ; continue with EXTBIO chain
 
@@ -662,7 +663,7 @@ J$42C9:	LD	A,E
 	CALL	C.4311			; write byte to slot
 	LD	A,11H			; maker ID = SONY
 	CALL	C.4311			; write byte to slot
-	LD	A,00H			; reserved byte
+	LD	A,0			; reserved byte
 	CALL	C.4311			; write byte to slot
 J.42E7:	JR	J.430C                  ; continue with EXTBIO chain
 
@@ -683,7 +684,7 @@ J$42F7:	CALL	C.43AC			; get my slotid
 	CALL	C.4311			; write byte to slot
 	LD	A,HIGH I.40A9
 	CALL	C.4311			; write byte to slot
-	LD	A,00H			; reserved byte
+	LD	A,0			; reserved byte
 	CALL	C.4311			; write byte to slot
 J.430C:	POP	AF
 	RET
@@ -691,7 +692,7 @@ J.430C:	POP	AF
 ; return number of channels
 
 J$430E:	POP	AF
-	INC	A
+	INC	A			; 1 channel
 	RET
 
 ;	  Subroutine write byte to slot
@@ -865,9 +866,9 @@ C.43AC:	PUSH	BC
 	IN	A,(0A8H)
 	RRCA
 	RRCA
-	AND	03H	; 3 
+	AND	03H
 	LD	C,A
-	LD	B,00H
+	LD	B,0
 	LD	HL,EXPTBL
 	ADD	HL,BC
 	LD	A,(HL)
@@ -879,7 +880,7 @@ C.43AC:	PUSH	BC
 	INC	HL
 	INC	HL
 	LD	A,(HL)
-	AND	0CH	; 12 
+	AND	0CH
 	OR	C
 	POP	HL
 	POP	BC
@@ -983,7 +984,7 @@ C.441F:	EI
 	SCF				; statement not recognized
 	RET	NZ			; yep, quit
 	CALL	C$442F
-	RET	C			; statement not recognzied, quit
+	RET	C			; statement not recognized, quit
 	PUSH	DE
 	RET				; continue with statement handler
 
@@ -995,50 +996,50 @@ C$442F:	PUSH	BC
 	PUSH	HL
 	LD	HL,PROCNM
 	LD	BC,256*'O'+'M'
-	LD	DE,I$4484
+	LD	DE,I$4484		; table with COM statements
 	LD	A,(HL)
 	INC	HL
-	CP	"C"
-	JR	Z,J.4450
+	CP	"C"			; possible COM statement ?
+	JR	Z,J.4450		; yep,
 	LD	BC,256*'E'+'T'
-	LD	DE,I$44C8
-	CP	"N"
-	JR	Z,J.4450
+	LD	DE,I$44C8		; table with NET statement
+	CP	"N"			; possible NET statement ?
+	JR	Z,J.4450		; yep,
 	DEC	HL
-	LD	DE,I$4509
+	LD	DE,I$4509		; table with other statements
 	JR	J.445A
 
 J.4450:	LD	A,(HL)
-	CP	B
-	JR	NZ,J.446F
+	CP	B			; 2nd character correct ?
+	JR	NZ,J.446F		; nope, quit
 	INC	HL
 	LD	A,(HL)
-	CP	C
-	JR	NZ,J.446F
+	CP	C			; 3rd character correct ?
+	JR	NZ,J.446F		; nope, quit
 	INC	HL
 J.445A:	LD	A,(DE)
-	INC	A
-	JR	Z,J.446F
+	INC	A			; end of table ?
+	JR	Z,J.446F		; yep, quit
 	PUSH	HL
-	CALL	C.4473
+	CALL	C.4473			; check if statement
 	POP	HL
-	JR	Z,J$4469
+	JR	Z,J$4469		; yep,
 	INC	DE
-	INC	DE
+	INC	DE			; next statement
 	JR	J.445A
 
 J$4469:	EX	DE,HL
 	INC	HL
 	LD	E,(HL)
 	INC	HL
-	LD	D,(HL)
-	DEFB	06H
+	LD	D,(HL)			; statement handler
+	DEFB	6			; LD B,x : trick to skip next instruction
 J.446F:	SCF
 	POP	HL
 	POP	BC
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine check if statement
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1410,21 +1411,21 @@ C.46C0:	CALL	C.46A3
 ;	     Outputs ________________________
 
 C.46CB:	LD	A,B
-	OR	C
-	RET	Z
+	OR	C			; end of string ?
+	RET	Z			; yep, quit
 	LD	A,(HL)
-	INC	HL
-	DEC	BC
+	INC	HL			; update pointer in string
+	DEC	BC			; update size left
 	CP	"\"
 	SCF
-	CCF
+	CCF				; clear Cx
 	RET	NZ
 	LD	A,B
-	OR	C
-	RET	Z
+	OR	C			; end of string ?
+	RET	Z			; yep, quit
 	LD	A,(HL)
-	INC	HL
-	DEC	BC
+	INC	HL			; update pointer in string
+	DEC	BC			; update size left
 	LD	D,A
 	CALL	C.43A3			; to upper
 	CP	"P"
@@ -1434,62 +1435,62 @@ C.46CB:	LD	A,B
 	CP	"B"
 	JR	Z,J$471E
 J$46EC:	CALL	C.4AC5			; is hexadecimal character ?
-	JR	C,J$4703
+	JR	C,J$4703		; nope,
 	ADD	A,A
 	ADD	A,A
 	ADD	A,A
-	ADD	A,A
+	ADD	A,A			; *16
 	LD	E,A
 	LD	A,B
-	OR	C
-	RET	Z
+	OR	C			; end of string ?
+	RET	Z			; yep, quit
 	LD	A,(HL)
 	INC	HL
 	DEC	BC
 	CALL	C.4AC5			; is hexadecimal character ?
-	JR	C,C.46CB
+	JR	C,C.46CB		; nope,
 	OR	E
 	LD	D,A
 J$4703:	XOR	A
-	INC	A
+	INC	A			; Clear Cx, Clear Zx
 	LD	A,D
 	RET
 
 J$4707:	LD	A,B
-	OR	C
-	RET	Z
+	OR	C			; end of string ?
+	RET	Z			; yep, quit
 	LD	A,(HL)
-	INC	HL
-	DEC	BC
-	CP	"0"
-	JR	C,C.46CB
-	CP	"9"+1
-	JR	NC,C.46CB
+	INC	HL			; update pointer in string
+	DEC	BC			; update size left
+	CP	"0"			; valid digit ?
+	JR	C,C.46CB		; nope,
+	CP	"9"+1			; valid digit ?
+	JR	NC,C.46CB		; nope,
 	SUB	"0"
-	SCF
+	SCF				; Cx set
 	RET	NZ
 	LD	A,10
-	OR	A
-	SCF
+	OR	A			; Zx reset
+	SCF				; Cx set
 	RET
 
 J$471E:	LD	A,B
-	OR	C
-	RET	Z
+	OR	C			; end of string ?
+	RET	Z			; yep, quit
 	LD	A,(HL)
-	INC	HL
-	DEC	BC
+	INC	HL			; update pointer in string
+	DEC	BC			; update size left
 	CALL	C.43A3			; to upper
 	CP	"K"
 	JR	NZ,J$4730
 	OR	A
 	LD	A,0
-	SCF
+	SCF				; Cx set
 	RET
 
-J$4730:	DEC	HL
-	INC	BC
-	LD	A,42H	; "B"
+J$4730:	DEC	HL			; update pointer in string
+	INC	BC			; size left
+	LD	A,"B"
 	JR	J$46EC
 
 ;	  Subroutine comterm
@@ -1554,7 +1555,7 @@ J.479A:	PUSH	BC
 	AND	A			; carrier ?
 	JR	NZ,J.47DC		; nope,
 	CALL	C.46CB
-	JR	Z,J.47DF
+	JR	Z,J.47DF		; end of string,
 	JR	NC,J$47C8
 	OR	A
 	JR	NZ,J$47B1
@@ -2028,7 +2029,7 @@ C.4AA8:	PUSH	BC
 	CALL	C.4695			; wait for received byte
 	JR	C,J.4AC3
 	CALL	C.4AC5			; is hexadecimal character ?
-	JR	C,J.4AC3
+	JR	C,J.4AC3		; nope,
 	ADD	A,A
 	ADD	A,A
 	ADD	A,A
@@ -2037,7 +2038,7 @@ C.4AA8:	PUSH	BC
 	CALL	C.4695			; wait for received byte
 	JR	C,J.4AC3
 	CALL	C.4AC5			; is hexadecimal character ?
-	JR	C,J.4AC3
+	JR	C,J.4AC3		; nope,
 	ADD	A,B
 J.4AC3:	POP	BC
 	RET
@@ -2469,9 +2470,9 @@ J$4CC2:	CP	5			; valid trap ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.4CC7:	PUSH	HL
+C.4CC7:	PUSH	HL			; store BASIC pointer
 	CALL	C.5053			; close all i/o channels
-	POP	HL
+	POP	HL			; restore BASIC pointer
 	CALL	C.45CB			; store screen color settings
 	CALL	C.6000			; inter segment call (EI)
 	DEFB	4
@@ -2664,20 +2665,20 @@ J$4DD7:	LD	A,D			; modem type
 	JR	NC,J.4DCA		; nope, illegal function call
 	CALL	C.5C1C			; set originate/answer mode
 	LD	A,E
-	LD	C,00H
-	OR	A
-	JR	Z,J.4DF9
-	LD	C,03H
-	CP	1
-	JR	Z,J.4DF9
-	LD	C,02H
-	CP	2
-	JR	Z,J.4DF9
-	LD	C,0FFH
-	CP	0FFH			; default ?
+	LD	C,0
+	OR	A			; dailer mode DTMF ?
 	JR	Z,J.4DF9		; yep,
-	LD	C,04H
-J.4DF9:	CALL	C$58FE
+	LD	C,3
+	CP	1			; dailer mode pulse 20 pps ?
+	JR	Z,J.4DF9		; yep,
+	LD	C,2
+	CP	2			; dailer mode pulse 10 pps ?
+	JR	Z,J.4DF9		; yep,
+	LD	C,0FFH
+	CP	0FFH			; dailer mode default?
+	JR	Z,J.4DF9		; yep,
+	LD	C,4			; auto detect
+J.4DF9:	CALL	C$58FE			; update dailer mode
 	LD	A,D
 	LD	(D.609E),A		; update modem type
 	CP	0FFH			; modem type default ?
@@ -3410,7 +3411,7 @@ J.5216:	PUSH	HL
 	POP	HL
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine update register 1 OR mask: clear b6,b5,b1,b0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3848,7 +3849,7 @@ J$545E:	AND	03H
 	LD	A,(D.60AC)
 	CP	3
 	JR	NZ,J$5483
-	CALL	C$5222
+	CALL	C$5222			; update register 1 OR mask: clear b6,b5,b1,b0
 	JR	J$548C
 
 J$5483:	LD	A,(D.607F)
@@ -4701,7 +4702,7 @@ J$58F6:	LD	A,(D.6075)		; counter #1, number of interrupts
 	POP	AF
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine update dailer mode
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

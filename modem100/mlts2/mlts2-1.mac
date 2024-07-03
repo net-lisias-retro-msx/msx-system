@@ -24,7 +24,6 @@ I$0009	EQU	0009H	; ----I
 I$000A	EQU	000AH	; ----I
 I$000C	EQU	000CH	; ----I
 I.0010	EQU	0010H	; ----I
-C$0018	EQU	0018H	; -C---
 CALSLT	EQU	001CH
 I$0042	EQU	0042H	; ----I
 CHSNS	EQU	009CH
@@ -59,7 +58,7 @@ I$3B1E	EQU	3B1EH	; ----I
 
 C.6000	EQU	6000H	; -C---
 D$6047	EQU	6047H			; MSX modem disabled
-D.6049	EQU	6049H	; --SL-
+D.6049	EQU	6049H			; b7 = X-modem, b6 = text mode, b4 = raw
 D.604B	EQU	604BH			; my RS232 number/trap
 D.6065	EQU	6065H			; MSX serial defaults
 D.6066	EQU	6066H	; --SL-
@@ -103,9 +102,6 @@ D.618D	EQU	618DH	; --SL-
 D.618E	EQU	618EH	; --SL-
 D.618F	EQU	618FH	; --SLI
 C.6190	EQU	6190H	; -C--I
-D$6193	EQU	6193H	; --S--
-D$6196	EQU	6196H	; ---L-
-D$6199	EQU	6199H	; --S--
 D.61A0	EQU	61A0H	; --S-I
 D.61A2	EQU	61A2H	; --S-I
 D.61A5	EQU	61A5H	; --S-I
@@ -139,12 +135,11 @@ D.F3E9	EQU	0F3E9H	; --SL-
 D.F3EB	EQU	0F3EBH	; --SL-
 D$F3FA	EQU	0F3FAH	; ---L-
 I$F415	EQU	0F415H	; ----I
-I.F663	EQU	0F663H	; ----I
+VALTYP	EQU	0F663H	; ----I
 D.F6C6	EQU	0F6C6H	; ---L-
 D.F7C5	EQU	0F7C5H	; --SL-
 D.F7C6	EQU	0F7C6H	; --SL-
-I$F7F6	EQU	0F7F6H	; ----I
-D.F7F8	EQU	0F7F8H	; --S-I
+DAC	EQU	0F7F6H	; ----I
 D$F864	EQU	0F864H	; --S--
 I.F87F	EQU	0F87FH	; ----I
 I$F8CF	EQU	0F8CFH	; ----I
@@ -154,7 +149,7 @@ I$FC82	EQU	0FC82H	; ----I
 INTFLG	EQU	0FC9BH
 D$FCAF	EQU	0FCAFH	; ---L-
 EXPTBL	EQU	0FCC1H
-I.FD89	EQU	0FD89H	; ----I
+PROCNM	EQU	0FD89H
 EXTBIO	EQU	0FFCAH
 I.FFFF	EQU	0FFFFH	; ----I
 
@@ -168,7 +163,7 @@ I$406F:	JP	C.4253
 ?.4075:	JP	C.40C9
 ?.4078:	JP	C.589F			; call MAIN BIOS
 ?.407B:	JP	C.589A			; call MAIN BIOS (EI)
-?.407E:	JP	J$54B2
+?.407E:	JP	C.54B2			; _TELCOM
 ?.4081:	JP	J$47DC			; set comterm mode
 ?.4084:	JP	C.49F1			; comterm
 ?.4087:	JP	J$455A			; CALL statement handler
@@ -190,7 +185,7 @@ I$406F:	JP	C.4253
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.40B4:	PUSH	HL
 	LD	HL,D.61A0
 J$40B8:	PUSH	BC
@@ -198,13 +193,10 @@ J$40B8:	PUSH	BC
 	PUSH	BC
 	PUSH	DE
 	CALL	C$410C
-;
 	POP	DE
 	POP	BC
 	JR	C,J.40C6
-;
 	JR	Z,J.40C6
-;
 	LD	A,B
 J.40C6:	POP	BC
 	POP	HL
@@ -234,41 +226,32 @@ C$40DA:	PUSH	HL
 	LD	HL,I$F415
 	CP	20H	; " "
 	JR	NC,J$40FD
-;
 	CP	0DH	; 13 
 	JR	Z,J$40FB
-;
 	CP	09H	; 9 
 	JR	NZ,J$40FE
-;
 	LD	A,(HL)
 	AND	07H	; 7 
 	XOR	07H	; 7 
 	LD	L,A
 J$40F0:	LD	A,20H	; " "
 	CALL	C$40DA
-;
 	DEC	L
 	JP	P,J$40F0
-;
 	POP	HL
 	RET
-;
-;	-----------------
 J$40FB:	LD	(HL),0FFH
 J$40FD:	INC	(HL)
 J$40FE:	LD	HL,D.61A2
 	JR	J$40B8
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
 C.4103:	CALL	C.6000
 	DEFB	0
-	DEFW	C.411A
+	DEFW	C.411A			; put byte in buffer (with alt registers and interrupts)
 	XOR	A
 	INC	A
 	RET
@@ -280,26 +263,20 @@ C.4103:	CALL	C.6000
 ;	     Outputs ________________________
 ;
 C$410C:	CALL	C.4204
-;
 	JR	Z,J.412F
-;
 	LD	A,(D$61AA)
 	AND	A
 	LD	A,B
 	JR	Z,C.4103
-;
 	BIT	5,(HL)
 	JR	NZ,J.412F
-;
 	PUSH	BC
 	LD	A,(D.61C1)
 	AND	A
 	LD	DE,I.41C3
 	JR	Z,J$4129
-;
 	LD	DE,I.41CB
 J$4129:	CALL	C.41D3
-;
 	POP	BC
 	SET	5,(HL)
 J.412F:	LD	A,(D.61C1)
@@ -318,12 +295,11 @@ J.412F:	LD	A,(D.61C1)
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.413F:	CALL	C.4204
 	JR	NZ,C.4103
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4138
+	DEFW	C.4138			; RS232.SNDCHR
 	EI
 	RET
 ;
@@ -341,8 +317,6 @@ I$414E:	DEC	HL
 	SET	5,(HL)
 J$4159:	SET	6,(HL)
 	RET
-;
-;	-----------------
 J$415C:	BIT	6,(HL)
 	JR	NZ,J$4191
 ;
@@ -883,43 +857,42 @@ J$43C2:	CP	20H	; " "
 	SET	4,(IX)
 	RET
 
-$43CE:	LD	IY,0
+C$43CE:	LD	IY,0
 	LD	IX,0
 	LD	HL,0
 	CALL	CALSLT
 	EI
 	RET
 
+S.43CE	EQU	$-C$43CE
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.43DE:	LD	HL,D.618F
-	LD	(HL),00H
-	LD	HL,I$43CE
+	LD	(HL),0
+	LD	HL,C$43CE
 	LD	DE,C.6190
-	LD	BC,I.0010
-	LDIR
+	LD	BC,S.43CE
+	LDIR				; initialize MSX-JE call routine
 	SBC	A,A
 	LD	HL,I$61D4
 	AND	(HL)
-	CP	20H	; " "
+	CP	32
 	RET	C
-;
-	SUB	04H	; 4 
+	SUB	4
 	AND	0FEH
-	LD	(D.61CB),A
+	LD	(D.61CB),A		; window length
 	LD	A,(HOKVLD)
 	RRCA
-	CCF
-	RET	C
-;
+	CCF				; EXTBIO valid ?
+	RET	C			; nope, quit
 	LD	HL,-64
 	ADD	HL,SP
 	LD	A,H
-	CP	0C1H
+	CP	HIGH 0C100H
 	RET	C
-;
 	LD	SP,HL
 	PUSH	HL
 	IN	A,(0A8H)
@@ -933,7 +906,6 @@ C.43DE:	LD	HL,D.618F
 	LD	A,(HL)
 	AND	80H
 	JR	Z,J$442B
-;
 	INC	HL
 	INC	HL
 	INC	HL
@@ -947,7 +919,7 @@ C.43DE:	LD	HL,D.618F
 	RRA
 J$442B:	OR	C
 	LD	B,A
-	LD	DE,I$1000
+	LD	DE,01000H
 	POP	HL
 	PUSH	HL
 	CALL	EXTBIO
@@ -955,7 +927,6 @@ J$442B:	OR	C
 	OR	A
 	SBC	HL,DE
 	JR	Z,J.445B
-;
 	LD	A,L
 	RRCA
 	RRCA
@@ -964,101 +935,80 @@ J$443F:	LD	A,(DE)
 	INC	DE
 	AND	03H	; 3 
 	JR	Z,J$444C
-;
 	INC	DE
 	INC	DE
 	INC	DE
 	DJNZ	J$443F
-;
 	JR	J.445B
-;
-;	-----------------
+
 J$444C:	EX	DE,HL
 	LD	A,(HL)
-	LD	(D$6193),A
+	LD	(C.6190+2+1),A		; slot id MSX-JE
 	INC	HL
 	LD	E,(HL)
 	INC	HL
 	LD	D,(HL)
-	LD	(D$6196),DE
+	LD	(C.6190+4+2),DE		; address MSX-JE dispatcher
 	OR	A
 	SCF
 J.445B:	PUSH	AF
-	LD	HL,I$0042
+	LD	HL,64+2
 	ADD	HL,SP
 	POP	AF
 	LD	SP,HL
 	CCF
 	RET	C
-;
-	LD	A,01H	; 1 
-	CALL	C.6190
-;
+	LD	A,1			; function = inquiry
+	CALL	C.6190			; call MSX-JE
 	OR	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$446B:	LD	(D$6199),HL
-	LD	A,02H	; 2 
-	CALL	C.6190
-;
+C$446B:	LD	(C.6190+4+4+1),HL	; address MSX-JE work area
+	LD	A,2			; function = invoke
+	CALL	C.6190			; call MSX-JE
 	LD	HL,I.60D0
 	LD	DE,I.F87F
 	LD	BC,5*16
-	LDIR
-	LD	E,00H
-	LD	B,01H	; 1 
+	LDIR				; change function key F1-F5 definition
+	LD	E,0			; maximum length of tail format
+	LD	B,1			; maximum window format height
 	LD	A,(D.61CB)
-	LD	C,A
-	LD	A,09H	; 9 
-	CALL	C.6190
-;
+	LD	C,A			; maximum window format length
+	LD	A,9			; function = inquire window size
+	CALL	C.6190			; call MSX-JE
 	INC	HL
-	LD	A,(HL)
+	LD	A,(HL)			; window length
 	LD	(D.61CB),A
 	LD	A,80H
 	LD	(D.618F),A
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine release MSX-JE
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$4496:	PUSH	AF
-	LD	A,03H	; 3 
-	CALL	C.6190
-;
+	LD	A,3			; function = release
+	CALL	C.6190			; call MSX-JE
 	POP	AF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.449E:	LD	A,(D.618F)
 	RLCA
 	RET	NC
-;
 	RLCA
 	JR	C,J$44C1
-;
 	CALL	C.6000
 	DEFB	2
 	DEFW	C.406F
 	RET	C
-;
-	LD	A,04H	; 4 
-	CALL	C.6190
-;
+	LD	A,4			; function = clear
+	CALL	C.6190			; call MSX-JE
 	LD	HL,I$000C
 	PUSH	HL
 	LD	L,00H
@@ -1067,42 +1017,33 @@ C.449E:	LD	A,(D.618F)
 	POP	HL
 	LD	A,0C0H
 	JR	J$44CC
-;
-;	-----------------
-J$44C1:	CALL	C$44D0
-;
+J$44C1:	CALL	C$44D0			; restore function key F1-F5 definition
 	CALL	C.6000
 	DEFB	2
 	DEFW	C.4072
 	LD	A,80H
 J$44CC:	LD	(D.618F),A
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine restore function key F1-F5 definition
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$44D0:	LD	HL,I.60D0
 	LD	DE,I.F87F
 	LD	BC,5*16
 	LDIR
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.44DC:	LD	HL,D.618F
 	JR	NZ,J$4502
 	LD	A,(HL)
 	AND	0C6H
 	XOR	0C6H
 	JR	Z,J.452F
-	LD	A,06H	; 6 
+	LD	A,6
 	CALL	SNSMAT
 	LD	HL,I$6359
 	LD	B,(HL)
@@ -1114,100 +1055,68 @@ C.44DC:	LD	HL,D.618F
 	AND	0C4H
 	XOR	0C4H
 	RET	NZ
-;
 	INC	B
 	DJNZ	J.452F
-;
 	RET
-;
-;	-----------------
 J$4502:	BIT	6,(HL)
 	JR	NZ,J$450C
-;
 	CALL	CHGET
-;
 	EI
 	CP	A
 	RET
-;
-;	-----------------
 J$450C:	BIT	2,(HL)
 	JR	NZ,J.452F
-;
 	CP	7FH
 	JR	Z,J$4522
-;
 	CP	20H	; " "
 	JR	NC,J.452F
-;
 	DEC	A
 	JR	NZ,J$4521
-;
 	CALL	C$4552
-;
 	DEC	A
 	JR	NZ,J.452F
-;
 J$4521:	INC	A
 J$4522:	PUSH	AF
-	LD	A,0AH	; 10 
-	CALL	C.6190
-;
+	LD	A,10			; function = conflict detect
+	CALL	C.6190			; call MSX-JE
 	OR	A
 	JR	Z,J$452E
-;
 	POP	AF
 	CP	A
 	RET
-;
-;	-----------------
 J$452E:	POP	AF
-J.452F:	LD	A,06H	; 6 
-	CALL	C.6190
-;
+J.452F:	LD	A,6			; function = dispatch
+	CALL	C.6190			; call MSX-JE
 	XOR	0C4H
 	LD	(D.618F),A
-	RRCA
+	RRCA				; type or convert ?
 	PUSH	AF
-	CALL	C,C.4548
-;
+	CALL	C,C.4548		; yep,
 	POP	AF
-	RRCA
-	RET	NC
-;
-	LD	A,07H	; 7 
-	CALL	C.6190
-;
+	RRCA				; partial or all confirmed ?
+	RET	NC			; nope, quit
+	LD	A,7			; function = get result
+	CALL	C.6190			; call MSX-JE
 	SCF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.4548:	LD	A,(D.61CB)
+C.4548:	LD	A,(D.61CB)		; window length
 	CALL	C.6000
 	DEFB	2
 	DEFW	C.4075
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$4552:	CALL	CHSNS
-I$4554	EQU	$-1
-;
 	RET	P
-;
-	ADD	A,28H	; "("
+	ADD	A,40
 	RET
-;
-;	-----------------
+
 ?.4559:	NOP
 
 ;	  Subroutine CALL statement handler
@@ -1232,315 +1141,171 @@ J$455A:	EI
 
 C$456A:	PUSH	BC
 	PUSH	HL
-	LD	HL,I.FD89
-	LD	BC,C.4F4D
+	LD	HL,PROCNM
+	LD	BC,'O'*256+'M''
 	LD	DE,I$45C8
 	LD	A,(HL)
 	INC	HL
-	CP	43H	; "C"
+	CP	"C"
 	JR	Z,J.458B
-;
-	LD	BC,I$4554
+	LD	BC,'E'*256+'T'
 	LD	DE,I$460C
-	CP	4EH	; "N"
+	CP	"N"
 	JR	Z,J.458B
-;
 	DEC	HL
 	LD	DE,I$464D
 	JR	J.4595
-;
-;	-----------------
+
 J.458B:	LD	A,(HL)
 	CP	B
 	JR	NZ,J.45AA
-;
 	INC	HL
 	LD	A,(HL)
 	CP	C
 	JR	NZ,J.45AA
-;
 	INC	HL
 J.4595:	LD	A,(DE)
 	INC	A
 	JR	Z,J.45AA
-;
 	PUSH	HL
 	CALL	C.45AE
-;
 	POP	HL
 	JR	Z,J$45A4
-;
 	INC	DE
 	INC	DE
 	JR	J.4595
-;
-;	-----------------
+
 J$45A4:	EX	DE,HL
 	INC	HL
 	LD	E,(HL)
 	INC	HL
 	LD	D,(HL)
-	LD	B,37H	; "7"
-J.45AA	EQU	$-1
+	DEFB	6
+J.45AA:	SCF
 	POP	HL
 	POP	BC
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.45AE:	LD	A,(DE)
 	CP	(HL)
 	JR	NZ,J.45B8
-;
 	AND	A
 	RET	Z
-;
 	INC	DE
 	INC	HL
 	JR	C.45AE
-;
-;	-----------------
+
 J.45B8:	LD	A,(DE)
 	INC	DE
 	AND	A
 	JR	NZ,J.45B8
-;
 	INC	A
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine to upper
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.45BF:	CP	61H	; "a"
-	RET	C
-;
-	CP	7BH	; "{"
-	RET	NC
-;
-	SUB	20H	; " "
-	RET
-;
-;	-----------------
-I$45C8:	LD	D,B
-	LD	D,D
-	LD	C,A
-	LD	D,H
-	LD	C,A
-	LD	B,E
-	LD	C,A
-	LD	C,H
-	NOP
-	LD	C,C
-	LD	D,A
-	LD	C,C
-	LD	C,(HL)
-	LD	C,C
-	NOP
-	XOR	B
-	LD	B,(HL)
-	LD	D,E
-	LD	D,H
-	LD	B,C
-	LD	D,H
-	NOP
-	LD	L,L
-	LD	B,A
-	LD	B,D
-	LD	D,D
-	LD	B,L
-	LD	B,C
-	LD	C,E
-	NOP
-	ADD	A,H
-	LD	B,A
-	LD	D,H
-	LD	B,L
-	LD	D,D
-	LD	C,L
-	NOP
-	LD	D,E
-	LD	C,B
-	NOP
-	ADD	A,H
-	LD	D,E
-	LD	C,A
-	LD	C,(HL)
-	NOP
-	RST	18H
-;
-	LD	D,E
-	LD	C,A
-	LD	B,(HL)
-	LD	B,(HL)
-	NOP
-	JP	NZ,J.5353
-;
-	LD	D,H
-	LD	C,A
-	LD	D,B
-	NOP
-	CALL	M,C$4853
-;
-	LD	B,L
-	LD	C,H
-	LD	D,B
-	NOP
-	AND	B
-	LD	D,C
-	RST	38H
-I$460C:	LD	B,E
-	LD	C,A
-	LD	C,(HL)
-	LD	B,(HL)
-	LD	C,C
-	LD	B,A
-	NOP
-	RET	Z
-;
-	LD	D,H
-	LD	C,B
-	LD	C,A
-	LD	C,A
-	LD	C,E
-	NOP
-	DEC	D
-	LD	D,L
-	LD	C,C
-	LD	C,(HL)
-	LD	C,C
-	NOP
-	OR	E
-	LD	D,L
-	NOP
-	ADD	A,E
-	LD	D,E
-	LD	C,A
-	LD	B,(HL)
-	LD	B,(HL)
-	NOP
-	POP	BC
-	LD	D,E
-	LD	C,A
-	LD	C,(HL)
-	NOP
-	SBC	A,53H	; "S"
-	LD	D,E
-	LD	D,H
-	LD	C,A
-	LD	D,B
-	NOP
-	EI
-	LD	D,E
-	LD	D,E
-	LD	D,H
-	LD	B,C
-	LD	D,H
-	NOP
-	RET	PE
-;
-	LD	D,H
-	LD	D,E
-	LD	D,B
-	LD	C,E
-	NOP
-	DEC	SP
-	LD	D,L
-	LD	C,L
-	LD	C,A
-	LD	B,H
-	LD	B,L
-	LD	C,L
-	NOP
-	LD	E,H
-	LD	D,L
-	RST	38H
-I$464D:	LD	B,H
-	LD	C,C
-	LD	B,C
-	LD	C,H
-	NOP
-	ADD	HL,HL
-	LD	D,(HL)
-	LD	B,H
-	LD	C,C
-	LD	B,C
-	LD	C,H
-	LD	B,E
-	NOP
-	RRA
-	LD	D,(HL)
-	LD	B,H
-	LD	D,H
-	LD	C,L
-	LD	B,(HL)
-	NOP
-	DJNZ	J$46B8
-;
-	LD	C,H
-	LD	C,C
-	LD	C,(HL)
-I$4666:	LD	B,L
-	LD	D,E
-	LD	B,L
-	LD	C,H
-	NOP
-	ADC	A,(HL)
-	LD	D,L
-	LD	D,H
-	LD	B,L
-	LD	C,H
-	LD	B,E
-	LD	C,A
-	LD	C,L
-	NOP
-	OR	D
-	LD	D,H
-	LD	D,H
-	LD	B,L
-	LD	C,H
-	LD	B,L
-	LD	B,E
-	LD	C,A
-	LD	C,L
-	NOP
-	OR	D
-	LD	D,H
-	RST	38H
 
-J$4681:	LD	E,07H
+C.45BF:	CP	"a"
+	RET	C
+	CP	"z"+1
+	RET	NC
+	SUB	20H
+	RET
+
+I$45C8:	DEFB	"PROTOCOL",0
+	DEFW	C.5749
+	DEFB	"INI",0
+	DEFW	C.46A8
+	DEFB	"STAT",0
+	DEFW	C.476D
+	DEFB	"BREAK",0
+	DEFW	C.4784
+	DEFB	"TERM",0
+	DEFW	C.4853
+	DEFB	0
+	DEFW	C.5384
+	DEFB	"ON",0
+	DEFW	C.53DF
+	DEFB	"OFF",0
+	DEFW	C.53C2
+	DEFB	"STOP",0
+	DEFW	C.53FC
+	DEFB	"HELP",0
+	DEFW	C.51A0
+	DEFB	0FFH
+I$460C:	DEFB	"CONFIG",0
+	DEFW	C.54C8
+	DEFB	"HOOK",0
+	DEFW	C.5515
+	DEFB	"INI",0
+	DEFW	C.55B3
+	DEFB	0
+	DEFW	C.5383
+	DEFB	"OFF",0
+	DEFW	C.53C1
+	DEFB	"ON",0
+	DEFW	C.53DE
+	DEFB	"STOP",0
+	DEFW	C.53FB
+	DEFB	"STAT",0
+	DEFW	C.54E8
+	DEFB	"SPK",0
+	DEFW	C.553B
+	DEFB	"MODEM",0
+	DEFW	C.555C
+	DEFB	0FFH
+I$464D:	DEFB	"DIAL",0
+	DEFW	C.5629
+	DEFB	"DIALC",0
+	DEFW	C.561F
+	DEFB	"DTMF",0
+	DEFW	C.5510
+	DEFB	"LINESEL"",0"
+	DEFW	C.558E
+	DEFB	"TELCOM",0
+	DEFW	C.54B2
+	DEFB	"TELECOM",0
+	DEFW	C.54B2
+	DEFB	0FFH
+J$4681:	LD	E,7
 	DEFB	1
 J$4684:	LD	E,38H
-	LD	BC,I$331E
-	LD	BC,I$3A1E
+	DEFB	1
+
+	LD	E,33H
+	DEFB	1
+
+	LD	E,3AH
 	DEFB	1
 J$468D:	LD	E,36H
 	DEFB	1
 
 J.4690:	LD	E,3BH
-	LD	BC,I$081E
-J$4693	EQU	$-2
-	LD	BC,I$021E
-J$4696	EQU	$-2
-	LD	BC,I$051E
-J.4699	EQU	$-2
-	LD	BC,I$0D1E
-J$469C	EQU	$-2
-	LD	BC,I$131E
-J.469F	EQU	$-2
+	DEFB	1
+J$4693:	LD	E,8
+	DEFB	1
+J$4696	LD	E,2
+	DEFB	1
+J.4699:	LD	E,5
+	DEFB	1
+J$469C:	LD	E,13
+	DEFB	1
+J.469F:	LD	E,19
 J$46A1:	LD	IX,I$406F
 	JP	C.589A			; call MAIN BIOS (EI)
 
-?.46A8:	CALL	C.58AB
-;
-	PUSH	BC
-	PUSH	DE
+;	  Subroutine _COMINI
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.46A8:	CALL	C.58AB			; evaluate com identifier and check if this one
+	PUSH	BC                      ; store string size
+	PUSH	DE                      ; store last BASIC character
 	PUSH	HL
 	EXX
 	PUSH	HL
@@ -1550,12 +1315,12 @@ J$46A1:	LD	IX,I$406F
 	DEFW	C.40F0
 	POP	HL
 J$46B8:	EXX
-	LD	HL,I$4760
+	LD	HL,I$4760		; default RS232 settings
 	LD	DE,D.6065
 	PUSH	DE
 	POP	IY
 	LD	BC,8
-	LD	A,(D$476C)
+	LD	A,(D$476C)		; default RS232 time out
 	LD	(IY+12),A
 	LDIR
 	POP	HL
@@ -1563,171 +1328,139 @@ J$46B8:	EXX
 	POP	BC
 	LD	A,B
 	AND	C
-	INC	A
-	JR	NZ,J$46E8
-;
-	LD	A,D
-	AND	A
-	JR	Z,J$46DB
-;
-	CP	3AH	; ":"
-J$46DB:	JP	Z,J$4743
-;
-	CP	29H	; ")"
-	JR	Z,J$4701
-;
-	CALL	C.5845
-;
-	INC	L
+	INC	A			; no string ?
+	JR	NZ,J$46E8		; nope,
+	LD	A,D			; last BASIC character
+	AND	A			; end of line ?
+	JR	Z,J$46DB		; yep,
+	CP	":"			; end of statement ?
+J$46DB:	JP	Z,J$4743		; yep,
+	CP	")"			; end of parameter list ?
+	JR	Z,J$4701		; yep,
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
 	JR	J$4707
-;
-;	-----------------
 J$46E8:	PUSH	HL
 	EXX
 	PUSH	HL
 	EXX
 	POP	HL
-	LD	A,B
-	AND	A
-	JR	Z,J$46FD
-;
+	LD	A,B			; size of string
+	AND	A			; empty string ?
+	JR	Z,J$46FD		; yep, skip
 	PUSH	IY
 	POP	DE
 J$46F4:	LD	A,(HL)
-	CALL	C.45BF
-;
+	CALL	C.45BF			; to upper
 	LD	(DE),A
 	INC	DE
 	INC	HL
 	DJNZ	J$46F4
-;
 J$46FD:	POP	HL
 	LD	A,(HL)
-	CP	29H	; ")"
-J$4701:	JR	Z,J.473F
-;
-	CALL	C.5845
-;
-	INC	L
-J$4707:	CP	2CH	; ","
+	CP	")"			; end of parameter list ?
+J$4701:	JR	Z,J.473F		; yep,
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
+J$4707:	CP	","
 	JR	Z,J.471D
-;
-	CALL	C.5866
-;
-	LD	(D.606D),DE
+	CALL	C.5866			; evaluate unsigned integer operand
+	LD	(D.606D),DE		; update receiver baudrate
 	LD	A,(HL)
-	CP	29H	; ")"
-	JR	NZ,J.471D
-;
-	LD	(D.606F),DE
+	CP	")"			; end of parameter list ?
+	JR	NZ,J.471D		; nope,
+	LD	(D.606F),DE		; update transmitter baudrate
 	JR	J.473F
-;
-;	-----------------
-J.471D:	CALL	C.5845
-;
-	INC	L
-	CP	2CH	; ","
+J.471D:	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CP	","
 	JR	Z,J$4731
-;
-	CALL	C.5866
-;
-	LD	(D.606F),DE
+	CALL	C.5866			; evaluate unsigned integer operand
+	LD	(D.606F),DE		; update transmitter baudrate
 	LD	A,(HL)
-	CP	29H	; ")"
+	CP	")"
 	JR	Z,J.473F
-;
-J$4731:	CALL	C.5845
-;
-	INC	L
-	CP	29H	; ")"
-	JR	Z,J.473F
-;
-	CALL	C.586E
-;
+J$4731:	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CP	")"			; end of parameter list ?
+	JR	Z,J.473F		; yep,
+	CALL	C.586E			; evaluate byte operand
 	LD	(D$6071),A
-J.473F:	CALL	C.5845
-;
-	ADD	HL,HL
-J$4743:	LD	(IY+4),4EH	; "N"
+J.473F:	CALL	C.5845			; check for BASIC character
+	DEFB	")"
+J$4743:	LD	(IY+4),"N"		; disable CTS-RTS handshake
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40F3
-	JP	C,J.4699
-;
+	DEFW	C.40F3			; initialize serial
+	JP	C,J.4699		; error, illegal function call error
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40D2
-	JR	Z,J.475E
+	DEFW	C.40D2			; port open ?
+	JR	Z,J.475E		; nope, quit
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40ED
+	DEFW	C.40ED			; enable receiver
 J.475E:	AND	A
 	RET
-;
-;	-----------------
-I$4760:	JR	C,J$47B0
-;
-	LD	SP,I$4F58
-	LD	C,(HL)
-	LD	C,(HL)
-	LD	C,(HL)
+I$4760:	DEFB	"8N1XNNNN"
 	DEFW	300
 	DEFW	300
 D$476C:	DEFB	0
 
-	CALL	C.54FC
+;	  Subroutine _COMSTAT
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.476D:	CALL	C.54FC			; evaluate com identifier and check if this one, check for "," locate variable and check for ")"
 	RET	C
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40D2
-	JP	Z,J.4690
+	DEFW	C.40D2			; port open ?
+	JP	Z,J.4690		; nope,
 	PUSH	HL
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4132
-	JP	J$54F3
+	DEFW	C.4132			; RS232.STAT
+	JP	J$54F3			; result to variable
 
-
-	CALL	C.58AB
-	CALL	C.5914
+;	  Subroutine _COMBREAK
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.4784:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40D2
-	JP	Z,J.4690
-	LD	A,D
-	CP	2CH	; ","
-	JR	Z,J$47A7
+	DEFW	C.40D2			; port open ?
+	JP	Z,J.4690		; nope,
+	LD	A,D			; last BASIC character
+	CP	","			; parameter seperator ?
+	JR	Z,J$47A7		; yep,
 	DEC	HL
-	CALL	C.584D
-	JR	Z,J$47A2
-	CALL	C.5845
-	ADD	HL,HL
-J$47A2:	LD	DE,I$000A
+	CALL	C.584D			; get next BASIC character
+	JR	Z,J$47A2		; end of statement,
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
+J$47A2:	LD	DE,10			; 10 break characters
 	JR	J$47B1
-;
-;	-----------------
-J$47A7:	CALL	C.584D
-;
-	CALL	C.5866
-;
-	CALL	C.5845
-;
-J$47B0:	ADD	HL,HL
+
+J$47A7:	CALL	C.584D			; get next BASIC character
+	CALL	C.5866			; evaluate unsigned integer operand
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 J$47B1:	LD	A,E
 	ADD	A,0FDH
 	SBC	A,A
 	OR	D
-	JP	Z,J.4699
-;
+	JP	Z,J.4699		; illegal function call error
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.414A
+	DEFW	C.414A			; RS232.SNDBRK
 	EI
-	LD	A,00H
+	LD	A,0
 	INC	A
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40F6
+	DEFW	C.40F6			; update error flags
 	JP	C,J.469F
 	RET
 
@@ -1848,22 +1581,22 @@ J$4835:	CALL	C.6000
 	XOR	A
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine _COMTERM
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$4853:	CALL	C.47CD			; store current screen colors
-	CALL	C.58AB
+	CALL	C.58AB			; evaluate com identifier and check if this one
 	CALL	C$4DD4
 	DEC	HL
-	CALL	C.584D
-	JR	Z,J$4866
-	CALL	C.5845
-	ADD	HL,HL
+	CALL	C.584D			; get next BASIC character
+	JR	Z,J$4866		; end of statement
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 J$4866:	CALL	C.6000
 	DEFB	0
-	DEFW	C.40D2
-	JR	Z,J.4873
+	DEFW	C.40D2			; port open ?
+	JR	Z,J.4873		; nope,
 	LD	A,0FFH
 	LD	(D$6358),A
 J.4873:	PUSH	HL
@@ -1875,7 +1608,7 @@ J.4873:	PUSH	HL
 	LD	(D.6BC2),A
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4159
+	DEFW	C.4159			; MODEM.LINSEL (connect to modem)
 	LD	A,(D.F3DE)
 	LD	(D.6BC0),A
 	LD	HL,(D.F3E9)
@@ -1885,23 +1618,19 @@ J.4873:	PUSH	HL
 	SUB	03H	; 3 
 	RET	Z
 	PUSH	AF
-	LD	A,01H	; 1 
+	LD	A,1			; connect to phone
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4159
+	DEFW	C.4159			; MODEM.LINSEL
 	POP	AF
 	DEC	A
 	JP	Z,J$4681
-;
 	OR	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.48A9:	CALL	C.4253
 	RET	C
 	RET	NZ
@@ -1910,19 +1639,14 @@ C.48A9:	CALL	C.4253
 	DEFW	C.4060			; CTRL-STOP pressed ?
 	JR	NC,C.48A9		; nope,
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
 C.48B7:	CALL	C.4253
-;
 	RET	C
-;
 	RET	NZ
-;
 	PUSH	BC
 	PUSH	DE
 	PUSH	HL
@@ -1930,19 +1654,15 @@ C.48B7:	CALL	C.4253
 	BIT	4,(HL)
 	RES	4,(HL)
 	CALL	NZ,C$4E86
-;
 	POP	HL
 	POP	DE
 	POP	BC
 	XOR	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.48CE:	CALL	C.48EB
 	RET	NZ
 	PUSH	BC
@@ -1958,39 +1678,30 @@ C.48CE:	CALL	C.48EB
 	DEFB	0
 	DEFW	C.4060			; CTRL-STOP pressed ?
 	JR	NC,C.48CE		; nope,
-J$48E8:	LD	A,01H	; 1 
+J$48E8:	LD	A,1
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.48EB:	LD	A,(D.618D)
 	OR	A
 	LD	A,00H
 	LD	(D.618D),A
 	LD	A,(D.618E)
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$48F8:	LD	(D.618E),A
 	LD	A,0FFH
 	LD	(D.618D),A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.4901:	CALL	C.6000
 	DEFB	0
 	DEFW	C.407E			; counter #1, clear
@@ -2012,24 +1723,17 @@ J$4907:	LD	A,(D.608D)		; counter #1, number of seconds
 	DEFB	0
 	DEFW	C.4060			; CTRL-STOP pressed ?
 	JR	NC,J$4907		; nope,
-J$4929:	LD	A,01H	; 1 
+J$4929:	LD	A,1
 	RET
-;
-;	-----------------
 J.492C:	CALL	C.4CBB
-;
 	JR	C.4901
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.4931:	LD	A,B
 	OR	C
 	RET	Z
-;
 	LD	A,(HL)
 	INC	HL
 	DEC	BC
@@ -2037,39 +1741,28 @@ C.4931:	LD	A,B
 	SCF
 	CCF
 	RET	NZ
-;
 	LD	A,B
 	OR	C
 	RET	Z
-;
 	LD	A,(HL)
 	INC	HL
 	DEC	BC
 	LD	D,A
-	CALL	C.45BF
-;
-	CP	50H	; "P"
+	CALL	C.45BF			; to upper
+	CP	"P"
 	JR	Z,C.4931
-;
-	CP	54H	; "T"
+	CP	"T"
 	JR	Z,J$4979
-;
-	CP	42H	; "B"
+	CP	"B"
 	JR	Z,J$4990
-;
-	CP	2AH	; "*"
+	CP	"*"
 	JR	Z,J.49A8
-;
-	CP	3FH	; "?"
+	CP	"?"
 	JR	Z,J.49A8
-;
-	CP	4EH	; "N"
+	CP	"N"
 	JR	Z,J.49A8
-;
 J$495E:	CALL	C.4F74
-;
 	JR	C,J$4975
-;
 	ADD	A,A
 	ADD	A,A
 	ADD	A,A
@@ -2078,14 +1771,11 @@ J$495E:	CALL	C.4F74
 	LD	A,B
 	OR	C
 	RET	Z
-;
 	LD	A,(HL)
 	INC	HL
 	DEC	BC
 	CALL	C.4F74
-;
 	JR	C,C.4931
-;
 	OR	E
 	LD	D,A
 J$4975:	XOR	A
@@ -2101,17 +1791,14 @@ J$4979:	LD	A,B
 	LD	A,(HL)
 	INC	HL
 	DEC	BC
-	CP	30H	; "0"
+	CP	"0"
 	JR	C,C.4931
-;
-	CP	3AH	; ":"
+	CP	"9"+1
 	JR	NC,C.4931
-;
-	SUB	30H	; "0"
+	SUB	"0"
 	SCF
 	RET	NZ
-;
-	LD	A,0AH	; 10 
+	LD	A,10
 	OR	A
 	SCF
 	RET
@@ -2124,7 +1811,7 @@ J$4990:	LD	A,B
 	LD	A,(HL)
 	INC	HL
 	DEC	BC
-	CALL	C.45BF
+	CALL	C.45BF			; to upper
 ;
 	CP	4BH	; "K"
 	JR	NZ,J$49A2
@@ -2209,7 +1896,6 @@ J$49E9:	LD	(DE),A
 ;	     Outputs ________________________
 
 C.49F1:	CALL	C.49AB
-;
 	XOR	A
 	LD	(D.6074),A
 	LD	(D.6075),A		; printer output disabled
@@ -2232,13 +1918,11 @@ C.49F1:	CALL	C.49AB
 	LD	A,B
 	LD	(DE),A
 	CALL	C.423E
-;
 	LD	HL,I.F87F
 	LD	DE,I.60D0
 	LD	BC,10*16
-	LDIR
+	LDIR				; store function key F1-F10 definition
 	CALL	C.49D8
-;
 	LD	HL,(D.6BBC)
 	LD	(D.F3E9),HL
 	LD	A,H
@@ -2252,45 +1936,32 @@ C.49F1:	CALL	C.49AB
 	RRCA
 	RRCA
 	CALL	C.43DE
-;
 	JR	C,J$4A8B
-;
 	XOR	A
 	LD	(D.6185),A
 	LD	(D.6187),HL
 	CALL	C.4D19
-;
 	JR	NC,J.4A7B
-;
 	LD	A,01H	; 1 
 	LD	(D.6185),A
 	LD	(D.6187),BC
 	CALL	C.4D19
-;
 	JR	NC,J.4A7B
-;
 	XOR	A
 	LD	(D.6185),A
 	LD	(D.6187),DE
 	CALL	C.4D19
-;
 	LD	A,04H	; 4 
 	JP	C,J.5102
-;
 J.4A7B:	LD	HL,I$4DC8
-	PUSH	HL
+	PUSH	HL			; after this, release MSX-JE
 	LD	HL,(D.617D)
 	LD	DE,(D.617F)
 	CALL	C$446B
-;
 	JR	J$4A93
-;
-;	-----------------
 J$4A8B:	CALL	C.4DAE
-;
 	LD	A,04H	; 4 
 	JP	C,J.5102
-;
 J$4A93:	LD	HL,(D.6183)
 	LD	DE,I$0009
 	OR	A
@@ -2304,9 +1975,8 @@ J$4A93:	LD	HL,(D.6183)
 	LD	C,00H
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.412F
+	DEFW	C.412F			; RS232.OPEN
 	CALL	C$4821
-;
 	OR	A
 	JP	NZ,J.5102
 ;
@@ -2338,33 +2008,25 @@ J.4AD5:	LD	C,(HL)
 	LD	A,B
 	OR	C
 	JP	Z,J.4BA6
-;
 	DEC	BC
 	LD	A,B
 	OR	C
 	JR	Z,J.4B38
-;
 J.4AE3:	PUSH	BC
 	PUSH	HL
 	CALL	C.4824
-;
 	POP	HL
 	POP	BC
 	AND	A
 	JP	NZ,J.5102
-;
 	CALL	C.4931
-;
 	JR	Z,J.4B38
-;
 	JR	NC,J$4B27
-;
 	OR	A
 	JR	NZ,J$4B00
-;
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40C9
+	DEFW	C.40C9			; send 300ms break
 	JR	J.4AE3
 ;
 ;	-----------------
@@ -2416,40 +2078,27 @@ J.4B38:	LD	C,(HL)
 	LD	A,B
 	OR	C
 	JR	Z,J.4BA6
-;
 	DEC	BC
 	LD	A,B
 	OR	C
 	JR	Z,J.4AD5
-;
 	LD	(D.6179),HL
 	LD	(D.6065),BC
 J.4B4C:	CALL	C.4931
-;
 	JP	Z,J.4AD5
-;
 	JR	NC,J$4B87
-;
 J$4B54:	CP	0BH	; 11 
 	JR	C,J.4B4C
-;
 	CP	2AH	; "*"
 	JR	Z,J$4B76
-;
 	CP	3FH	; "?"
 	JR	Z,J$4B7D
-;
 	CALL	C.4931
-;
 	JP	Z,J.4AD5
-;
 	JR	C,J$4B54
-;
 	LD	D,A
 	CALL	C.48CE
-;
 	JR	C,J.4B8D
-;
 	CP	D
 	JR	Z,J.4B97
 ;
@@ -2488,10 +2137,8 @@ J.4B8D:	CP	02H	; 2
 ;
 ;	-----------------
 J.4B97:	CALL	C.4CBB
-;
 	CP	D
 	JR	Z,J.4B4C
-;
 	LD	HL,(D.6179)
 	LD	BC,(D.6065)
 	JR	J.4B4C
@@ -2536,15 +2183,13 @@ J.4BD4:	CALL	C.48EB
 	DEFB	3
 	DEFW	C.4096
 J.4BE7:	CALL	NZ,C.4CAB
-;
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40CF
-	JR	Z,J$4BF8
-;
+	DEFW	C.40CF			; STOP pressed ?
+	JR	Z,J$4BF8		; nope,
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40C9
+	DEFW	C.40C9			; send 300ms break
 J$4BF8:	CALL	C.6000
 	DEFB	0
 	DEFW	C.4060			; CTRL-STOP pressed ?
@@ -2568,47 +2213,37 @@ J$4C0F:	LD	HL,(D$F3FA)
 J$4C22:	POP	AF
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4141
+	DEFW	C.4141			; RS232.LOC
 	LD	A,L
 	OR	H
 	JR	NZ,J.4C4A
 	LD	A,(D$6097)
 	BIT	2,A
 	JR	NZ,J.4C4A
-;
 	CALL	C.6000
 	DEFB	3
 	DEFW	C.406C
 	CP	1AH
 	JP	Z,J.4FF9
-;
 	PUSH	AF
 	CALL	C.4C91
-;
 	POP	AF
 	CALL	C.6000
 	DEFB	3
 	DEFW	C.408D
 J.4C4A:	JP	J.4BB4
-;
-;	-----------------
 J$4C4D:	POP	AF
 	CP	18H
 	JR	Z,J$4C54
-;
 	CP	20H	; " "
 J$4C54:	CALL	Z,C$4F88
-;
 J$4C57:	PUSH	AF
 	LD	A,(D.6350)
 	OR	A
 	JR	NZ,J$4C22
-;
 	POP	AF
 	CALL	C.44DC
-;
 	JR	C,J.4C69
-;
 	CALL	Z,C.4C75
 ;
 	JR	J.4C4A
@@ -2907,22 +2542,16 @@ C.4DAE:	LD	HL,-1024
 	LD	A,00H
 	LD	(D.617F),A
 	RET
-;
-;	-----------------
-I$4DC8:	CALL	C$4496
-;
+I$4DC8:	CALL	C$4496			; release MSX-JE
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
 C.4DCC:	EXX
 	LD	A,(HL)
-	CALL	C.45BF
-;
+	CALL	C.45BF			; to upper
 	INC	HL
 	EXX
 	RET
@@ -2943,87 +2572,65 @@ C$4DD4:	XOR	A
 	AND	C
 	INC	A
 	JR	Z,J.4E05
-;
 	LD	A,B
 	OR	A
 	JR	Z,J.4E05
-;
 	CALL	C.4DCC
-;
 	LD	D,A
 	DEC	B
 	JR	Z,J.4E05
-;
 	CALL	C.4DCC
-;
 	LD	E,A
 	DEC	B
 	JR	Z,J.4E05
-;
 	CALL	C.4DCC
-;
 	LD	L,A
 	DEC	B
 	JR	Z,J.4E05
-;
 	CALL	C.4DCC
-;
 	LD	H,A
 	DEC	B
-	JR	NZ,J.4E1C
-;
+	JR	NZ,J.4E1C		; illegal function call error
 J.4E05:	LD	A,D
-	LD	D,00H
-	CP	41H	; "A"
+	LD	D,0
+	CP	"A"
 	JR	Z,J.4E1F
-;
-	LD	D,02H	; 2 
-	CP	4DH	; "M"
+	LD	D,2
+	CP	"M"
 	JR	Z,J.4E1F
-;
-	LD	D,04H	; 4 
-	CP	4BH	; "K"
+	LD	D,4
+	CP	"K"
 	JR	Z,J.4E1F
-;
-	LD	D,06H	; 6 
-	CP	47H	; "G"
-J.4E1C:	JP	NZ,J.4699
-;
+	LD	D,6
+	CP	"G"
+J.4E1C:	JP	NZ,J.4699		; illegal function call error
 J.4E1F:	LD	A,E
-	LD	E,00H
-	CP	4EH	; "N"
+	LD	E,0
+	CP	"N"
 	JR	Z,J$4E2C
-;
-	LD	E,01H	; 1 
-	CP	49H	; "I"
-	JR	NZ,J.4E1C
-;
+	LD	E,1
+	CP	"I"
+	JR	NZ,J.4E1C		; illegal function call error
 J$4E2C:	LD	A,L
-	LD	L,00H
-	CP	4FH	; "O"
+	LD	L,0
+	CP	"O"
 	JR	Z,J.4E45
-;
-	LD	L,20H	; " "
-	CP	4AH	; "J"
+	LD	L,20H
+	CP	"J"
 	JR	Z,J.4E45
-;
-	LD	L,40H	; "@"
-	CP	53H	; "S"
+	LD	L,40H
+	CP	"S"
 	JR	Z,J.4E45
-;
-	LD	L,60H	; "`"
-	CP	4EH	; "N"
-	JR	NZ,J.4E1C
-;
+	LD	L,60H
+	CP	"N"
+	JR	NZ,J.4E1C		; illegal function call error
 J.4E45:	LD	A,H
-	LD	H,00H
-	CP	4EH	; "N"
+	LD	H,0
+	CP	"N"
 	JR	Z,J$4E52
-;
 	LD	H,80H
-	CP	42H	; "B"
-	JR	NZ,J.4E1C
-;
+	CP	"B"
+	JR	NZ,J.4E1C		; illegal function call error
 J$4E52:	LD	A,D
 I$4E53:	OR	E
 	OR	L
@@ -3032,7 +2639,6 @@ I$4E53:	OR	E
 	LD	A,(D$FCAF)
 	OR	A
 	JR	NZ,J$4E6A
-;
 	LD	A,(D$F3B0)
 	LD	E,18H
 	CP	29H	; ")"
@@ -3283,27 +2889,20 @@ J.4F72:	POP	BC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C.4F74:	CALL	C.45BF
-;
+C.4F74:	CALL	C.45BF			; to upper
 	SUB	30H	; "0"
 	RET	C
-;
 	CP	0AH	; 10 
 	CCF
 	RET	NC
-;
 	SUB	11H	; 17 
 	RET	C
-;
 	CP	06H	; 6 
 	CCF
 	RET	C
-;
 	ADD	A,0AH	; 10 
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
@@ -3327,35 +2926,24 @@ J$4FA0:	BIT	1,L
 	RET	NZ
 ;
 J$4FA3:	CALL	C.449E
-;
 	LD	HL,J.4BB4
 J$4FA9:	EX	(SP),HL
 	CALL	CHGET
-;
-	LD	A,03H	; 3 
+	LD	A,3
 	RET
-;
-;	-----------------
 J$4FB0:	CALL	CHGET
-;
 	CALL	CHGET
-;
 	EI
-	SUB	06H	; 6 
+	SUB	6
 	JR	Z,J$4FCB
-;
 	DEC	A
 	JR	Z,J$4FD0
-;
 	DEC	A
 	JP	Z,J$503D
-;
 	DEC	A
 	JR	Z,J$4FD8
-;
 	DEC	A
 	JR	Z,J$500B
-;
 J.4FC8:	JP	J.4BB4
 ;
 ;	-----------------
@@ -3368,22 +2956,15 @@ J$4FD3:	LD	A,(HL)
 	CPL
 	LD	(HL),A
 	JR	J.4FC8
-;
-;	-----------------
-J$4FD8:	CALL	C.5035
-;
-	JR	NZ,J$4FE5
-;
+J$4FD8:	CALL	C.5035			; in X-modem mode ?
+	JR	NZ,J$4FE5		; nope,
 	CALL	C.6000
 	DEFB	3
 	DEFW	C.4066
 	JR	J.5032
-;
-;	-----------------
 J$4FE5:	LD	A,(D.6350)
 	OR	A
 	JR	NZ,J.4FF9
-;
 	LD	A,(D.634F)
 	OR	A
 	JR	NZ,J.502C
@@ -3395,33 +2976,25 @@ J$4FE5:	LD	A,(D.6350)
 ;
 ;	-----------------
 J.4FF9:	LD	A,(D.6049)
-	AND	10H	; 16 
+	AND	10H			; raw mode ?
 	LD	A,1AH
-	CALL	Z,C.4C91
+	CALL	Z,C.4C91		; nope, EOF
 	CALL	C.6000
 	DEFB	3
 	DEFW	C.4072
 	JR	J.5032
-;
-;	-----------------
-J$500B:	CALL	C.5035
-;
-	JR	NZ,J$5018
-;
+J$500B:	CALL	C.5035			; in X-modem mode ?
+	JR	NZ,J$5018		; nope,
 	CALL	C.6000
 	DEFB	3
 	DEFW	C.4069
 	JR	J.5032
-;
-;	-----------------
 J$5018:	LD	A,(D.6350)
 	OR	A
 	JR	NZ,J.4FF9
-;
 	LD	A,(D.634F)
 	OR	A
 	JR	NZ,J.502C
-;
 	CALL	C.6000
 	DEFB	3
 	DEFW	C.4063
@@ -3432,13 +3005,10 @@ J.502C:	CALL	C.6000
 	DEFB	3
 	DEFW	C.4075
 J.5032:	JP	J.4BB4
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine in X-modem mode ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5035:	LD	A,(D.6049)
 	AND	0C0H
 	CP	80H
@@ -3589,7 +3159,7 @@ J$50D1:	CALL	CHSNS
 	CALL	KILBUF
 	CALL	C.4D0B
 	POP	AF
-	CALL	C.45BF
+	CALL	C.45BF			; to upper
 	CP	"R"
 	JR	NZ,J$50F2
 	LD	HL,0
@@ -3645,24 +3215,21 @@ J$5131:	LD	A,(D.634F)
 	DEFB	3
 	DEFW	C.4075
 J$513D:	CALL	C$57F8
-;
 	LD	A,(D.60CE)
 	CP	03H	; 3 
 	JR	Z,J$514F
-;
-	LD	A,01H	; 1 
+	LD	A,1			; connect to phone
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4159
+	DEFW	C.4159			; MODEM.LINSEL
 J$514F:	LD	A,(D.6075)
 	OR	A			; printer output enabled ?
 	CALL	NZ,C.5061		; yep,
 	CALL	C.49C7
-;
 	LD	HL,I.60D0
 	LD	DE,I.F87F
 	LD	BC,10*16
-	LDIR
+	LDIR				; restore function key F1-F10 definition
 	XOR	A
 	LD	(INTFLG),A		; clear STOP key status
 	CALL	KILBUF
@@ -3682,43 +3249,49 @@ J$514F:	LD	A,(D.6075)
 	LD	(D.618A),A
 	LD	A,(D.60CE)
 	RET
-;
-;	-----------------
-I$5187:	RST	38H
-	LD	B,00H
-	LD	C,H
-	LD	D,H
-	RST	38H
-	RLCA
-	NOP
-	LD	B,L
-	LD	B,E
-	RST	38H
-	EX	AF,AF'
-	NOP
-	LD	D,B
-	LD	D,D
-	RST	38H
-	ADD	HL,BC
-	NOP
-	LD	D,L
-	LD	D,B
-	RST	38H
-	LD	A,(BC)
-	NOP
-	LD	B,H
-	LD	D,A
-	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	LD	A,D
-	AND	A
-	JR	Z,J.51B2
-	CP	3AH	; ":"
-	JR	Z,J.51B2
-	CALL	C.5845
-	ADD	HL,HL
+I$5187:	DEFB	0FFH
+	DEFB	6
+	DEFB	0
+	DEFB	4CH
+	DEFB	54H
+
+	DEFB	0FFH
+	DEFB	7
+	DEFB	0
+	DEFB	45H
+	DEFB	43H
+
+	DEFB	0FFH
+	DEFB	8
+	DEFB	0
+	DEFB	50H
+	DEFB	52H
+
+	DEFB	0FFH
+	DEFB	9
+	DEFB	0
+	DEFB	55H
+	DEFB	50H
+
+	DEFB	0FFH
+	DEFB	10
+	DEFB	0
+	DEFB	44H
+	DEFB	57H
+
+;	  Subroutine CALL COMHELP
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.51A0:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	LD	A,D                     ; last BASIC character
+	AND	A			; end of line ?
+	JR	Z,J.51B2		; yep,
+	CP	":"			; end of statement ?
+	JR	Z,J.51B2		; yep,
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 J.51B2:	PUSH	HL
 	LD	HL,I$5218
 J.51B6:	LD	A,(HL)
@@ -4148,46 +3721,42 @@ J$537C:	INC	SP
 	JR	NC,J$532B
 ;
 	RST	38H
-	LD	A,0AFH
+
+;	  Subroutine _NET
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.5383:	DEFB	03EH			; flag = NET
+
+;	  Subroutine _COM
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.5384:	XOR	A			; flag = COM
 J$5385:	LD	(D.6065),A
-	CALL	C.58AB
-;
-	CALL	C.5914
-;
-J$538E:	CALL	C.5845
-;
-	INC	L
-	CALL	C.5845
-;
-	ADC	A,L
+	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+J$538E:	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CALL	C.5845			; check for BASIC character
+	DEFB	8DH			; GOSUB token
 	LD	IX,LINGET
-J$5398	EQU	$-2
 	CALL	C.589A			; call MAIN BIOS (EI)
 	PUSH	HL
 	LD	A,E
 	OR	D
 	JR	Z,J$53AE
-;
 	LD	IX,FNDLIN
-J$53A3	EQU	$-3
 	CALL	C.589A			; call MAIN BIOS (EI)
-J$53A7	EQU	$-2
-J.53A8	EQU	$-1
-;
 	JP	NC,J$4693
-J$53AB	EQU	$-1
-;
 	LD	E,C
 	LD	D,B
 J$53AE:	POP	HL
-J$53AF:	CALL	C.5845
-;
-	ADD	HL,HL
+J$53AF:	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 	PUSH	HL
-	CALL	C.5489
-;
-	JP	C,J.4699
-;
+	CALL	C.5489			; get TRPTBL entry
+	JP	C,J.4699		; error, illegal function call error
 	INC	HL
 	LD	(HL),E
 	INC	HL
@@ -4195,104 +3764,101 @@ J$53AF:	CALL	C.5845
 J$53BE:	POP	HL
 	AND	A
 	RET
-;
-;	-----------------
-?.53C1:	LD	A,0AFH
+
+;	  Subroutine _NETOFF
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.53C1:	DEFB	03EH
+
+;	  Subroutine _COMOFF
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.53C2:	XOR	A
 	LD	(D.6065),A
-	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	LD	A,D
-	AND	A
-	JR	Z,J.53D8
-;
-	CP	3AH	; ":"
-	JR	Z,J.53D8
-;
-	CALL	C.5845
-;
-	ADD	HL,HL
+	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	LD	A,D                     ; last BASIC character
+	AND	A			; end of line ?
+	JR	Z,J.53D8		; yep,
+	CP	":"			; end of statement ?
+	JR	Z,J.53D8		; yep,
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 J.53D8:	LD	IX,OFFTRP
 	JR	J$5424
-;
-;	-----------------
-?.53DE:	LD	A,0AFH
+
+;	  Subroutine _NETON
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.53DE:	DEFB	03EH
+
+;	  Subroutine _COMON
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.53DF:	XOR	A
 	LD	(D.6065),A
-	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	LD	A,D
-	AND	A
-	JR	Z,J.53F5
-;
-	CP	3AH	; ":"
-	JR	Z,J.53F5
-;
-	CALL	C.5845
-;
-	ADD	HL,HL
+	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	LD	A,D                     ; last BASIC character
+	AND	A			; end of line ?
+	JR	Z,J.53F5		; yep,
+	CP	":"			; end of statement ?
+	JR	Z,J.53F5		; yep,
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 J.53F5:	LD	IX,ONTRP
 	JR	J$5416
-;
-;	-----------------
-?.53FB:	LD	A,0AFH
+
+;	  Subroutine _NETSTOP
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.53FB:	DEFB	03EH
+
+;	  Subroutine _COMSTOP
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.53FC:	XOR	A
 	LD	(D.6065),A
-	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	LD	A,D
-	AND	A
-	JR	Z,J.5412
-;
-	CP	3AH	; ":"
-	JR	Z,J.5412
-;
-	CALL	C.5845
-;
-	ADD	HL,HL
+	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	LD	A,D                     ; last BASIC character
+	AND	A			; end of line ?
+	JR	Z,J.5412		; yep,
+	CP	":"			; end of statement ?
+	JR	Z,J.5412		; yep,
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 J.5412:	LD	IX,STPTRP
 J$5416:	PUSH	HL
-	CALL	C.5489
-;
-	JP	C,J.4699
-;
+	CALL	C.5489			; get TRPTBL entry
+	JP	C,J.4699		; error, illegal function call error
 	LD	A,(HL)
-	AND	01H	; 1 
-	CALL	Z,C$5431
-;
+	AND	01H                     ; trap enabled ?
+	CALL	Z,C$5431                ; nope, clear trap trigger
 	POP	HL
 J$5424:	PUSH	HL
-	CALL	C.5489
-;
-	JP	C,J.4699
-;
+	CALL	C.5489			; get TRPTBL entry
+	JP	C,J.4699		; error, illegal function call error
 	CALL	C.589A			; call MAIN BIOS (EI)
-;
 	POP	HL
 	AND	A
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine clear trap trigger
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$5431:	LD	A,(D.6065)
-	OR	A
-	JR	NZ,C.543E
+	OR	A			; COM trap ?
+	JR	NZ,C.543E		; nope, get ring status and quit
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.4063			; clear receive buffer
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine get ring status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.543E:	CALL	C.6000
 	DEFB	0
 	DEFW	C.40D5
@@ -4306,70 +3872,69 @@ J$5445:	EI
 	PUSH	HL
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40D2
-	JR	Z,J.545A
+	DEFW	C.40D2			; port open ?
+	JR	Z,J.545A		; nope,
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4141
+	DEFW	C.4141			; RS232.LOC
 	LD	A,L
-	OR	H
-	CALL	NZ,C$5460
-J.545A:	CALL	C$545F
+	OR	H                       ; receiver buffer empty ?
+	CALL	NZ,C$5460		; nope, raise COM trap
+J.545A:	CALL	C$545F			; raise NET trap if ring detected
 	POP	HL
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine raise NET trap if ring detected
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$545F:	DEFB	03EH
+C$545F:	DEFB	03EH			; flag = NET
 
-C$5460:	XOR	A
-	LD	(D.6065),A
-	CALL	C.5489
-	RET	C
+;	  Subroutine raise COM trap
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$5460:	XOR	A			; flag = COM
+	LD	(D.6065),A		; store flag
+	CALL	C.5489			; get TRPTBL entry
+	RET	C			; error, quit
 	LD	A,(HL)
-	AND	01H	; 1 
-	RET	Z
+	AND	01H                     ; trap enabled ?
+	RET	Z			; nope, quit
 	LD	A,(HL)
-	OR	04H	; 4 
-	CP	(HL)
-	RET	Z
-	CP	05H	; 5 
-	RET	NZ
+	OR	04H
+	CP	(HL)                    ; trap already raised ?
+	RET	Z			; yep, quit
+	CP	05H                     ; trap paused ?
+	RET	NZ			; nope, quit
 	PUSH	AF
 	LD	A,(D.6065)
-	OR	A
-	JR	Z,J.5482
-	CALL	C.543E
-	JR	NZ,J.5482
+	OR	A                       ; COM trap ?
+	JR	Z,J.5482                ; yep, register trap event
+	CALL	C.543E			; get ring status
+	JR	NZ,J.5482               ; ring detected, register trap event
 	POP	AF
 	RET
 
+;	  Subroutine register trap event
+;	     Inputs  ________________________
+;	     Outputs ________________________
 J.5482:	POP	AF
 	LD	(HL),A
 	LD	HL,I$FBD8
 	INC	(HL)
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine get TRPTBL entry
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5489:	CALL	C$549A
-;
 	RET	C
-;
 	PUSH	BC
 	LD	C,A
 	ADD	A,A
 	ADD	A,C
 	LD	C,A
-	LD	B,00H
+	LD	B,0
 	LD	HL,I$FC82
 	ADD	HL,BC
 	POP	BC
@@ -4399,394 +3964,338 @@ J$54AD:	CP	05H	; 5
 	POP	BC
 	RET
 
-J$54B2:	PUSH	HL
+;	  Subroutine _TELCOM/_TELECOM
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.54B2:	PUSH	HL			; store BASIC pointer
 	CALL	C.5892			; close all i/o channels
-	POP	HL
+	POP	HL			; restore BASIC pointer
 	CALL	C.47CD			; store current screen colors
 	CALL	C.6000
 	DEFB	4
-	DEFW	C.4060
+	DEFW	C.4060			; telcom application
 	CALL	C.47EA			; restore current screen colors
 	XOR	A
 	LD	(INTFLG),A		; clear STOP key status
 	RET
 
-?.54C8:	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	CALL	C.5845
-;
-	INC	L
-	CALL	C.586E
-;
+;	  Subroutine _NETCONFIG
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.54C8:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CALL	C.586E			; evaluate byte operand
 	PUSH	AF
 	CP	04H	; 4 
-	JP	NC,J.4699
-;
-	CALL	C$5502
-;
+	JP	NC,J.4699		; illegal function call error
+	CALL	C$5502			; check for "," locate variable and check for ")"
 	POP	AF
 	PUSH	HL
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.416B
-	JR	J$54F3
-;
-;	-----------------
-?.54E8:	CALL	C.54FC
-;
+	DEFW	C.416B			; MODEM.CONFIG
+	JR	J$54F3			; result to variable
+
+;	  Subroutine _NETSTAT
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.54E8:	CALL	C.54FC			; evaluate com identifier and check if this one, check for "," locate variable and check for ")"
 	RET	C
-;
-	PUSH	HL
+	PUSH	HL			; store BASIC pointer
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4153
-J$54F3:	LD	(D.F7F8),HL
-	POP	HL
-	CALL	C$591E
-;
+	DEFW	C.4153			; MODEM.NCUSTA
+J$54F3:	LD	(DAC+2),HL		; result in DAC
+	POP	HL			; restore BASIC pointer
+	CALL	C$591E			; copy integer DAC to variable (with convert)
 	AND	A
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine evaluate com identifier and check if this one, check for "," locate variable and check for ")"
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.54FC:	CALL	C.58AB
-;
-	CALL	C.5914
-;
-;
-;	  Subroutine __________________________
+C.54FC:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+
+;	  Subroutine check for "," locate variable and check for ")"
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$5502:	CALL	C.5845
-;
-	INC	L
-	CALL	C$5876
-;
+
+C$5502:	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CALL	C$5876			; locate variable
 	PUSH	DE
-	CALL	C.5845
-;
-	ADD	HL,HL
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 	POP	DE
 	RET
-;
-;	-----------------
-?.5510:	CALL	C.58AB
-;
-	JR	J.5538
-;
-;	-----------------
-?.5515:	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	CALL	C.5845
-;
-	INC	L
-	CALL	C.586E
-;
+
+;	  Subroutine _DTMF
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.5510:	CALL	C.58AB			; evaluate com identifier and check if this one
+	JR	J.5538			; illegal function call error
+
+;	  Subroutine _NETCONFIG
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.5515:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CALL	C.586E			; evaluate byte operand
 	PUSH	AF
 	AND	0E0H
-	JR	NZ,J.5538
-;
-	CALL	C.5845
-;
-	ADD	HL,HL
+	JR	NZ,J.5538		; illegal function call error
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 	POP	AF
 	CP	02H	; 2 
-	JR	NC,J.5538
-;
+	JR	NC,J.5538		; illegal function call error
 	AND	A
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4168
+	DEFW	C.4168			; MODEM.HOKCNT
 	RET	NC
-;
-J.5538:	JP	J.4699
-;
-;	-----------------
-?.553B:	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	CALL	C.5845
-;
-	INC	L
-	CALL	C.586E
-;
+J.5538:	JP	J.4699			; illegal function call error
+
+;	  Subroutine _NETSPK
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.553B:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CALL	C.586E			; evaluate byte operand
 	PUSH	AF
-	CALL	C.5845
-;
-	ADD	HL,HL
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 	POP	AF
 	CP	02H	; 2 
-	JR	NC,J.5538
-;
+	JR	NC,J.5538		; illegal function call error
 	AND	A
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4156
-	JR	C,J.5538
+	DEFW	C.4156                  ; MODEM.SPKCNT
+	JR	C,J.5538		; illegal function call error
 	RET
-;
-;	-----------------
-?.555C:	LD	DE,I.FFFF
-	LD	A,0FFH
-	CALL	C.56F9
-;
-	RET	C
-;
-	CP	0FFH
-	JR	NZ,J.5538
-;
+
+;	  Subroutine _NETMODEM
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.555C:	LD	DE,0FFH*256+0FFH	; defaults parameter1 = -1, parameter2 = -1
+	LD	A,0FFH			; default option
+	CALL	C.56F9			; evaluate com identifier with option and two optional parameters
+	RET	C			; error, quit
+	CP	0FFH			; protocol specified ?
+	JR	NZ,J.5538		; yep, illegal function call error
 	LD	A,E
 	INC	A
-	CP	11H	; 17 
-	JR	NC,J.5538
-;
+	CP	16+1			; valid transmitter power ?
+	JR	NC,J.5538		; nope, illegal function call error
 	LD	A,D
 	INC	A
-	CP	04H	; 4 
-	JR	NC,J.5538
-;
+	CP	3+1			; valid equalizer ?
+	JR	NC,J.5538		; illegal function call error
 	PUSH	DE
-	LD	A,00H
-	LD	C,E
+	LD	A,0			; function = transmitter power
+	LD	C,E			; value
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40F9
+	DEFW	C.40F9			; netmodem functions
 	POP	DE
-	JR	C,J.5538
-;
-	LD	A,02H	; 2 
+	JR	C,J.5538		; error, illegal function call error
+	LD	A,2			; function = set equalizer mode
 	LD	C,D
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40F9
-	JR	C,J.5538
-;
+	DEFW	C.40F9			; netmodem functions
+	JR	C,J.5538		; error, illegal function call error
 	RET
-;
-;	-----------------
-?.558E:	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	CALL	C.5845
-;
-	INC	L
-	CALL	C.586E
-;
+
+;	  Subroutine _LINESEL
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.558E:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CALL	C.586E			; evaluate byte operand
 	PUSH	AF
 	AND	0E0H
-	JP	NZ,J.4699
-;
-	CALL	C.5845
-;
-	ADD	HL,HL
+	JP	NZ,J.4699		; illegal function call error
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 	POP	AF
-	CP	02H	; 2 
-	JP	NC,J.4699
-;
+	CP	1+1
+	JP	NC,J.4699		; illegal function call error
 	AND	A
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4159
+	DEFW	C.4159			; MODEM.LINSEL
 	RET
-;
-;	-----------------
-?.55B3:	LD	A,4FH	; "O"
-	LD	DE,I$02FF
-	CALL	C.56F9
-;
-	RET	C
-;
-	SUB	4FH	; "O"
-	JR	Z,J.55C7
-;
-	CP	0F2H
-	JR	Z,J.55C7
-;
-J.55C4:	JP	J.4699
-;
-;	-----------------
-J.55C7:	LD	C,A
+
+;	  Subroutine _NETINI
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.55B3:	LD	A,"O"			; default option = originate
+	LD	DE,2*256+0FFH		; defaults parameter1 = 2, parameter2 = -1
+	CALL	C.56F9			; evaluate com identifier with option and two optional parameters
+	RET	C			; error, quit
+	SUB	"O"			; originate ?
+	JR	Z,J.55C7		; yep,
+	CP	'A'-'O'			; answer ?
+	JR	Z,J.55C7		; yep,
+J.55C4:	JP	J.4699			; illegal function call error
+J.55C7:	LD	C,A			; store mode
 	LD	A,E
-	CP	0FFH
-	JR	Z,J$55D1
-;
-	CP	04H	; 4 
-	JR	NC,J.55C4
-;
+	CP	0FFH			; modem protocol parameter default ?
+	JR	Z,J$55D1		; yep,
+	CP	3+1			; modem protocol valid ?
+	JR	NC,J.55C4		; nope, illegal function call error
 J$55D1:	LD	A,D
-	CP	04H	; 4 
-	JR	NC,J.55C4
-;
+	CP	3+1			; dailer mode valid ?
+	JR	NC,J.55C4		; nope, illegal function call error
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40CC
+	DEFW	C.40CC			; set communication mode
 	LD	A,E
-	LD	C,00H
-	OR	A
-	JR	Z,J.55F6
-;
-	LD	C,03H	; 3 
-	CP	01H	; 1 
-	JR	Z,J.55F6
-;
-	LD	C,02H	; 2 
-	CP	02H	; 2 
-	JR	Z,J.55F6
-;
+	LD	C,0
+	OR	A			; dailer mode = 0 ?
+	JR	Z,J.55F6		; yep, DTMF
+	LD	C,3
+	CP	1			; dailer mode = 1 ?
+	JR	Z,J.55F6		; yep, pulse 10 pps
+	LD	C,2
+	CP	2			; dailer mode = 2 ?
+	JR	Z,J.55F6		; yep, pulse 20 pps
 	LD	C,0FFH
-	CP	0FFH
-	JR	Z,J.55F6
-;
-	LD	C,04H	; 4 
+	CP	0FFH			; dailer mode = default ?
+	JR	Z,J.55F6		; yep,
+	LD	C,4			; auto detect
 J.55F6:	CALL	C.6000
 	DEFB	0
-	DEFW	C.40E1
-	LD	A,D
+	DEFW	C.40E1			; set dialer mode
+	LD	A,D			; modem protocol parameter
 	LD	(D$60BE),A		; update modem type
-	CP	0FFH
-	RET	Z
-;
+	CP	0FFH			; modem protocol = default ?
+	RET	Z			; yep, quit
 	PUSH	AF
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40EA
+	DEFW	C.40EA			; update modem protocol
 	POP	AF
-	BIT	0,A
+	BIT	0,A			; 300 bps protocol ?
 	LD	DE,300
-	JR	Z,J$5615
-	LD	DE,I.04B0
-J$5615:	LD	(D.606D),DE
-	LD	(D.606F),DE
-	OR	A
+	JR	Z,J$5615		; yep,
+	LD	DE,1200
+J$5615:	LD	(D.606D),DE		; update receiver baudrate
+	LD	(D.606F),DE		; update transmitter baudrate
+	OR	A			; no error
 	RET
-;
-;	-----------------
-?.561F:	CALL	C.58AB
-;
-	CALL	C.5914
-;
+
+;	  Subroutine _DIALC
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.561F:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
 	XOR	A
-	INC	A
+	INC	A			; single dial character
 	JR	J$5630
-;
-;	-----------------
-?.5629:	CALL	C.58AB
-;
-	CALL	C.5914
-;
-	XOR	A
-J$5630:	PUSH	AF
-	CALL	C.5845
-;
-	INC	L
-	CALL	C.585E
-;
-	PUSH	HL
-	CALL	C.587E
-;
-	EX	(SP),HL
+
+;	  Subroutine _DIAL
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.5629:	CALL	C.58AB			; evaluate com identifier and check if this one
+	CALL	C.5914                  ; check for empty or no string
+	XOR	A			; string of dial characters
+J$5630:	PUSH	AF			; store
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CALL	C.585E			; evaluate expression
+	PUSH	HL			; store BASIC pointer
+	CALL	C.587E			; free temporary string
+	EX	(SP),HL			; store pointer to string descriptor, restore BASIC pointer
 	LD	A,(HL)
-	CP	2CH	; ","
+	CP	","			; parameter seperator ?
 	LD	A,0FFH
-	JR	NZ,J$564A
-;
-	CALL	C.584D
-;
-	CALL	C.586E
-;
-J$564A:	POP	BC
-	CP	0FFH
-	JP	Z,J$5655
-;
-	CP	04H	; 4 
-	JP	NC,J.4699
-;
-J$5655:	PUSH	AF
-	CALL	C.5845
-;
-	ADD	HL,HL
-	POP	AF
-	PUSH	HL
+	JR	NZ,J$564A		; nope, use default
+	CALL	C.584D			; get next BASIC character
+	CALL	C.586E			; evaluate byte operand
+J$564A:	POP	BC			; restore pointer to string
+	CP	0FFH			; default ?
+	JP	Z,J$5655		; yep,
+	CP	3+1			; valid dial mode ?
+	JP	NC,J.4699		; nope, illegal function call error
+J$5655:	PUSH	AF			; store dial mode
+	CALL	C.5845			; check for BASIC character
+	DEFB	")"
+	POP	AF			; restore dial mode
+	PUSH	HL			; store BASIC pointer
 	LD	H,B
-	LD	L,C
-	LD	C,A
-	LD	B,(HL)
+	LD	L,C			; pointer to string descriptor
+	LD	C,A			; store dial mode
+	LD	B,(HL)			; size of string
 	INC	HL
 	LD	E,(HL)
 	INC	HL
-	LD	D,(HL)
-	POP	HL
-	POP	AF
+	LD	D,(HL)			; pointer to string
+	POP	HL			; restore BASIC pointer
+	POP	AF			; restore string/character
 	PUSH	HL
-	PUSH	AF
-	JR	Z,J$5670
-;
+	PUSH	AF			; store string/character
+	JR	Z,J$5670		; dial string,
 	LD	A,B
-	CP	02H	; 2 
-	JP	NC,J.4699
-;
-J$5670:	LD	A,C
-	OR	A
-	JR	Z,J.5688
-;
-	LD	C,03H	; 3 
-	CP	01H	; 1 
-	JR	Z,J.5688
-;
-	LD	C,02H	; 2 
-	CP	02H	; 2 
-	JR	Z,J.5688
-;
+	CP	1+1			; size of string <2 ?
+	JP	NC,J.4699		; nope, illegal function call error
+J$5670:	LD	A,C			; dial mode
+	OR	A			; dial mode 0 ?
+	JR	Z,J.5688		; yep, DTMF
+	LD	C,03H
+	CP	1			; dial mode 1 ?
+	JR	Z,J.5688		; yep, pulse 10 pps
+	LD	C,02H
+	CP	2			; dial mode 2 ?
+	JR	Z,J.5688		; yep, pulse 20 pps
 	LD	C,0FFH
-	CP	0FFH
-	JR	Z,J.5688
-;
-	LD	C,04H	; 4 
+	CP	0FFH			; default dial mode ?
+	JR	Z,J.5688		; yep,
+	LD	C,04H			; auto detect
 J.5688:	CALL	C.6000
 	DEFB	0
-	DEFW	C.40DE
+	DEFW	C.40DE			; set dial mode
 	PUSH	BC
 	EX	DE,HL
 	PUSH	HL
 J.5691:	LD	A,B
-	OR	A
-	JR	Z,J$56A0
+	OR	A			; end of string ?
+	JR	Z,J$56A0		; yep,
 	DEC	B
-	LD	A,(HL)
+	LD	A,(HL)			; dial character
 	INC	HL
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40E4
-	JR	NC,J.5691
+	DEFW	C.40E4			; translate dail character
+	JR	NC,J.5691		; no error, continue
 J$56A0:	POP	HL
 	POP	BC
-	JP	C,J.4699
-;
-	XOR	A
+	JP	C,J.4699		; error, illegal function call error
+	XOR	A			; connect to modem
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4159
-	POP	AF
-	JR	NZ,J$56B5
-;
+	DEFW	C.4159			; MODEM.LINSEL
+	POP	AF			; restore string/character
+	JR	NZ,J$56B5		; 1 character,
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40FF
+	DEFW	C.40FF			; wait for dial tone
 J$56B5:	LD	A,B
 	OR	A
 	JR	Z,J$56F0
-;
 	LD	A,(D.6096)
 	AND	0C0H			; dailer mode
 	CP	80H
@@ -4796,148 +4305,120 @@ J$56B5:	LD	A,B
 	LD	(D.60C6),A
 J.56CA:	CALL	C.6000
 	DEFB	0
-	DEFW	C.40CF
-	JR	Z,J$56DA
+	DEFW	C.40CF			; STOP pressed ?
+	JR	Z,J$56DA		; nope,
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40FC
-	JR	J$56F0
+	DEFW	C.40FC			; error
+	JR	J$56F0			; finish
 
-J$56DA:	LD	A,(HL)
+J$56DA:	LD	A,(HL)			; dial character
 	INC	HL
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40D8
+	DEFW	C.40D8			; dial character (without dial mode)
 	LD	A,(D.60C6)
-	CP	02H	; 2 
+	CP	2
 	JR	NZ,J$56EE
-;
 	INC	B
 	XOR	A
 	LD	(D.60C6),A
 J$56EE:	DJNZ	J.56CA
 J$56F0:	CALL	C.6000
 	DEFB	0
-	DEFW	C.40DB
+	DEFW	C.40DB			; dail end
 	POP	HL
-	AND	A
+	AND	A			; no error
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine evaluate com identifier with option and two optional parameters
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.56F9:	LD	(D.6065),A
-	LD	(D.6066),DE
-	CALL	C.58AB
-;
+C.56F9:	LD	(D.6065),A		; store default option
+	LD	(D.6066),DE		; store default parameter1, parameter 2
+	CALL	C.58AB			; evaluate com identifier and check if this one
 	LD	A,B
 	AND	C
 	INC	A
 	JR	Z,J.5715
-;
 	LD	A,B
 	OR	A
 	JR	Z,J.5715
-;
 	EXX
 	LD	A,(HL)
 	EXX
-	CALL	C.45BF
-;
+	CALL	C.45BF			; to upper
 	LD	(D.6065),A
 J.5715:	LD	DE,(D.6066)
 	DEC	HL
-	CALL	C.584D
-;
-	JR	Z,J$5744
-;
-	CP	29H	; ")"
+	CALL	C.584D			; get next BASIC character
+	JR	Z,J$5744		; end of statement,
+	CP	")"
 	JR	Z,J.5740
-;
-	CALL	C.5845
-;
-	INC	L
-	CP	2CH	; ","
+	CALL	C.5845			; check for BASIC character
+	DEFB	","
+	CP	","
 	JR	Z,J$5736
-;
 	PUSH	DE
-	CALL	C.586E
-;
+	CALL	C.586E			; evaluate byte operand
 	POP	DE
 	LD	E,A
 	LD	A,(HL)
 	CP	29H	; ")"
 	JR	Z,J.5740
 ;
-J$5736:	CALL	C.5845
-;
-	INC	L
+J$5736:	CALL	C.5845			; check for BASIC character
+	DEFB	","
 	PUSH	DE
-	CALL	C.586E
-;
+	CALL	C.586E			; evaluate byte operand
 	POP	DE
 	LD	D,A
-J.5740:	CALL	C.5845
-;
-	ADD	HL,HL
+J.5740:	CALL	C.5845			; check for BASIC character
+	DEFB	")"
 J$5744:	LD	A,(D.6065)
 	OR	A
 	RET
-;
-;	-----------------
-?.5749:	LD	A,54H	; "T"
-	LD	DE,I.0000
-	CALL	C.56F9
-;
-	RET	C
-;
-	CALL	C.5759
-;
-	RET	NC
-;
-	JP	J.4699
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine _COMPROTOCOL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+C.5749:	LD	A,"T"			; default option = text mode
+	LD	DE,0*256+0		; defaults parameter1 = 0, parameter2 = 0
+	CALL	C.56F9			; evaluate com identifier with option and two optional parameters
+	RET	C			; error, quit
+	CALL	C.5759			; validate and update protocol
+	RET	NC			; no error, quit
+	JP	J.4699			; illegal function call error
+
+;	  Subroutine validate and update protocol
+;	     Inputs  ________________________
+;	     Outputs ________________________
 C.5759:	PUSH	BC
-	CALL	C.45BF
-;
-	CP	54H	; "T"
-	LD	B,40H	; "@"
-	JR	Z,J.5772
-;
-	CP	52H	; "R"
-	LD	B,50H	; "P"
-	JR	Z,J.5772
-;
-	CP	58H	; "X"
+	CALL	C.45BF			; to upper
+	CP	"T"			; text mode ?
+	LD	B,40H
+	JR	Z,J.5772		; yep,
+	CP	"R"			; raw text mode ?
+	LD	B,50H
+	JR	Z,J.5772		; yep,
+	CP	"X"			; x-modem
 	LD	B,80H
-	JR	Z,J.5772
-;
+	JR	Z,J.5772		; yep,
 	POP	BC
 	SCF
 	RET
-;
-;	-----------------
 J.5772:	LD	A,(D.6049)
-	AND	2FH	; "/"
+	AND	2FH			; clear b7,b6 and b4
 	OR	B
-	LD	(D.6049),A
-	LD	(D$617B),DE
+	LD	(D.6049),A		; update protocol
+	LD	(D$617B),DE		; update timer1, timer2
 	POP	BC
 	RET
 
 J$5781:	EI
 	CP	0FFH
 	JP	NZ,J$57BE
-	LD	HL,I.FD89
+	LD	HL,PROCNM
 	LD	A,(HL)
 	CP	"C"
 	JR	NZ,J.57BC
@@ -5015,90 +4496,73 @@ I$57CF:	EX	(SP),HL
 	LD	C,80H
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.412F
+	DEFW	C.412F			; RS232.OPEN
 	JR	C,J$57F1
 	LD	(D$F864),HL
 	RET
-;
-;	-----------------
 J$57F1:	DEC	A
 	JP	Z,J$4684
-;
 	JP	J$468D
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$57F8:	CALL	C.6000
 	DEFB	0
-	DEFW	C.413B
+	DEFW	C.413B			; RS232.CLOSE
 	RET
-;
-;	-----------------
+
 ?.57FF:	LD	A,C
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4138
+	DEFW	C.4138			; RS232.SNDCHR
 	EI
 	JP	C,J.469F
 	JP	Z,J.469F
 	RET
-;
-;	-----------------
+
 ?.580E:	CALL	C.6000
 	DEFB	0
-	DEFW	C.4135
+	DEFW	C.4135			; RS232.GETCHR
 	JP	M,J.469F
-;
 	RET
-;
-;	-----------------
+
 ?.5818:	PUSH	HL
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4141
-J$581F:	LD	(D.F7F8),HL
-	LD	HL,I.F663
-	LD	(HL),02H	; 2 
+	DEFW	C.4141			; RS232.LOC
+J$581F:	LD	(DAC+2),HL		; update DAC
+	LD	HL,VALTYP
+	LD	(HL),2			; DAC type = integer
 	POP	HL
 	RET
-;
-;	-----------------
+
 ?.5829:	PUSH	HL
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4144
+	DEFW	C.4144			; RS232.LOF
 J$5830:	JR	J$581F
-;
-;	-----------------
+
 ?.5832:	PUSH	HL
 J$5833:	CALL	C.6000
 	DEFB	0
 	DEFW	C.40E7
 	JP	M,J.469F
-;
 	JR	J$5830
-;
-;	-----------------
+
 ?.583E:	CALL	C.6000
 	DEFB	0
-	DEFW	C.4147
+	DEFW	C.4147			; RS232.BACKUP
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine check for BASIC character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.5845:	LD	A,(HL)
 	EX	(SP),HL
 J$5847:	CP	(HL)
 	JP	NZ,J$4696
-;
 	INC	HL
 	EX	(SP),HL
 ;
@@ -5116,53 +4580,39 @@ C.584D:	PUSH	IX
 	POP	HL
 	EXX
 	JR	J$588F
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine evaluate expression
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.585E:	PUSH	IX
 	LD	IX,FRMEVL
 	JR	J.588C
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine evaluate unsigned integer operand
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
 C.5866:	PUSH	IX
 	LD	IX,GETUIN
 	JR	J.588C
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine evaluate byte operand
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.586E:	PUSH	IX
 	LD	IX,GETBYT
 	JR	J.588C
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine locate variable
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$5876:	PUSH	IX
 	LD	IX,I$5EA4
 	JR	J.588C
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine free temporary string
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.587E:	PUSH	IX
 	LD	IX,FRESTR
 	JR	J.588C
@@ -5206,43 +4656,31 @@ C.589F:	PUSH	IY
 	POP	IY
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine evaluate com identifier and check if this one
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
 C.58AB:	DEC	HL
-	CALL	C.584D
-;
-	LD	D,A
-	JR	NZ,J$58B9
-;
+	CALL	C.584D			; get next BASIC character
+	LD	D,A			; store last BASIC character
+	JR	NZ,J$58B9		; not end of statement,
 J.58B2:	XOR	A
-	LD	BC,I.FFFF
+	LD	BC,-1
 	PUSH	HL
 	JR	J.58F7
-;
-;	-----------------
-J$58B9:	CP	28H	; "("
+J$58B9:	CP	"("
 	JP	Z,J$58C4
-;
-	CP	2CH	; ","
+	CP	","
 	JR	Z,J.58B2
-;
 	JR	J$58CC
-;
-;	-----------------
-J$58C4:	CALL	C.584D
-;
-	LD	D,A
-	CP	2CH	; ","
+J$58C4:	CALL	C.584D			; get next BASIC character
+	LD	D,A			; store last BASIC character
+	CP	","
 	JR	Z,J.58B2
-;
-J$58CC:	CALL	C.585E
-;
+J$58CC:	CALL	C.585E			; evaluate expression
 	PUSH	HL
-	CALL	C.587E
-;
-	LD	C,00H
+	CALL	C.587E			; free temporary string
+	LD	C,0
 	LD	B,(HL)
 	INC	HL
 	LD	A,(HL)
@@ -5252,25 +4690,19 @@ J$58CC:	CALL	C.585E
 	LD	A,B
 	AND	A
 	JR	Z,J.58F7
-;
 	INC	HL
 	LD	A,(HL)
-	CP	3AH	; ":"
+	CP	":"
 	JR	Z,J$58E9
-;
 	DEC	HL
 	XOR	A
 	JR	J.58F7
-;
-;	-----------------
 J$58E9:	DEC	HL
 	LD	A,(HL)
-	SUB	30H	; "0"
+	SUB	"0"
 	JR	C,J.5911
-;
-	CP	0AH	; 10 
+	CP	9+1
 	JR	NC,J.5911
-;
 	INC	HL
 	INC	HL
 	DEC	B
@@ -5285,81 +4717,63 @@ J.58F7:	LD	E,A
 	POP	HL
 	PUSH	AF
 	DEC	HL
-	CALL	C.584D
-;
-	LD	D,A
+	CALL	C.584D			; get next BASIC character
+	LD	D,A			; store last BASIC character
 	POP	AF
 	CP	E
 	RET	Z
-;
+
 J$590B:	POP	HL
 	PUSH	IX
 	POP	HL
 	SCF
 	RET
-;
-;	-----------------
 J.5911:	POP	HL
 	JR	J$590B
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine check for empty or no string
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.5914:	LD	A,B
-	OR	C
-	RET	Z
-;
+	OR	C			; empty string ?
+	RET	Z			; yep, quit
 	LD	A,B
 	AND	C
-	INC	A
-	RET	Z
-;
-	JP	J.4699
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+	INC	A			; no string ?
+	RET	Z			; yep, quit
+	JP	J.4699			; illegal function call error
+
+;	  Subroutine copy integer DAC to variable (with convert)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$591E:	PUSH	HL
-	LD	HL,I.F663
-	LD	A,(HL)
-	CP	02H	; 2 
-	JR	Z,J$594C
-;
-	CP	04H	; 4 
-	JR	Z,J$593C
-;
-	CP	08H	; 8 
-	JP	NZ,J$469C
-;
-	LD	(HL),02H	; 2 
+	LD	HL,VALTYP
+	LD	A,(HL)			; DAC type
+	CP	2			; integer ?
+	JR	Z,J$594C		; yep, copy DAC to variable
+	CP	4			; single float ?
+	JR	Z,J$593C		; yep, handle
+	CP	8			; double float ?
+	JP	NZ,J$469C		; nope,
+	LD	(HL),2			; DAC type = integer
 	PUSH	DE
-	LD	A,08H	; 8 
-	CALL	C.5886
-;
-	LD	C,08H	; 8 
-	JR	J$5946
-;
-;	-----------------
-J$593C:	LD	(HL),02H	; 2 
+	LD	A,8			; target type = double float
+	CALL	C.5886			; convert to DAC to new type
+	LD	C,8			; size double float
+	JR	J$5946			; copy DAC to variable
+J$593C:	LD	(HL),2			; DAC type = integer
 	PUSH	DE
-	LD	A,04H	; 4 
-	CALL	C.5886
-;
-	LD	C,04H	; 4 
+	LD	A,4			; target type = single float
+	CALL	C.5886			; convert to DAC to new type
+	LD	C,4			; size single float
 J$5946:	POP	DE
-	LD	HL,I$F7F6
+	LD	HL,DAC
 	JR	J$5951
-;
-;	-----------------
-J$594C:	LD	HL,D.F7F8
-	LD	C,02H	; 2 
-J$5951:	LD	B,00H
+J$594C:	LD	HL,DAC+2
+	LD	C,2			; size = integer
+J$5951:	LD	B,0
 	LDIR
 	POP	HL
 	RET

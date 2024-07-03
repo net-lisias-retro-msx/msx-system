@@ -43,7 +43,7 @@ I$3A5A	EQU	3A5AH	; ----I
 
 C.6000	EQU	6000H	; -C---
 D.6049	EQU	6049H                   ; b7,b6,b2 = terminal mode
-I$604A	EQU	604AH	; ----I
+I$604A	EQU	604AH                   ; vdp interrupt down counter
 D.6074	EQU	6074H                   ; printer echo enabled
 D.6075	EQU	6075H                   ; printer echo receive buffer not empty
 D.607A	EQU	607AH                   ; counter set #1, number of 100 ms
@@ -70,15 +70,15 @@ D.6340	EQU	6340H                   ; timer 0 value
 D.6342	EQU	6342H                   ; timer 1 value
 D.6344	EQU	6344H                   ; timer 2 value
 I.6346	EQU	6346H                   ; timer flags
-D.6347	EQU	6347H	; --S-I
-D.6348	EQU	6348H	; --S-I
-D.6349	EQU	6349H	; --SLI
-D.634A	EQU	634AH	; --SL-
+D.6347	EQU	6347H                   ; vdp interrupt down counter value
+D.6348	EQU	6348H                   ; retry counter
+D.6349	EQU	6349H                   ; current XMODEM block
+D.634A	EQU	634AH                   ; XMODEM input error flag
 D$634B	EQU	634BH	; --S--
 D.634C	EQU	634CH                   ; saved 6085
 D.634D	EQU	634DH                   ; file open
-D.634E	EQU	634EH	; --SL-
-D.634F	EQU	634FH	; --SL-
+D.634E	EQU	634EH                   ; in disk operation flag
+D.634F	EQU	634FH                   ; stored stack pointer (disk operation)
 D.6351	EQU	6351H                   ; download text/log enabled
 D.6352	EQU	6352H                   ; upload text/log enabled
 D.6353	EQU	6353H                   ; get offset (read)/put offset (write) disk buffer
@@ -461,9 +461,9 @@ J$42B1:	SCF
 J.42B5:	CALL	C.48BB                  ; create file (with stop/start sending)
         RET	C
         XOR	A
-        LD	(D.6349),A
+        LD	(D.6349),A              ; current block = 0
         LD	A,11
-        LD	(D.6348),A
+        LD	(D.6348),A              ; number of retries = 11
         CALL	C.5074                  ; output to modem ?
         JR	Z,J$42D7                ; nope,
         CALL	C.6000
@@ -479,7 +479,7 @@ J$42D7:	LD	A,1
         CALL	C.4F82                  ; ensure carrier detect, send byte
         RET	C                       ; carrier lost, quit
         LD	HL,180
-        CALL	C.4D3D
+        CALL	C.4D3D                  ; initialize timer 0 (from now)
 J.42E8:	CALL	C.5065
         CALL	C.4D5E                  ; update timers, check if timer 0 finished
         JR	NZ,J$4314               ; timer finished, use sum check
@@ -515,7 +515,7 @@ J.4322:	LD	A,15H                   ; NAK
         JP	Z,J.45B0
 
 J$432F:	LD	HL,600
-        CALL	C.4D3D
+        CALL	C.4D3D                  ; initialize timer 0 (from now)
 J.4335:	CALL	C.5065
         CALL	C.4D5E                  ; update timers, check if timer 0 finished
         JR	NZ,J.4322               ; timer finished, NAK
@@ -614,7 +614,7 @@ J$43DA:	CALL	C.5065
         LD	A,(HL)
         LD	B,A
         LD	HL,D.6349
-        SUB	(HL)
+        SUB	(HL)                    ; - current block
         CP	2
         JR	NC,J$4443
         LD	(HL),B
@@ -709,11 +709,11 @@ C.4470:	CALL	C.4FCC                  ; disable XON/XOFF handshake
         CALL	C.4920                  ; open file (with stop/start sending)
         RET	C
         LD	A,1
-        LD	(D.6349),A
+        LD	(D.6349),A              ; current block = 1
         LD	A,10
-        LD	(D.6348),A
+        LD	(D.6348),A              ; number of retries = 10
         LD	HL,3600
-        CALL	C.4D3D
+        CALL	C.4D3D                  ; initialize timer 0 (from now)
 J.44A0:	CALL	C.5065
         CALL	C.4D5E                  ; update timers, check if timer 0 finished
         JR	NZ,J$4447               ; timer finished,
@@ -744,7 +744,7 @@ J$44D5:	LD	L,30                    ; text id = send block counter
 J$44DA:	LD	HL,(NULBUF)
         LD	(HL),1
         INC	HL
-        LD	A,(D.6349)
+        LD	A,(D.6349)              ; current block
         LD	(HL),A
         INC	HL
         CPL
@@ -817,7 +817,7 @@ J$454D:	LD	A,(D.607C)              ; counter set #1, number of seconds
         CP	06H                     ; ACK ?
         JR	NZ,J.453D               ; nope,
         LD	HL,D.6349
-        INC	(HL)
+        INC	(HL)                    ; update current block
         CALL	C.4577
         JP	J$44DA
 
@@ -889,8 +889,8 @@ J$45C3:	CALL	C.4F34                  ; CTRL-STOP pressed ?
         RET
 
 ;	  Subroutine update CRC16
-;	     Inputs  ________________________
-;	     Outputs ________________________
+;	     Inputs  A = byte, HL = CRC16 checksum
+;	     Outputs HL = updated CRC16 checksum
 
 C.45D2:	XOR	H
         LD	H,A
@@ -935,31 +935,22 @@ C$45EC:	ADD	A,A
         POP	HL
         RET
 
-I$45FA:	DEFB	0,0
-        LD	HL,I$4210
-        JR	NZ,J$4664
-        JR	NC,J$4587
-        LD	B,B
-        AND	L
-        LD	D,B
-        ADD	A,60H	; "`"
-        RST	20H
-        LD	(HL),B
-        EX	AF,AF'
-        ADD	A,C
-        ADD	HL,HL
-        SUB	C
-        LD	C,D
-        AND	C
-        LD	L,E
-        OR	C
-        ADC	A,H
-        POP	BC
-        XOR	L
-        POP	DE
-        ADC	A,0E1H
-        RST	28H
-        POP	AF
+I$45FA:	DEFW	0000H
+        DEFW    1021H
+        DEFW    2042H
+        DEFW    3063H
+        DEFW    4084H
+        DEFW    50A5H
+        DEFW    60C6H
+        DEFW    70E7H
+        DEFW    8108H
+        DEFW    9129H
+        DEFW    0A14AH
+        DEFW    0B16BH
+        DEFW    0C18CH
+        DEFW    0D1ADH
+        DEFW    0E1CEH
+        DEFW    0F1EFH
 
 ;	  Subroutine save phone book data to file
 ;	     Inputs  ________________________
@@ -1768,8 +1759,8 @@ J$4A48:	LD	IX,FILOUT               ; do sequential output
 ;	     Outputs ________________________
 
 C.4A54:	LD	A,(D.634A)
-        CP	1
-        RET	Z
+        CP	1                       ; XMODEM input error ?
+        RET	Z                       ; yep, quit
         CALL	C.4A9A                  ; get pointer to buffer
         XOR	A
         LD	C,A
@@ -1798,7 +1789,7 @@ J$4A80:	LD	L,A
 
 J.4A85:	LD	(HL),1AH
         LD	A,1
-        LD	(D.634A),A
+        LD	(D.634A),A              ; XMODEM input error
         POP	AF
         JR	J$4A80
 
@@ -2113,7 +2104,7 @@ C.4C3A:	POP	HL
         PUSH	BC
         LD	A,1
         LD	(D.634E),A              ; in disk operation
-        LD	(D.634F),SP
+        LD	(D.634F),SP             ; store stack pointer
         JP	(HL)
 
 ;	  Subroutine leave disk operation
@@ -2136,7 +2127,7 @@ J$4C51:	PUSH	AF
         JR	Z,J$4C61                ; nope,
         XOR	A
         LD	(D.634E),A              ; not in disk operation
-        LD	SP,(D.634F)
+        LD	SP,(D.634F)             ; restore stack pointer
         RET
 
 J$4C61:	POP	AF
@@ -2251,7 +2242,7 @@ C.4CFD:	CALL	C.4D07
 ;	     Outputs ________________________
 
 C.4D07:	XOR	A
-        LD	(D.634A),A
+        LD	(D.634A),A              ; clear XMODEM input error flag
         LD	(D$634B),A
         LD	(D.634E),A              ; not in disk operation
         LD	(D.634D),A              ; file closed
@@ -2282,12 +2273,12 @@ J$4D34:	CALL	C.4D5E                  ; update timers, check if timer 0 finished
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine initialize timer 0 (from now)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.4D3D:	CALL	C.4DA9
-        LD	(D.6347),A
+C.4D3D:	CALL	C.4DA9                  ; get current down counter value
+        LD	(D.6347),A              ; store current down counter value
 
 ;	  Subroutine initialize timer 0
 ;	     Inputs  ________________________
@@ -2351,12 +2342,12 @@ C$4D64:	LD      A,4                     ; timer 2
 ;	     Outputs ________________________
 
 C$4D72:	LD	DE,I.6346
-        CALL	C.4DA9
+        CALL	C.4DA9                  ; get current down counter value
         LD	B,A
         LD	HL,D.6347
-        SUB	(HL)
-        RET	Z
-        LD	(HL),B
+        SUB	(HL)                    ; - stored down counter value
+        RET	Z                       ; same, quit
+        LD	(HL),B                  ; update down counter value
         LD	C,A
         LD	B,0FFH
         LD	HL,(D.6340)
@@ -2382,7 +2373,7 @@ J$4D9C:	LD	HL,(D.6344)
         EX	DE,HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine get current down counter value
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -4681,9 +4672,9 @@ J$5C20:	LD	A,(D.607C)              ; counter set #1, number of seconds
         CALL	C$5C85                  ; get and verify password (with retry)
         JR	C,J.5C04                ; error, quit
         CALL	C.5D4A                  ; menu
-J$5C4D:	CALL	C.5F09
-        JR	C,J.5C04
-D$5C52:	LD	A,0FFH
+J$5C4D:	CALL	C.5F09                  ; send prompt string
+        JR	C,J.5C04                ; error,
+	LD	A,0FFH
         LD	(D.F65D),A
         CALL	C.5F0F
         JR	C,J.5C04
@@ -4981,7 +4972,7 @@ J$5E04:	CALL	C.47F2                  ; get byte from disk buffer
         POP	AF
         CALL	C.6000
         DEFB    1
-        DEFW    I$40A2
+        DEFW    I$40A2                  ; send or print byte
         JR	J$5DF3                  ; next
 
 J$5E21:	POP	AF
@@ -5010,7 +5001,7 @@ J$5E32:	LD	A,(D.6075)
         CALL	C.5FE8
         CALL	C.6000
         DEFB    1
-        DEFW    I$40D8
+        DEFW    I$40D8                  ; enable printer echo
 J.5E48:	CALL	C.6000
         DEFB	0
         DEFW    C.4150                  ; RS232.STAT
@@ -5024,11 +5015,11 @@ J.5E48:	CALL	C.6000
         DEFB    1
         DEFW    I$409F                  ; get received byte
         JR	Z,J.5E48
-        CP	1AH
-        JR	Z,J.5E70
+        CP	1AH                     ; EOF ?
+        JR	Z,J.5E70                ; yep,
         CALL	C.6000
         DEFB    1
-        DEFW    I$40A2
+        DEFW    I$40A2                  ; send or print byte
         JR	J.5E48
 
 J.5E70:	XOR	A
@@ -5182,7 +5173,7 @@ J$5F4A:	LD	HL,(D.6092)             ; number of bytes in receive buffer (printer 
         LD	L,58                    ; textid = print was done
         CALL	C.4EFD                  ; output message
 J$5F5C:	CALL	C.4EE3                  ; output new line
-        CALL	C.5F09
+        CALL	C.5F09                  ; send prompt string
         POP	HL
         POP	BC
         PUSH	BC
@@ -5195,7 +5186,7 @@ J$5F6D:	LD	A,(HL)
         INC	HL
         CALL	C.6000
         DEFB    1
-        DEFW    C.40A2
+        DEFW    C.40A2                  ; send or print byte
         DJNZ	J$5F6D
 J.5F77:	POP	HL
         POP	BC
@@ -5224,7 +5215,7 @@ J$5F8A:	CP	08H                     ; BS ?
         PUSH	AF
         CALL	C.6000
         DEFB    1
-        DEFW    C.40A2
+        DEFW    C.40A2                  ; send or print byte
 J$5FA6:	POP	AF
         LD	(HL),A
         INC	HL

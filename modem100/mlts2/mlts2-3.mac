@@ -126,23 +126,7 @@ D.6BBB	EQU	6BBBH	; --SL-
 D$6BBC	EQU	6BBCH	; ---L-
 I.6C48	EQU	6C48H	; ----I
 I.6C71	EQU	6C71H	; ----I
-C$7483	EQU	7483H	; -C---
-I$7B41	EQU	7B41H	; ----I
 
-I.8000	EQU	8000H	; ----I
-C$808F	EQU	808FH	; -C---
-C$868D	EQU	868DH	; -C---
-C.8692	EQU	8692H	; -C---
-C$A282	EQU	0A282H	; -C---
-C.B582	EQU	0B582H	; -C---
-C.B782	EQU	0B782H	; -C---
-C.B982	EQU	0B982H	; -C---
-C$BA89	EQU	0BA89H	; -C---
-J$C840	EQU	0C840H	; J----
-C$CA92	EQU	0CA92H	; -C---
-C$D554	EQU	0D554H	; -C---
-J.DC82	EQU	0DC82H	; J----
-C$F255	EQU	0F255H	; -C---
 
 BDOS	EQU	0F37DH	; -C---
 D.F3DD	EQU	0F3DDH	; ---L-
@@ -581,22 +565,15 @@ C$4281:	XOR	A
 	DEFB	4
 	DEFW	C.407E
 J$42A1:	CALL	KILBUF
-;
 	CALL	CHGET
-;
 	CALL	C.5375
-;
 	CP	10H	; 16 
 	JR	Z,J$42B6
-;
 	CP	52H	; "R"
 	JR	Z,J.42BD
-;
 	CP	43H	; "C"
 	JR	NZ,J$42A1
-;
 J$42B6:	CALL	C.411E
-;
 	SCF
 	LD	E,01H	; 1 
 	RET
@@ -2225,7 +2202,6 @@ J$49C3:	LD	A,(HL)
 J$49CC:	LD	A,03H	; 3 
 	LD	IX,I.6C48
 	CALL	C.52A2
-;
 	LD	A,(HL)
 	DEC	A
 J$49D7:	LD	IX,I.6C48
@@ -2996,22 +2972,17 @@ J$4D1F:	LD	A,D
 ;
 	POP	HL
 	PUSH	HL
-	LD	BC,I.8000
+	LD	BC,128*256+0
 J$4D3F:	LD	A,(HL)
 	CALL	C.4CD0
-;
 	JR	C,J.4D73
-;
 	LD	A,C
 	ADD	A,(HL)
 	LD	C,A
 	INC	HL
 	DJNZ	J$4D3F
-;
 	CALL	C.4CD0
-;
 	JR	C,J.4D73
-;
 	JR	J.4D59
 ;
 ;	-----------------
@@ -3127,19 +3098,15 @@ J$4DCF:	LD	A,01H	; 1
 	JR	C,J.4E20
 ;
 	LD	(D.635D),A
-	LD	BC,I.8000
+	LD	BC,128*256+0
 J$4DE7:	CALL	C.4CA2
-;
 	JR	C,J.4E20
-;
 	LD	(HL),A
 	INC	HL
 	ADD	A,C
 	LD	C,A
 	DJNZ	J$4DE7
-;
 	CALL	C.4CA2
-;
 	JR	C,J.4E20
 ;
 	LD	B,A
@@ -4077,12 +4044,11 @@ J$5288:	OR	A
 ;	     Outputs ________________________
 ;
 C.529F:	CALL	C$52AD
-;
-;
-;	  Subroutine __________________________
+
+;	  Subroutine main BIOS call
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.52A2:	PUSH	BC
 	PUSH	HL
 	CALL	C.6000

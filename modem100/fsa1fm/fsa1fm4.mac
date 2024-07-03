@@ -1242,18 +1242,18 @@ J$46D7:	CALL	C.6000
 	CALL	C.4667			; no error ?
 	JR	Z,J$4704		; yep,
 	CALL	C.5D84			; counter #1, clear
-J$46E8:	CALL	C.5DD8
-	JR	Z,J$46FA
-	CALL	C.5DDF
-	CP	14H	; 20 
+J$46E8:	CALL	C.5DD8			; test BTELCOM operand, if = 0, get keyboard status
+	JR	Z,J$46FA		; no input,
+	CALL	C.5DDF			; test BTELCOM operand, if = 0, get key
+	CP	14H			; ^T ?
 	JP	Z,C.4516
 	CALL	C.46B5
 	XOR	A
 	RET
 
 J$46FA:	CALL	C.5D8B			; counter #1, get number of seconds
-	CP	40
-	JR	C,J$46E8
+	CP	40			; >= 40 seconds ?
+	JR	C,J$46E8		; nope,
 	JP	J.4516
 
 J$4704:	CALL	C.6000
@@ -1261,47 +1261,47 @@ J$4704:	CALL	C.6000
 	DEFW	C.40ED
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4135
+	DEFW	C.4135			; open modem channel for random mode
 	CALL	C.5D84			; counter #1, clear
-J.4713:	CALL	C.5DD8
-	JR	Z,J$472B
-	CALL	C.5DDF
-	CP	14H	; 20 
-	JR	Z,J.4743
-	CP	17
+J.4713:	CALL	C.5DD8			; test BTELCOM operand, if = 0, get keyboard status
+	JR	Z,J$472B		; no input,
+	CALL	C.5DDF			; test BTELCOM operand, if = 0, get key
+	CP	14H			; ^T ?
+	JR	Z,J.4743		; yep,
+	CP	17			; ^Q ?
 	JP	Z,J$4749
-	CP	19
+	CP	19			; ^S ?
 	JP	Z,J$474F
 	JR	J.4713
 
 J$472B:	CALL	C.5D8B			; counter #1, get number of seconds
-	CP	40
-	JR	NC,J.4743
+	CP	40			; >=40 seconds ?
+	JR	NC,J.4743		; yep,
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.4096			; get carrier detect status
-	JR	NC,J.4713
+	JR	NC,J.4713		; no carrier,
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4138
+	DEFW	C.4138			; close modem channel (special)
 	JP	J.4801
 
-J.4743:	CALL	C.4755
+J.4743:	CALL	C.4755			; close modem channel
 	JP	C.4516
 
-J$4749:	CALL	C.4755
+J$4749:	CALL	C.4755			; close modem channel
 	JP	C.4D03
 
-J$474F:	CALL	C.4755
+J$474F:	CALL	C.4755			; close modem channel
 	JP	C.4DBD
 
-;	  Subroutine __________________________
+;	  Subroutine close modem channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.4755:	CALL	C.6000
 	DEFB	0
-	DEFW	C.413B
+	DEFW	C.413B			; close modem channel
 	RET
 
 J$475C:	LD	A,(D$6443)		; protocol speed
@@ -1333,16 +1333,16 @@ J$478C:	CALL	C.5DB5			; finish dial tone detect
 	DEFB	0
 	DEFW	C.40EA			; dialtone ?? counter > 70 ?
 	JR	NC,J.47BD
-	CALL	C.5DD8
-	JR	Z,J.4775
-	CALL	C.5DDF
-	CP	14H	; 20 
-	JR	Z,J.47C2
-	CP	11H	; 17 
-	JR	Z,J$47B3
+	CALL	C.5DD8			; test BTELCOM operand, if = 0, get keyboard status
+	JR	Z,J.4775		; no input,
+	CALL	C.5DDF			; test BTELCOM operand, if = 0, get key
+	CP	14H			; ^T ?
+	JR	Z,J.47C2		; yep,
+	CP	11H			; ^Q ?
+	JR	Z,J$47B3		; yep,
 	CALL	C.46B5
-	CP	19
-	JR	NZ,J.4775
+	CP	19			; ^S ?
+	JR	NZ,J.4775		; nope,
 	LD	HL,C.4DBD
 	JR	J.47C5
 
@@ -1877,8 +1877,8 @@ J.4AE8:	LD	HL,I.65CF
 	LD	A,(D.64A2)
 	AND	A
 	JR	NZ,J.4B14
-	CALL	C.5DD8
-	JR	Z,J.4B14
+	CALL	C.5DD8			; test BTELCOM operand, if = 0, get keyboard status
+	JR	Z,J.4B14		; no input,
 	JP	J.4B92
 
 J.4B14:	INC	C
@@ -1941,8 +1941,8 @@ J.4B5B:	LD	HL,I.65CF
 	LD	A,(D.64A2)
 	AND	A
 	JR	NZ,J.4B87
-	CALL	C.5DD8
-	JR	Z,J.4B87
+	CALL	C.5DD8			; test BTELCOM operand, if = 0, get keyboard status
+	JR	Z,J.4B87		; no input,
 	JP	J.4B92
 
 .4B87:	DEC	C
@@ -2050,8 +2050,8 @@ J.4C2B:	AND	03H	; 3
 	LD	A,(D.64B4)
 	CP	B
 	JR	NZ,J$4C44
-J.4C3A:	CALL	C.5DD8
-	JR	Z,J$4BFA
+J.4C3A:	CALL	C.5DD8			; test BTELCOM operand, if = 0, get keyboard status
+	JR	Z,J$4BFA		; no input,
 J$4C3F:	CALL	C.47C6
 	XOR	A
 	RET
@@ -3655,7 +3655,7 @@ J.5692:	LD	A,B
 	LD	A,(D$6556)
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4132
+	DEFW	C.4132			; set extended printer mode
 	RET
 
 ;	  Subroutine __________________________
@@ -4161,7 +4161,7 @@ J$59E8:	LD	A,(D.6372)
 	LD	HL,I$596C
 	CALL	C.5B47
 	CALL	C.5B38
-	CALL	C.5DDF
+	CALL	C.5DDF			; test BTELCOM operand, if = 0, get key
 	CALL	KILBUF			; clear keyboard buffer
 	JP	J.5B04
 
@@ -4192,11 +4192,11 @@ J$5A1F:	EI
 J.5A2F:	LD	HL,I$598F
 	CALL	C.5B47
 	CALL	C.5B38
-J$5A38:	CALL	C.5AE2
+J$5A38:	CALL	C.5AE2			; test BTELCOM operand, if = 0, get key (to upper)
 	CP	"Y"
 	JP	Z,J.5AF7
 	CP	"N"
-	JR	NZ,J$5A38
+	JR	NZ,J$5A38		; again
 	CALL	C.5B41
 	CALL	C.5B53
 J.5A4A:	CALL	C.6000
@@ -4252,7 +4252,7 @@ J$5AA0:	LD	L,30H
 	DEFB	3
 	DEFW	C.40C3
 	CALL	C.5B38
-J$5AAB:	CALL	C.5AE2
+J$5AAB:	CALL	C.5AE2			; test BTELCOM operand, if = 0, get key (to upper)
 	CP	"R"			; retry ?
 	JR	NZ,J$5ABA		; nope,
 	CALL	C.5B41
@@ -4285,18 +4285,18 @@ C.5AD9:	CALL	C.6000
 	DEFW	C.40C0
 	CALL	C.5B38
 
-;	  Subroutine __________________________
+;	  Subroutine test BTELCOM operand, if = 0, get key (to upper)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5AE2:	CALL	C.5DDF
+C.5AE2:	CALL	C.5DDF			; test BTELCOM operand, if = 0, get key
 	JP	C.4653			; to upper
 
 J$5AE8:	LD	HL,I$595F
 	CALL	C.5B47
 	CALL	C.5B38
 	CALL	KILBUF			; clear keyboard buffer
-	CALL	C.5DDF
+	CALL	C.5DDF			; test BTELCOM operand, if = 0, get key
 J.5AF7:	LD	A,(D.655D)
 	AND	A
 	CALL	NZ,C$5B29		; print and send CR/LF
@@ -4845,22 +4845,22 @@ C.5DD1:	CALL	C.6000
 	DEFW	C.40FF
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine test BTELCOM operand, if = 0, get keyboard status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.5DD8:	CALL	C.6000
 	DEFB	6
-	DEFW	C.4105
+	DEFW	C.4105			; test BTELCOM operand, if = 0, get keyboard status
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine test BTELCOM operand, if = 0, get key
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.5DDF:	CALL	C.6000
 	DEFB	6
-	DEFW	C.4108
+	DEFW	C.4108			; test BTELCOM operand, if = 0, get key
 	RET
 
 ;	  Subroutine get line status

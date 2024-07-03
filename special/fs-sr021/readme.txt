@@ -1,34 +1,18 @@
 segments
-15	empty
-48	MSX-MUSIC
-49	MSX-MUSIC
-50	empty
-51	empty
-52	MSX-KANJI with simplified MSX-JE
-53	MSX-KANJI with simplified MSX-JE
-54	MSX-KANJI with simplified MSX-JE
-55	MSX-KANJI with simplified MSX-JE
-56	MSX-MAIN
-57	MSX-MAIN
-58	MSX-MAIN
-59	MSX-MAIN
-60	MSX-SUB
-61	MSX-SUB
-62	MSX-DISK
-63	MSX-DISK
-128	SRAM
-129	SRAM
-130	empty
-131	empty
-132-143	JIS1
-144-159 JIS2
-160	JIS1
-161	JIS1
-162	JIS1
-163	JIS1
-164-175	mirror of 132-143, JIS1
-176-191 mirror of 144-159, JIS2
-192-255	empty
+00-2F	panasonic firmware
+30-31	MSX-MUSIC
+32-33	empty
+34-37	MSX-KANJI with simplified MSX-JE
+38-3B	MSX-MAIN
+3C-3D	MSX-SUB
+3E-3F	MSX-DISK
+80-81	SRAM
+82-83	empty
+84-8F	JIS1 (mirror)
+90-9F   JIS2
+A0-AF	JIS1
+B0-BF   JIS2
+C0-FF	empty
 
 From FS-A1WX
 IC18 = ROM0, 512 KB (Firmware, System) 64 segments, 0-63

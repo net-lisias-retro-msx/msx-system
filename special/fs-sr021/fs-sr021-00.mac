@@ -945,10 +945,10 @@ J.4331:	LD	A,D
 C$4336:	DI	
 	XOR	A
 	LD	(D.D49E),A		; clear flags
-	CALL	C$43CA			; check if ? extension
+	CALL	C$43CA			; check for panasonic JIS2 ROM
 	JP	C,J$43C9		; nope, quit
 	LD	HL,D.D49E
-	SET	6,(HL)			; set ? extension flag
+	SET	6,(HL)			; set panasonic JIS2 ROM flag
 	IN	A,(0AAH)
 	AND	0F0H
 	OR	07H
@@ -1018,14 +1018,14 @@ J$43C2:	LD	A,(D.D49E)
 	LD	(D.D49E),A
 J$43C9:	RET	
 
-;	  Subroutine __________________________
+;	  Subroutine check for panasonic JIS2 ROM
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$43CA:	XOR	A
 	LD	(D.7FF9),A		; segments registers not readable
 	LD	A,90H
-	LD	(D.6000),A		; select ? page 0 (0000H-1FFFH)
+	LD	(D.6000),A		; select panasonic JIS2 page 0 (0000H-1FFFH)
 	LD	DE,0
 	LD	HL,0
 	LD	BC,128
@@ -1063,7 +1063,7 @@ J$43F7:	PUSH	AF
 ;	     Outputs ________________________
 
 C$4403:	LD	A,(D.D49E)
-	BIT	6,A			; ? extension found ?
+	BIT	6,A			; panasonic JIS2 ROM ?
 	JR	NZ,J$442E		; yep, quit
 	DI	
 	LD	A,44
@@ -1088,8 +1088,8 @@ J$442E:	RET
 ;	     Outputs ________________________
 
 C.442F:	LD	A,(D.D49E)
-	BIT	6,A			; ? extension found ?
-	JR	NZ,J$444E		; yep. quit
+	BIT	6,A			; panasonic JIS2 ROM ?
+	JR	NZ,J$444E		; yep, quit
 	LD	A,(D.D49B)
 	AND	A
 	JR	Z,J$4445
@@ -1527,7 +1527,7 @@ J$4706:	LD	A,(D.D468)
 	JP	J$4F45
 
 I$471A:	LD	A,(D.D49E)
-	BIT	6,A			; ? extension found ?
+	BIT	6,A			; panasonic JIS2 ROM ?
 	JR	Z,J$4724		; nope, quit
 	CALL	C$4FE7
 J$4724:	RET	

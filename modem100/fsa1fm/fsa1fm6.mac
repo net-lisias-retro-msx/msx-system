@@ -633,7 +633,7 @@ J$4371:	LD	HL,I$6380
 	LD	A,(D$6556)
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4132
+	DEFW	C.4132			; set extended printer mode
 	LD	DE,I$655B
 	LD	HL,I$4420
 	LD	BC,5
@@ -649,7 +649,7 @@ J$4371:	LD	HL,I$6380
 	XOR	A
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.4132
+	DEFW	C.4132			; set extended printer mode
 	RET
 
 I.4410:	DEFB	0C6H
