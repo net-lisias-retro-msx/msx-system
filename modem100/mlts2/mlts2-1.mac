@@ -107,7 +107,7 @@ D.61A2	EQU	61A2H	; --S-I
 D.61A5	EQU	61A5H	; --S-I
 D$61A7	EQU	61A7H	; --S--
 D$61A9	EQU	61A9H	; --S--
-D$61AA	EQU	61AAH	; ---L-
+D$61AA	EQU	61AAH			; extended printer mode flag
 D.61C1	EQU	61C1H	; --SL-
 D.61CB	EQU	61CBH	; --SL-
 I$61D4	EQU	61D4H	; ----I
@@ -128,26 +128,25 @@ CLSALL	EQU	6C1CH	; ----I
 D$9958	EQU	9958H	; --S--
 I$C000	EQU	0C000H	; ----I
 
-D.F24F	EQU	0F24FH	; --SL-
-D$F3B0	EQU	0F3B0H	; ---L-
-D.F3DE	EQU	0F3DEH	; --SLI
-D.F3E9	EQU	0F3E9H	; --SL-
-D.F3EB	EQU	0F3EBH	; --SL-
-D$F3FA	EQU	0F3FAH	; ---L-
-I$F415	EQU	0F415H	; ----I
+H.PROM	EQU	0F24FH	; --SL-
+LINLEN	EQU	0F3B0H
+CNSDFG	EQU	0F3DEH	; --SLI
+FORCLR	EQU	0F3E9H
+BDRCLR	EQU	0F3EBH
+BDRCLR	EQU	0F3EBH
+GETPNT	EQU	0F3FAH
+LPTPOS	EQU	0F415H	; ----I
 VALTYP	EQU	0F663H	; ----I
-D.F6C6	EQU	0F6C6H	; ---L-
-D.F7C5	EQU	0F7C5H	; --SL-
-D.F7C6	EQU	0F7C6H	; --SL-
+STREND	EQU	0F6C6H	; ---L-
+FBUFFR	EQU	0F7C5H	; --SL-
 DAC	EQU	0F7F6H	; ----I
-D$F864	EQU	0F864H	; --S--
-I.F87F	EQU	0F87FH	; ----I
-I$F8CF	EQU	0F8CFH	; ----I
+PTRFIL	EQU	0F864H	; --S--
+FNKSTR	EQU	0F87FH
 HOKVLD	EQU	0FB20H
-I$FBD8	EQU	0FBD8H	; ----I
-I$FC82	EQU	0FC82H	; ----I
+ONGSBF	EQU	0FBD8H
+TRPTBL  EQU     0FC4CH
 INTFLG	EQU	0FC9BH
-D$FCAF	EQU	0FCAFH	; ---L-
+SCRMOD	EQU	0FCAFH
 EXPTBL	EQU	0FCC1H
 PROCNM	EQU	0FD89H
 EXTBIO	EQU	0FFCAH
@@ -176,8 +175,8 @@ I$406F:	JP	C.4253
 ?.409C:	JP	C.5052
 ?.409F:	JP	C.5061
 ?.40A2:	JP	C.50FB
-?.40A5:	JP	C.49AB
-?.40A8:	JP	C.49C7
+?.40A5:	JP	C.49AB			; disable disk prompt
+?.40A8:	JP	C.49C7			; enable disk prompt
 ?.40AB:	JP	C.5084
 ?.40AE:	JP	C.49D8
 ?.40B1:	JP	C.4C75
@@ -223,7 +222,7 @@ C.40C9:	PUSH	DE
 ;	     Outputs ________________________
 
 C$40DA:	PUSH	HL
-	LD	HL,I$F415
+	LD	HL,LPTPOS
 	CP	20H	; " "
 	JR	NC,J$40FD
 	CP	0DH	; 13 
@@ -255,19 +254,16 @@ C.4103:	CALL	C.6000
 	XOR	A
 	INC	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$410C:	CALL	C.4204
 	JR	Z,J.412F
 	LD	A,(D$61AA)
-	AND	A
+	AND	A			; extended printer mode ?
 	LD	A,B
-	JR	Z,C.4103
+	JR	Z,C.4103		; nope,
 	BIT	5,(HL)
 	JR	NZ,J.412F
 	PUSH	BC
@@ -283,15 +279,11 @@ J.412F:	LD	A,(D.61C1)
 	AND	A
 	LD	A,B
 	JR	NZ,C.413F
-;
 	BIT	5,(HL)
 	JR	NZ,J$415C
-;
 	CALL	C.420F
-;
 	JR	NC,J$414C
-;
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
@@ -309,11 +301,8 @@ J$414C:	INC	HL
 I$414E:	DEC	HL
 	LD	DE,I.41C3
 	CALL	C.41D3
-;
 	RET	C
-;
 	RET	Z
-;
 	SET	5,(HL)
 J$4159:	SET	6,(HL)
 	RET
@@ -416,17 +405,14 @@ I.41C3:	INC	H
 	LD	C,E
 	NOP
 I.41CB:	JR	Z,J$4217
-;
 	JR	Z,C.4219
-;
 	DEFB	0,0
 	LD	C,B
 	NOP
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.41D3:	LD	A,(D.6175)		; comterm mode
 	CALL	C.4204
 	JR	Z,J$41DD
@@ -970,7 +956,7 @@ C$446B:	LD	(C.6190+4+4+1),HL	; address MSX-JE work area
 	LD	A,2			; function = invoke
 	CALL	C.6190			; call MSX-JE
 	LD	HL,I.60D0
-	LD	DE,I.F87F
+	LD	DE,FNKSTR
 	LD	BC,5*16
 	LDIR				; change function key F1-F5 definition
 	LD	E,0			; maximum length of tail format
@@ -1029,7 +1015,7 @@ J$44CC:	LD	(D.618F),A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 C$44D0:	LD	HL,I.60D0
-	LD	DE,I.F87F
+	LD	DE,FNKSTR
 	LD	BC,5*16
 	LDIR
 	RET
@@ -1469,9 +1455,9 @@ J$47B1:	LD	A,E
 ;	     Outputs ________________________
 
 C.47CD:	PUSH	HL
-	LD	HL,(D.F3E9)
+	LD	HL,(FORCLR)
 	LD	(D.6170),HL
-	LD	A,(D.F3EB)
+	LD	A,(BDRCLR)
 	LD	(D.6172),A
 	POP	HL
 	RET
@@ -1492,9 +1478,9 @@ J$47DC:	PUSH	HL
 
 C.47EA:	PUSH	HL
 	LD	HL,(D.6170)
-	LD	(D.F3E9),HL
+	LD	(FORCLR),HL
 	LD	A,(D.6172)
-	LD	(D.F3EB),A
+	LD	(BDRCLR),A
 	POP	HL
 	RET
 
@@ -1609,9 +1595,9 @@ J.4873:	PUSH	HL
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.4159			; MODEM.LINSEL (connect to modem)
-	LD	A,(D.F3DE)
+	LD	A,(CNSDFG)
 	LD	(D.6BC0),A
-	LD	HL,(D.F3E9)
+	LD	HL,(FORCLR)
 	LD	(D.6BBC),HL
 	CALL	C.49F1			; comterm
 	POP	HL
@@ -1831,39 +1817,33 @@ J$49A2:	DEC	HL
 J.49A8:	OR	A
 	SCF
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine disable disk prompt
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.49AB:	PUSH	AF
 	PUSH	HL
-	LD	A,(D.F24F+0)
-	LD	HL,(D.F24F+1)
-	LD	(D.F7C5),A
-	LD	(D.F7C6),HL
-	LD	HL,I$3333
-	LD	(D.F24F+0),HL
+	LD	A,(H.PROM+0)
+	LD	HL,(H.PROM+1)
+	LD	(FBUFFR+0),A
+	LD	(FBUFFR+1),HL
+	LD	HL,3333H
+	LD	(H.PROM+0),HL
 	LD	A,0C9H
-	LD	(D.F24F+2),A
+	LD	(H.PROM+2),A
 	POP	HL
 	POP	AF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.49C7:	PUSH	AF
 	PUSH	HL
-	LD	A,(D.F7C5)
-	LD	HL,(D.F7C6)
-	LD	(D.F24F+0),A
-	LD	(D.F24F+1),HL
+	LD	A,(FBUFFR+0)
+	LD	HL,(FBUFFR+1)
+	LD	(H.PROM+0),A
+	LD	(H.PROM+1),HL
 	POP	HL
 	POP	AF
 	RET
@@ -1875,10 +1855,10 @@ C.49C7:	PUSH	AF
 ;	     Outputs ________________________
 ;
 C.49D8:	LD	HL,I$5187
-	LD	DE,I$F8CF
-	LD	B,05H	; 5 
+	LD	DE,FNKSTR+5*16
+	LD	B,5
 J$49E0:	PUSH	BC
-	LD	BC,BDOS
+	LD	BC,5
 	LDIR
 	LD	B,0BH	; 11 
 	XOR	A
@@ -1895,7 +1875,7 @@ J$49E9:	LD	(DE),A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.49F1:	CALL	C.49AB
+C.49F1:	CALL	C.49AB			; disable disk prompt
 	XOR	A
 	LD	(D.6074),A
 	LD	(D.6075),A		; printer output disabled
@@ -1910,7 +1890,7 @@ C.49F1:	CALL	C.49AB
 	LD	(D.618A),A
 	LD	A,(D.6BC2)
 	LD	(D.6088),A
-	LD	HL,D.F3DE
+	LD	HL,CNSDFG
 	LD	DE,D.6BC0
 	LD	B,(HL)
 	LD	A,(DE)
@@ -1918,15 +1898,15 @@ C.49F1:	CALL	C.49AB
 	LD	A,B
 	LD	(DE),A
 	CALL	C.423E
-	LD	HL,I.F87F
+	LD	HL,FNKSTR
 	LD	DE,I.60D0
 	LD	BC,10*16
 	LDIR				; store function key F1-F10 definition
 	CALL	C.49D8
 	LD	HL,(D.6BBC)
-	LD	(D.F3E9),HL
+	LD	(FORCLR),HL
 	LD	A,H
-	LD	(D.F3EB),A
+	LD	(BDRCLR),A
 	LD	A,(D.6175)		; comterm mode
 	CALL	C.6000
 	DEFB	2
@@ -2201,7 +2181,7 @@ J$4BF8:	CALL	C.6000
 	DEFB	2
 	DEFW	C.4069
 	JR	Z,J$4C57
-J$4C0F:	LD	HL,(D$F3FA)
+J$4C0F:	LD	HL,(GETPNT)
 	LD	A,(HL)
 	CP	0FFH
 	JP	Z,J$4FB0
@@ -2444,7 +2424,7 @@ C.4D19:	PUSH	BC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C$4D21:	LD	HL,(D.F6C6)
+C$4D21:	LD	HL,(STREND)
 	LD	DE,I$C000
 	RST	20H
 ;
@@ -2487,7 +2467,7 @@ J$4D68:	LD	HL,0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.4D6E:	LD	HL,(D.F6C6)
+C.4D6E:	LD	HL,(STREND)
 	INC	HL
 	LD	(D.6181),HL
 	EX	DE,HL
@@ -2636,10 +2616,10 @@ I$4E53:	OR	E
 	OR	L
 	OR	H
 	LD	D,A
-	LD	A,(D$FCAF)
+	LD	A,(SCRMOD)
 	OR	A
 	JR	NZ,J$4E6A
-	LD	A,(D$F3B0)
+	LD	A,(LINLEN)
 	LD	E,18H
 	CP	29H	; ")"
 	JR	NC,J.4E7E
@@ -3225,9 +3205,9 @@ J$513D:	CALL	C$57F8
 J$514F:	LD	A,(D.6075)
 	OR	A			; printer output enabled ?
 	CALL	NZ,C.5061		; yep,
-	CALL	C.49C7
+	CALL	C.49C7			; enable disk prompt
 	LD	HL,I.60D0
-	LD	DE,I.F87F
+	LD	DE,FNKSTR
 	LD	BC,10*16
 	LDIR				; restore function key F1-F10 definition
 	XOR	A
@@ -3237,14 +3217,14 @@ J$514F:	LD	A,(D.6075)
 	CALL	C.6000
 	DEFB	2
 	DEFW	C.4066
-	LD	HL,D.F3DE
+	LD	HL,CNSDFG
 	LD	DE,D.6BC0
 	LD	B,(HL)
 	LD	A,(DE)
 	LD	(HL),A
 	LD	A,B
 	LD	(DE),A
-	LD	(D.F3DE),A
+	LD	(CNSDFG),A
 	XOR	A
 	LD	(D.618A),A
 	LD	A,(D.60CE)
@@ -3906,46 +3886,43 @@ C$5460:	XOR	A			; flag = COM
 	RET	Z			; yep, quit
 	CP	05H                     ; trap paused ?
 	RET	NZ			; nope, quit
-	PUSH	AF
+	PUSH	AF			; ?? why store
 	LD	A,(D.6065)
 	OR	A                       ; COM trap ?
-	JR	Z,J.5482                ; yep, register trap event
+	JR	Z,J.5482                ; yep, signal trap
 	CALL	C.543E			; get ring status
-	JR	NZ,J.5482               ; ring detected, register trap event
-	POP	AF
+	JR	NZ,J.5482               ; ring detected, signal trap
+	POP	AF			; ?? why restore
 	RET
 
-;	  Subroutine register trap event
+;	  Subroutine signal trap
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-J.5482:	POP	AF
-	LD	(HL),A
-	LD	HL,I$FBD8
-	INC	(HL)
+J.5482:	POP	AF			; ?? why restore
+	LD	(HL),A			; ??
+	LD	HL,ONGSBF
+	INC	(HL)			; signal trap
 	RET
 
 ;	  Subroutine get TRPTBL entry
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-C.5489:	CALL	C$549A
-	RET	C
+C.5489:	CALL	C$549A			; get trap number
+	RET	C			; invalid trap number, quit
 	PUSH	BC
 	LD	C,A
 	ADD	A,A
 	ADD	A,C
 	LD	C,A
 	LD	B,0
-	LD	HL,I$FC82
+	LD	HL,TRPTBL+18*3
 	ADD	HL,BC
 	POP	BC
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine get trap number
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$549A:	PUSH	BC
 	LD	A,(D.6065)
 	LD	B,A
@@ -4040,7 +4017,7 @@ C$5502:	CALL	C.5845			; check for BASIC character
 C.5510:	CALL	C.58AB			; evaluate com identifier and check if this one
 	JR	J.5538			; illegal function call error
 
-;	  Subroutine _NETCONFIG
+;	  Subroutine _NETHOOK
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 C.5515:	CALL	C.58AB			; evaluate com identifier and check if this one
@@ -4054,7 +4031,7 @@ C.5515:	CALL	C.58AB			; evaluate com identifier and check if this one
 	CALL	C.5845			; check for BASIC character
 	DEFB	")"
 	POP	AF
-	CP	02H	; 2 
+	CP	1+1
 	JR	NC,J.5538		; illegal function call error
 	AND	A
 	CALL	C.6000
@@ -4498,7 +4475,7 @@ I$57CF:	EX	(SP),HL
 	DEFB	0
 	DEFW	C.412F			; RS232.OPEN
 	JR	C,J$57F1
-	LD	(D$F864),HL
+	LD	(PTRFIL),HL
 	RET
 J$57F1:	DEC	A
 	JP	Z,J$4684

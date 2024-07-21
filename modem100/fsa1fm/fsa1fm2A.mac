@@ -418,13 +418,13 @@ J.FFEE	EQU	0FFEEH	; J----
 J$FFF0	EQU	0FFF0H	; J----
 X.FFFF	EQU	0FFFFH	; -CSL-
 
-I.8000:	JP	J$83F8
-?.8003:	JP	J$896C
-?.8006:	JP	J$93F3
-?.8009:	JP	J$908A
-?.800C:	JP	J$8075
-?.800F:	JP	J$807C
-?.8012:	JP	J$8083
+I.8000:	JP	J$83F8               	; clock settings
+?.8003:	JP	J$896C			; screen adjust
+?.8006:	JP	J$93F3			; clock
+?.8009:	JP	J$908A			; calendar
+?.800C:	JP	J$8075			; validate time and date, initialize if needed
+?.800F:	JP	J$807C			; initialize firmware screen
+?.8012:	JP	J$8083			; initialize palette
 ?.8015:	JP	J$808A
 ?.8018:	JP	J$8091			; clear screen
 ?.801B:	JP	J$8098
@@ -434,9 +434,9 @@ I.8000:	JP	J$83F8
 ?.8027:	JP	J$80B4
 ?.802A:	JP	J$80BB
 ?.802D:	JP	J$80C2
-?.8030:	JP	J$80C9
+?.8030:	JP	J$80C9			; change language
 ?.8033:	JP	J$80D0			; update color
-?.8036:	JP	J$80D7
+?.8036:	JP	J$80D7			; change palette color 6
 
 ;	  Subroutine select MSX-modem in page 1
 ;	     Inputs  ________________________
@@ -545,10 +545,8 @@ J$80D0:	CALL	C$63B8			; update color
 	CALL	C.8039			; select MSX-modem in page 1
 	RET	
 
-J$80D7:	CALL	C$63FC
-;
+J$80D7:	CALL	C$63FC			; change palette color 6
 	CALL	C.8039			; select MSX-modem in page 1
-;
 	RET	
 ;
 ;	-----------------
@@ -780,7 +778,7 @@ C.8201:	LD	A,B
 	PUSH	AF
 	PUSH	BC
 	SRL	A
-	LD	H,00H
+	LD	H,0
 	LD	L,C
 	ADD	HL,HL
 	ADD	HL,HL
@@ -790,18 +788,15 @@ C.8201:	LD	A,B
 	ADD	HL,HL
 	ADD	HL,HL
 	LD	C,A
-	LD	B,00H
+	LD	B,0
 	ADD	HL,BC
 	POP	BC
 	LD	A,0D3H
 	CP	C
 	JR	C,J$821E
-;
 	POP	AF
 	AND	01H	; 1 
 	RET	
-;
-;	-----------------
 J$821E:	POP	AF
 	AND	01H	; 1 
 	SCF	
@@ -1211,71 +1206,41 @@ J$83F1:	POP	IX
 ;
 ;	-----------------
 J$83F8:	CALL	C$8457
-;
 J.83FB:	CALL	C.80DE
-;
 	LD	(D.C3BC),A
 I$83FF	EQU	$-2
 	CALL	C.8296
-;
 	CALL	C.81AA
-;
 	CP	1BH
 	JR	Z,J$8450
-;
 	CP	25H	; "%"
 	JR	Z,J$8430
-;
 	CP	1CH
 	JR	Z,J$8435
-;
 	CP	1DH
 	JR	Z,J.843A
-;
 	CP	08H	; 8 
 	JR	Z,J.843A
-;
 	CP	0DH	; 13 
 	JR	Z,J$843F
-;
 	CP	1EH
 	JR	Z,J$8446
-;
 	CP	1FH
 	JR	Z,J$844B
-;
 	CP	26H	; "&"
 	JR	NZ,J.83FB
-;
 	CALL	C$863C
-;
 	JR	J.83FB
-;
-;	-----------------
 J$8430:	CALL	C$853F
-;
 	JR	J.83FB
-;
-;	-----------------
 J$8435:	CALL	C.8865
-;
 	JR	J.83FB
-;
-;	-----------------
 J.843A:	CALL	C$8873
-;
 	JR	J.83FB
-;
-;	-----------------
 J$843F:	CALL	C$86A2
-;
 	JR	C,J.83FB
-;
 	JR	J$8453
-;
-;	-----------------
 J$8446:	CALL	C$88F6
-;
 	JR	J.83FB
 ;
 ;	-----------------
@@ -1357,18 +1322,15 @@ C$84A5:	XOR	A
 ;	     Outputs ________________________
 ;
 C$84AD:	CALL	C$8521
-;
 	LD	B,3AH	; ":"
 	LD	C,47H	; "G"
 	CALL	C.8201
-;
 	LD	A,31H	; "1"
 	LD	B,08H	; 8 
 	LD	C,00H
 	PUSH	BC
 	PUSH	HL
 	CALL	C.60D5
-;
 	POP	HL
 	LD	E,04H	; 4 
 	LD	D,00H
@@ -1376,7 +1338,6 @@ C$84AD:	CALL	C$8521
 	LD	A,39H	; "9"
 	POP	BC
 	CALL	C.60D5
-;
 	LD	IX,D.C547
 	LD	IY,I.850D
 	LD	B,0AH	; 10 
@@ -1384,7 +1345,6 @@ J$84D8:	PUSH	BC
 	LD	B,(IY+0)
 	LD	C,(IY+1)
 	CALL	C.8201
-;
 	LD	A,(IX+0)
 	LD	B,08H	; 8 
 	LD	C,00H

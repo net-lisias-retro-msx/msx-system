@@ -73,11 +73,11 @@ D.60A6	EQU	60A6H	                ; 7FCC register backup (0)
 D.60A7	EQU	60A7H	                ; 7FCC register backup (1)
 D.60A8	EQU	60A8H	                ; 7FCC register backup (3)
 D.60A9	EQU	60A9H	                ; modem type
-I$60AF	EQU	60AFH	; ----I
+I$60AF	EQU	60AFH                   ; dial counter ?
 D.60B0	EQU	60B0H	                ; automatic dialer detection
 I.60B1	EQU	60B1H	; ----I
 D.60B2	EQU	60B2H	; --SL-
-D.60B4	EQU	60B4H	; --SL-
+D.60B4	EQU	60B4H                   ; dialtone ?? counter
 D.60B5	EQU	60B5H                   ; dail tone handler
 D.60B6	EQU	60B6H	; --SL-
 D.60B7	EQU	60B7H                   ; modem mode
@@ -102,9 +102,9 @@ D.6363	EQU	6363H	; --S-I
 D$6372	EQU	6372H	; --S--
 D$6373	EQU	6373H	; ---L-
 D$6374	EQU	6374H			; BTELCOM operand
-I$6900	EQU	6900H	; ----I
+I$6900	EQU	6900H                   ; start of phone book data
 I$6FFF	EQU	6FFFH	; ----I
-I$7C25	EQU	7C25H	; ----I
+I$7C25	EQU	7C25H                   ; end of phone book data
 D.7EE7	EQU	7EE7H                   ; printer not ready counter
 D$7EE9	EQU	7EE9H                   ; printer output enabled
 D$7EED	EQU	7EEDH                   ; auto CR on receive
@@ -500,10 +500,11 @@ J$4242:	OR	C
         DEFB	8
         DEFW	C.4090                  ; start panasonic firmware
         LD	(D.6048),A              ; store exit code
-        OR	A                       ; TELCOM application ?
+        OR	A                       ; quit firmware to TELCOM application ?
         JR	Z,J$4255                ; yep, setup H.STKE
-        DEC	A                       ; quit firmware ?
+        DEC	A                       ; quit firmware to BASIC ?
         JR	Z,J$4264                ; yep, skip setup H.STKE
+                                        ; THE LINKS or document mangement, setup H.STKE
 J$4255:	LD	HL,I$4314
         LD	(H.STKE+2),HL
         CALL	C.4466			; get my slotid
@@ -636,16 +637,16 @@ J$432F:	LD	B,H
         EX	DE,HL
         LD	SP,HL
         LD	A,(D.6048)
-        OR	A                       ; TELCOM application ?
+        OR	A                       ; quit firmware to TELCOM application ?
         JR	NZ,J$4346               ; nope,
         CALL	C.6000			; interbank call (EI)
         DEFB	1
-        DEFW	C.40AE                  ; start TELCOM application
-        JR	J$434C
+        DEFW	C.40AE                  ; TELCOM application
+        JR	J$434C                  ; quit to BASIC
 
 J$4346:	CALL	C.6000			; interbank call (EI)
         DEFB	8
-        DEFW	C.5000                  ; the links/document management
+        DEFW	C.5000                  ; THE LINKS/document management application
 J$434C:	POP	HL
         POP	DE
         POP	BC
@@ -1056,7 +1057,7 @@ C.4502:	LD	A,(D.6047)
         CALL	C.446F                  ; get slotid
         LD	(D.6360),A		; current slotid on page 2
         LD	HL,MDMTMP+0
-        LD	(FILTAB),HL             ; 
+        LD	(FILTAB),HL             ; switch to temporary FILTAB
         LD	HL,MDMTMP+4
         LD	(MDMTMP+0),HL           ; pointer to i/o channel 0
         LD	HL,MDMTMP+4+9+16
@@ -1074,7 +1075,7 @@ C.4502:	LD	A,(D.6047)
         CALL	C$45D2                  ; select sprite size
         LD	A,(H.PHYD)
         CP	0C9H			; disksystem ?
-        JR	Z,J$455E		; nope, skip
+        JR	Z,J$455E		; nope, skip diskerror handler
         LD	HL,(DISKVE)
         PUSH	HL			; save diskerror handler
         CALL	C.4466			; get my slotid
@@ -1920,7 +1921,7 @@ J$4A36:	CALL	C.4449                  ; STOP pressed ?
         OR	A                       ; end of string ?
         JR	Z,J.4A4C                ; yep, quit
         CALL	C.4A84                  ; to upper, translate dail character
-        CALL	C.4A78                  ; dial character
+        CALL	C.4A78                  ; dial translated character
         JR	J$4A36                  ; next character
 
 J.4A4C:	EI
@@ -1949,7 +1950,7 @@ C$4A63:	PUSH	BC
         PUSH	AF
         CALL	C.4A84                  ; to upper, translate dail character
         JR	C,J$4A71                ; error, quit
-        CALL	C.4A78                  ; dial character
+        CALL	C.4A78                  ; dial translated character
         POP	AF
         POP	BC
         OR	A
@@ -1969,15 +1970,15 @@ J$4A75:	POP	AF
 C.4A76:	SCF
         RET
 
-;	  Subroutine dial character
+;	  Subroutine dial translated character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.4A78:	CALL	NZ,C$4A94               ; valid, dial character
+C.4A78:	CALL	NZ,C$4A94               ; valid character, dial character
         EI
-        LD	C,55
-        CALL	C.4B62                  ; wait ? ms
-        JP	J$4B2E                  ; handle automatic detection
+        LD	C,55                    ; 55 ms
+        CALL	C.4B62                  ; wait number of ms
+        JP	J$4B2E                  ; handle automatic dail detection
 
 
 ;	  Subroutine to upper, translate dail character
@@ -1990,11 +1991,11 @@ C.4A84:	CALL	C$445D                  ; to upper
         OR	A                       ; valid dail character ?
         JR	Z,J$4A91                ; nope,
         POP	AF
-        OR	A                       ; clear Cx
+        OR	A                       ; reset Zx
         RET
 
 J$4A91:	POP	AF
-        XOR	A
+        XOR	A                       ; set Zx
         RET
 
 ;	  Subroutine dial character
@@ -2037,11 +2038,11 @@ J$4ACF:	CALL	C.4BCA                  ; wait
         DI
 J$4AD9:	CALL	C.539F			; off hook
         LD	C,B
-        CALL	C.4B62                  ; wait ? ms
+        CALL	C.4B62                  ; wait number of ms
         CALL	C.53AA			; on hook
         LD	C,B
         SLA	C
-        CALL	C.4B62                  ; wait ? ms
+        CALL	C.4B62                  ; wait number of ms
         DEC	A
         JR	NZ,J$4AD9
         CALL	C.539F			; off hook
@@ -2084,7 +2085,7 @@ C$4AF2:	PUSH	DE
         POP	DE
         RET
 
-;	  Subroutine handle automatic detection
+;	  Subroutine handle automatic dail detection
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2097,7 +2098,7 @@ J$4B2E:	PUSH	BC
         AND	A                       ; automatic dialer detection ?
         JR	Z,J.4B5F                ; nope, quit
         DI
-        CALL	C.5592                  ; detected 400 Hz ?
+        CALL	C.5592                  ; detected dial tone ?
         EI
         JR	Z,J.4B58                ; nope,
         LD	A,(D.6086)
@@ -2116,8 +2117,8 @@ J.4B5F:	POP	AF
         POP	BC
         RET
 
-;	  Subroutine wait ? ms
-;	     Inputs  ________________________
+;	  Subroutine wait number of ms
+;	     Inputs  C = number of ms
 ;	     Outputs ________________________
 
 C.4B62:	PUSH	BC
@@ -2157,7 +2158,7 @@ J$4B88:	LD	HL,I$60AF
 J$4B90:	LD	A,(D.6078)
         CP	20                      ; 1/3 second passed ?
         JR	C,J$4B90                ; nope, wait
-J$4B97:	CALL	C.5592                  ; detected 400 Hz ?
+J$4B97:	CALL	C.5592                  ; detected dial tone ?
         EI
         JR	NZ,J$4BA5               ; yep,
 J$4B9D:	LD	A,(D.6078)
@@ -2598,13 +2599,13 @@ J.4E5B:	LD	(D.609B),A
 C.4E5F:	LD	A,(IX+0)
         JR	NZ,J$4E7C
         ADD	A,7
-        CP	11H	; 17 
+        CP	11H
         JR	C,J.4E6C
-        LD	A,10H	; 16 
+        LD	A,10H
 J.4E6C:	LD	(IX+0),A
-        CP	03H	; 3 
+        CP	03H
         JR	C,J$4E77
-        CP	0CH	; 12 
+        CP	0CH
         RET	C
         DEFB	03EH
 J$4E77:	XOR	A
@@ -2641,15 +2642,15 @@ C$4E83:	LD	A,(D.60A4)              ; i8255 port B register backup
         CP	9+1                     ; >9 seconds passed ?
         JP	NC,J.4F1E               ; yep,
         DI
-        CALL	C.5592                  ; detected 400 Hz ?
+        CALL	C.5592                  ; detected dial tone ?
         LD	HL,D.6363
         JR	NZ,J$4EC0               ; yep,
-        DEC	(HL)                    ; update 400 Hz timer
+        DEC	(HL)                    ; update dial tone timer
         JP	P,J.4EC2                ; timer not finished,
         INC	(HL)
         JR	J.4EC2                  ; timer finished
 
-J$4EC0:	LD	(HL),3                  ; initialize 400 Hz timer
+J$4EC0:	LD	(HL),3                  ; initialize dial tone timer
 J.4EC2:	LD	A,(HL)
         OR	A                       ; timer finished ?
         JR	NZ,J$4EF0               ; nope,
@@ -2837,14 +2838,14 @@ J$5006:	LD	A,(D$6173)
         LD	C,0AH
         SUB	C                       ; is LF ?
         RET	NZ                      ; nope, quit
-        LD	(D.6172),A
+        LD	(D.6172),A              ; clear received byte
         LD	(HL),0DH                ; put CR in receive buffer
         JR	J.4FAA
 
-J$501E:	LD	A,(D.6172)
-        SUB	0DH
-        JR	NZ,J$5006
-        LD	(D.6172),A
+J$501E:	LD	A,(D.6172)              ; received byte
+        SUB	13                      ; CR ?
+        JR	NZ,J$5006               ; nope,
+        LD	(D.6172),A              ; clear received byte
         LD	C,0AH
         JP	J.4FAA
 
@@ -3882,9 +3883,9 @@ J.555F:	LD	A,(D.7FC6)              ; i8255 port C
         RRA                             ; b7/b6 -> b4/b3
         OR	L                       ; combine
         LD	L,A
-        CALL	C.5592                  ; detected 400 Hz ?
+        CALL	C.5592                  ; detected disl tone ?
         JR	Z,J$5571                ; nope,
-        SET	6,L                     ; detected 400 Hz
+        SET	6,L                     ; detected dial tone
 J$5571:	LD	A,(D.7FC6)              ; i8255 port C
         BIT	5,A                     ; on hook ?
         JR	NZ,J$557A               ; yep, quit
@@ -3912,7 +3913,7 @@ C.557C:	PUSH	BC
         POP	BC
         RET
 
-;	  Subroutine detected 400 Hz ?
+;	  Subroutine detected dial tone ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

@@ -268,7 +268,7 @@ J$418D:	LD	A,(D$6342)
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.4070			; get line status
-	AND	04H			; b2
+	AND	04H			; dail tone
 J.41AD:	LD	C,A
 J.41AE:	XOR	A
 	RET

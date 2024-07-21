@@ -90,7 +90,7 @@ I$8033	EQU	8033H	; ----I
 I$8036	EQU	8036H	; ----I
 
 I.C010	EQU	0C010H	; ----I
-D$C3B0	EQU	0C3B0H                  ; saved current bank
+D$C3B0	EQU	0C3B0H                  ; saved current MSX-modem bank
 D.C3BC	EQU	0C3BCH                  ; saved key
 D.C3BE	EQU	0C3BEH	; --S-I
 D$C3C0	EQU	0C3C0H	; --S--
@@ -192,18 +192,18 @@ J$4109:	LD	A,0FFH
         EX	DE,HL
         JR	NZ,J$4109
         CALL	C$443C                  ; restore H.TIMI
-        CALL	C$42BD
+        CALL	C$42BD                  ; firmware 8036
         XOR	A
         LD	(D.C3BE),A
-        CALL	C$4295
-        CALL	C$429A
+        CALL	C$4295                  ; firmware 801E
+        CALL	C$429A                  ; firmware 8021
         LD	HL,(D$C3C1)
         LD	(D$C518),HL
         LD	A,(D$C3C3)
         LD	(D$C520),A
         LD	A,(D$C3C4)
         LD	(D$C521),A
-        CALL	C$429F
+        CALL	C$429F                  ; firmware 8024
         JR	J$4147
 
 J.413E:	CALL	KILBUF                  ; clear keyboard buffer
@@ -232,7 +232,7 @@ J$4147:	CALL	C$42A4                  ; firmware 8027
 
 ; MSX BASIC
 
-        LD	A,1                     ; quit firmware
+        LD	A,1                     ; quit firmware to BASIC
         JR	J.4197
 
 ; change language
@@ -262,17 +262,17 @@ J$4189:	CALL	C$4272                  ; calendar
 
 ; TELCOM application
 
-J$418E:	XOR	A                       ; TELCOM application
+J$418E:	XOR	A                       ; quit firmware to TELCOM application
         JR	J.4197
 
 ; access link network
 
-J$4191:	LD	A,2                     ; the links
+J$4191:	LD	A,2                     ; quit firmware to THE LINKS
         JR	J.4197
 
 ; document management
 
-J$4195:	LD	A,4                     ; document management
+J$4195:	LD	A,4                     ; quit firmware to the document management application
 J.4197:	CALL	C$41A5
         RET
 
@@ -280,8 +280,8 @@ J.4197:	CALL	C$41A5
 
 J.419B:	LD	A,1                     ; quit firmware
         PUSH	AF
-        LD	A,1
-        CALL	CHGMOD
+        LD	A,1                     ; screen mode = 1
+        CALL	CHGMOD                  ; change screen mode
         POP	AF
         RET
 
@@ -412,49 +412,49 @@ C$424E:	LD	A,1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$4263:	LD	HL,I.8000
+C$4263:	LD	HL,I.8000               ; clock settings
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
 ;	  Subroutine screen adjust
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$4268:	LD	HL,I$8003
+C$4268:	LD	HL,I$8003               ; screen adjust
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
 ;	  Subroutine clock
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$426D:	LD	HL,I$8006
+C$426D:	LD	HL,I$8006               ; clock
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
 ;	  Subroutine calendar
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$4272:	LD	HL,I$8009
+C$4272:	LD	HL,I$8009               ; calendar
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
-;	  Subroutine __________________________
+;	  Subroutine validate time and date, initialize if needed
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$4277:	LD	HL,I$800C
+C$4277:	LD	HL,I$800C               ; validate time and date, initialize if needed
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
-;	  Subroutine __________________________
+;	  Subroutine initialize firmware screen
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$427C:	LD	HL,I$800F
+C$427C:	LD	HL,I$800F               ; initialize firmware screen
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
-;	  Subroutine __________________________
+;	  Subroutine initialize palette
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$4281:	LD	HL,I$8012
+C$4281:	LD	HL,I$8012               ; initialize palette
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
 ;	  Subroutine __________________________
@@ -464,11 +464,11 @@ C$4281:	LD	HL,I$8012
 C$4286:	LD	HL,I$8015
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
-;	  Subroutine __________________________
+;	  Subroutine clear screen
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$428B:	LD	HL,I$8018
+C$428B:	LD	HL,I$8018               ; clear screen
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
 ;	  Subroutine __________________________
@@ -524,7 +524,7 @@ C$42AE:	LD	HL,I$802D
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$42B3:	LD	HL,I$8030
+C$42B3:	LD	HL,I$8030               ; change language
         JR	J.42C2                  ; select firmware in page 1 and 2, start routine
 
 ;	  Subroutine __________________________
@@ -547,7 +547,7 @@ C$42BD:	LD	HL,I$8036
 
 J.42C2:	PUSH	AF
         PUSH	HL
-        LD	A,(D$7FC4)              ; current bank
+        LD	A,(D$7FC4)              ; current MSX-modem bank
         LD	(D$C3B0),A              ; store
         LD	HL,I$4391
         LD	BC,I.42EB
@@ -1837,17 +1837,17 @@ J$490F:	AND	A
 
         DEFS	05000H-$,0FFH
 
-; firmware function
+; THE LINKS/document management application
 
-C.5000:	CP	2                       ; access link network ?
+C.5000:	CP	2                       ; THE LINKS ?
         JR	Z,J$500A                ; yep,
         CALL	X.6000
         DEFB    9
-        DEFW    I$4090                  ; document management
+        DEFW    I$4090                  ; document management application
 
 J$500A:	CALL	X.6000
         DEFB    13
-        DEFW    I$4090                  ; access link network
+        DEFW    I$4090                  ; THE LINKS application
 
 
         DEFS	05800H-$,0FFH

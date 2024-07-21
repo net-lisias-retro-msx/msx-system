@@ -40,7 +40,7 @@ DISINT	EQU	0FFCFH	; ----I
 
 
 D.6047	EQU	6047H			; MSX modem disabled
-I$604A	EQU	604AH	; ----I
+I$604A	EQU	604AH			; down counter
 I$604B	EQU	604BH			; my RS232 number/trap
 I$604C	EQU	604CH			; old H.KEYA handler
 J.6051	EQU	6051H			; old H.TIMI handler
@@ -66,7 +66,7 @@ D.6093	EQU	6093H			; current modem type
 D.6095	EQU	6095H			; receive byte mask
 D.6096	EQU	6096H			; b7,b6 = dailer mode, b1 = originate/answer
 D.6097	EQU	6097H			; flags
-D.6098	EQU	6098H	; --SLI
+D.6098	EQU	6098H			; receive status
 D.6099	EQU	6099H			; put offset receive buffer
 D.609B	EQU	609BH			; get offset receive buffer
 D.60A1	EQU	60A1H			; number of bytes in receive buffer
@@ -75,9 +75,7 @@ D.60A9	EQU	60A9H			; receive buffer size
 D.60AC	EQU	60ACH			; incoming call flag
 D.60AD	EQU	60ADH			; incoming call/dtmf data received flag
 I$60AE	EQU	60AEH	; ----I
-D$60AF	EQU	60AFH	; ---L-
 I$60B0	EQU	60B0H	; ----I
-I$60B1	EQU	60B1H	; ----I
 D.60B2	EQU	60B2H	; --SLI
 D.60B3	EQU	60B3H			; 7FC0 register backup
 D.60B4	EQU	60B4H			; NCU register 0 backup
@@ -94,28 +92,28 @@ I$60BF	EQU	60BFH			; NCU register 0 OR mask
 					; NCU register 3 XOR mask
 					; NCU register 3 OR mask
 
-I$60C4	EQU	60C4H	; ----I
+I$60C4	EQU	60C4H			; dial counter ?
 D.60C5	EQU	60C5H			; automatic equalizer
-D.60C6	EQU	60C6H	; --SL-
+D.60C6	EQU	60C6H			; specified dial mode
 I.60C7	EQU	60C7H	; ----I
 D.60C8	EQU	60C8H	; --SL-
-D.60CA	EQU	60CAH	; --SL-
-D.60CB	EQU	60CBH	; --SL-
+D.60CA	EQU	60CAH			; dialtone ?? counter
+D.60CB	EQU	60CBH			; dail tone handler
 D.60CC	EQU	60CCH	; --S-I
 D.60CD	EQU	60CDH	; --S--
-D.60CE	EQU	60CEH	; --SL-
+D.60CE	EQU	60CEH			; ???? flag
 D.60CF	EQU	60CFH			; equalizer bits
 D$6175	EQU	6175H			; comterm mode
 D.6176	EQU	6176H			; flags before disable interrupts
-D.6189	EQU	6189H	; --SL-
-D.61AA	EQU	61AAH	; --SL-
-D$634A	EQU	634AH	; ---L-
-D.6358	EQU	6358H	; --SL-
+D.6189	EQU	6189H			; received byte
+D.61AA	EQU	61AAH			; extended printer mode flag
+D$634A	EQU	634AH			; in disk operation flag
+D.6358	EQU	6358H			; ??? flag
 D$6618	EQU	6618H	; ---L-
-I$6900	EQU	6900H	; ----I
+I$6900	EQU	6900H			; start of phone book data
 D.6BC3	EQU	6BC3H			; transmitter power bits
-D$6BC5	EQU	6BC5H	; ---L-
-I$7C25	EQU	7C25H	; ----I
+D$6BC5	EQU	6BC5H			; firmware enabled flag
+I$7C25	EQU	7C25H			; end of phone book data
 D.7F00	EQU	7F00H			; NCU register 0
 D.7F01	EQU	7F01H			; NCU register 1
 D.7F02	EQU	7F02H			; NCU register 2
@@ -123,7 +121,7 @@ D.7F03	EQU	7F03H			; NCU register 3
 D.7FC0	EQU	7FC0H			; segment select / line status
 
 ; 7FC0, read
-;   b3-b0 = line status
+;   b1-b0 = line status
 ; 7FC0, write
 ;   b2-b0 = ROM segment (4000H-5FFFH)
 
@@ -162,14 +160,14 @@ D.7FC0	EQU	7FC0H			; segment select / line status
 
 ; interrupt handler
 
-C.4010:	CALL	C.6039
+C.4010:	CALL	C.6039			; inter segment call
 	DEFB	0
 	DEFW	C.4EEC
 	JP	C.604C			; continue with previous KEYA handler
 
 ; vdp interrupt handler
 
-C.4019:	CALL	C.6039
+C.4019:	CALL	C.6039			; inter segment call
 	DEFB	0
 	DEFW	C.445D
 	JP	J.6051			; continue with previous TIMI handler
@@ -177,35 +175,35 @@ C.4019:	CALL	C.6039
 ; EXTBIO handler
 
 C.4022:	DI
-	CALL	C.6039
+	CALL	C.6039			; inter segment call
 	DEFB	0
 	DEFW	C.433C
 	JP	J.6060			; continue with previous EXTBIO handler
 
 ; error handler
 
-C.402C:	CALL	C.6000
+C.402C:	CALL	C.6000			; inter segment call (EI)
 	DEFB	3
 	DEFW	C.4078
 	JP	J.605B			; continue with previous ERRO handler
 
 ; new statement handler
 
-C.4035:	CALL	C.6000
+C.4035:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.408D			; new statement handler
 	JP	J.6056			; continue with previous NEWS handler
 
 ; ROM extension CALL statement handler
 
-?.403E:	CALL	C.6000
+?.403E:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4087			; CALL statement handler
 	RET
 
 ; ROM extension BASIC device handler
 
-?.4045:	CALL	C.6000
+?.4045:	CALL	C.6000			; inter segment call (EI)
 	DEFB	0
 	DEFW	C.4326
 	RET
@@ -213,8 +211,8 @@ C.4035:	CALL	C.6000
 ; ROM extension initialization
 
 ?.404C:	DI
-	LD	A,08H
-	LD	(D.7FC0),A		; select segment 0
+	LD	A,00001000B		; off hook, segment = 0
+	LD	(D.7FC0),A
 	JP	J$41F9			; intialize
 
 	DEFS	4060H-$,0
@@ -275,7 +273,7 @@ I.4060:	JP	C.43E9                  ; CTRL-STOP pressed ?
 ?.40F9:	JP	J$544B			; set transmitter, equalizer
 ?.40FC:	JP	C.4A6F			; error
 ?.40FF:	JP	C.4A4C                  ; wait for dial tone
-?.4102:	JP	J$41F5                  ; on/off hook
+?.4102:	JP	J$41F5                  ; update extended printer mode flag
 ?.4105:	JP	J$51C8                  ; open for random mode
 ?.4108:	JP	J$51D9                  ; close special
 ?.410B:	JP	J$51E4                  ; close
@@ -347,18 +345,18 @@ C.4177:	PUSH	BC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$4187:	CALL	C.6000
+J$4187:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.407B			; call MAIN BIOS (EI)
 	RET
 
 J$418E:	LD	(D$6175),A		; update comterm mode
-	CALL	C.6000
+	CALL	C.6000			; inter segment call (EI)
 	DEFB	2
 	DEFW	C.4060
 	RET
 
-J$4198:	CALL	C.6000
+J$4198:	CALL	C.6000			; inter segment call (EI)
 	DEFB	2
 	DEFW	C.4063			; echo to screen
 	RET
@@ -367,7 +365,7 @@ J$4198:	CALL	C.6000
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$419F:	CALL	C.6000
+J$419F:	CALL	C.6000			; inter segment call (EI)
 	DEFB	2
 	DEFW	C.4066
 	RET
@@ -376,7 +374,7 @@ J$419F:	CALL	C.6000
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$41A6:	CALL	C.6000
+J$41A6:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4084			; comterm
 	RET
@@ -385,7 +383,7 @@ J$41A6:	CALL	C.6000
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$41AD:	CALL	C.6000
+J$41AD:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4081			; set comterm mode
 	RET
@@ -394,7 +392,7 @@ J$41AD:	CALL	C.6000
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$41B4:	CALL	C.6000
+J$41B4:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4093			; set protocol and timer values
 	RET
@@ -403,37 +401,37 @@ J$41B4:	CALL	C.6000
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$41BB:	CALL	C.6000
+J$41BB:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4096			; echo to screen/printer (literal)
 	RET
 
-J$41C2:	CALL	C.6000
+J$41C2:	CALL	C.6000			; inter segment call (EI)
 	DEFB	3
 	DEFW	C.4084
 	RET
 
-J$41C9:	CALL	C.6000
+J$41C9:	CALL	C.6000			; inter segment call (EI)
 	DEFB	3
 	DEFW	C.4087
 	RET
 
-J$41D0:	CALL	C.6000
+J$41D0:	CALL	C.6000			; inter segment call (EI)
 	DEFB	3
 	DEFW	C.408A
 	RET
 
-J$41D7:	CALL	C.6000
+J$41D7:	CALL	C.6000			; inter segment call (EI)
 	DEFB	2
 	DEFW	C.4078			; get usable screen size
 	RET
 
-J$41DE:	CALL	C.6000
+J$41DE:	CALL	C.6000			; inter segment call (EI)
 	DEFB	3
 	DEFW	C.407B			; save phone book data to file
 	RET
 
-J$41E5:	CALL	C.6000
+J$41E5:	CALL	C.6000			; inter segment call (EI)
 	DEFB	3
 	DEFW	C.407E			; load phone book data from file
 	RET
@@ -443,7 +441,7 @@ J$41EC:	LD	A,100			; number of phone book entries
 	LD	DE,I$7C25		; end of phone book data
 	RET
 
-J$41F5:	LD	(D.61AA),A
+J$41F5:	LD	(D.61AA),A		; update extended printer mode flag
 	RET
 
 ;	  Subroutine intialize
@@ -451,10 +449,10 @@ J$41F5:	LD	(D.61AA),A
 ;	     Outputs ________________________
 
 J$41F9:	LD	A,(D.61AA)
-	PUSH	AF
+	PUSH	AF                      ; store extended printer mode flag
 	CALL	C$4508			; initialize modem
 	POP	AF
-	LD	(D.61AA),A
+	LD	(D.61AA),A              ; restore extended printer mode flag
 	LD	A,8
 	CALL	SNSMAT
 	AND	08H			; DEL key pressed ?
@@ -465,31 +463,31 @@ J$41F9:	LD	A,(D.61AA)
 	RET
 
 J$4213:	LD	A,(D$6BC5)
-	OR	A
-	JR	NZ,J.422F
+	OR	A			; firmware enabled ?
+	JR	NZ,J.422F		; nope, skip
 	LD	A,(H.STKE+0)
-	CP	0C9H
-	JR	NZ,J.422F
+	CP	0C9H			; H.STKE already hooked ?
+	JR	NZ,J.422F		; yep, skip
 	LD	HL,I$42DF
 	LD	(H.STKE+2),HL
 	CALL	C.4418			; get my slotid
 	LD	H,A
 	LD	L,0F7H
-	LD	(H.STKE+0),HL
+	LD	(H.STKE+0),HL		; hook H.STKE
 J.422F:	DI
-	LD	HL,H.KEYA
+	LD	HL,H.KEYA		; interrupt
 	LD	DE,I$604C
 	LD	BC,I$42C6
 	CALL	C.42B8			; install handler
-	LD	HL,H.TIMI
+	LD	HL,H.TIMI		; vdp interrupt
 	LD	DE,J.6051
 	LD	BC,I$42CB
 	CALL	C.42B8			; install handler
-	LD	HL,H.NEWS
+	LD	HL,H.NEWS		; new statement
 	LD	DE,J.6056
 	LD	BC,I$42D0
 	CALL	C.42B8			; install handler
-	LD	HL,H.ERRO
+	LD	HL,H.ERRO		; BASIC error handler
 	LD	DE,J.605B
 	LD	BC,I$42DA
 	CALL	C.42B8			; install handler
@@ -501,14 +499,14 @@ J.422F:	DI
 	EI
 	PUSH	AF
 	LD	HL,HOKVLD
-	BIT	0,(HL)
-	JR	NZ,J$4284
-	SET	0,(HL)
+	BIT	0,(HL)			; EXTBIO initialized ?
+	JR	NZ,J$4284		; yep, skip
+	SET	0,(HL)			; EXTBIO initialized
 	LD	HL,EXTBIO
 	LD	B,5
 J$427F:	LD	(HL),0C9H
 	INC	HL
-	DJNZ	J$427F
+	DJNZ	J$427F			; initialize EXTBIO hook
 J$4284:	XOR	A
 	LD	DE,8*256+1
 	CALL	EXTBIO
@@ -524,7 +522,7 @@ J$4284:	XOR	A
 	OR	(HL)
 	LD	(HL),A			; update with my trap number
 	POP	AF
-	LD	HL,EXTBIO
+	LD	HL,EXTBIO		; EXTBIO handler
 	LD	DE,J.6060
 	LD	BC,I$42D5
 	CALL	C.42B8			; install handler
@@ -532,7 +530,7 @@ J$4284:	XOR	A
 	LD	BC,S.430E
 	LD	HL,I$430E
 	LD	DE,DISINT
-	LDIR
+	LDIR				; install DISINT,ENAINT
 	RET
 
 ;	  Subroutine install handler
@@ -613,9 +611,9 @@ J$42FA:	LD	B,H
 	INC	DE
 	EX	DE,HL
 	LD	SP,HL
-	CALL	C.6000
+	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
-	DEFW	C.407E
+	DEFW	C.407E			; TELCOM application
 	POP	HL
 J$430A:	POP	DE
 	POP	BC
@@ -653,7 +651,7 @@ C.4326:	SCF
 	POP	HL
 	JP	NZ,J.43CE		; yep, quit
 	POP	AF
-	CALL	C.6000
+	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4090			; BASIC device handler
 	RET
@@ -909,7 +907,7 @@ J$4457:	RRCA
 	RET
 
 C.445D:	PUSH	AF
-	CALL	C$44AD
+	CALL	C$44AD			; update down counter
 	LD	HL,D.6089		; counter #1
 	CALL	C.4474                  ; increase interrupt counter
 	LD	HL,I.608E		; counter #2
@@ -977,7 +975,7 @@ J$44A1:	LD	A,(D$608D)		; counter #1, number of seconds
 ?.44A9:	LD	A,(D.6089)		; counter #1, number of interrupts
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine update down counter
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -990,11 +988,14 @@ C$44AD:	PUSH	HL
 I$44B4:
 	.PHASE	6000H
 
+;	  Subroutine inter segment call (EI)
+;	     Inputs  ________________________
+;	     Outputs ________________________
 C.6000:	DI
-	CALL	C.6011
-	CALL	C.600C
+	CALL	C.6011			; store and switch segment
+	CALL	C.600C			; flip registers, execute subroutine with interrupts enabled
 	DI
-	CALL	C.602A
+	CALL	C.602A			; restore and switch segment
         DEFB	0FEH                    ; skip next instruction
 C.600C:	PUSH	DE
 	EX	AF,AF'
@@ -1004,37 +1005,40 @@ C.600C:	PUSH	DE
 
 C.6011:	EXX
 	EX	AF,AF'
-	POP	HL
-	EX	(SP),HL
+	POP	HL			; restore 6011 caller address
+	EX	(SP),HL			; restore caller address, store 6011 caller address
 	LD	A,(D.60B3)
 	LD	B,A			; 7FC0 register backup
 	AND	0F8H			; reset b2-b0
-	OR	(HL)
+	OR	(HL)			; update segment
 	INC	HL
 	LD	E,(HL)
 	INC	HL
-	LD	D,(HL)
+	LD	D,(HL)			; retrieve subroutine address
 	INC	HL
-	EX	(SP),HL
-	PUSH	BC
+	EX	(SP),HL			; store caller address, restore 6011 caller
+	PUSH	BC			; store previous segment
 J$44D7:	LD	(D.7FC0),A
 	LD	(D.60B3),A		; update 7FC0 register backup
 	JP	(HL)
 
 C.602A:	EX	AF,AF'
 	EXX
-	POP	HL
-	POP	AF
-	AND	07H	; 7 
+	POP	HL			; restore 602A caller address
+	POP	AF			; restore previous segment
+	AND	07H
 	LD	B,A
 	LD	A,(D.60B3)		; 7FC0 register backup
 	AND	0F8H
 	OR	B
 	JR	J$44D7
 
-C.6039:	CALL	C.6011
-	CALL	C$6043
-	CALL	C.602A
+;	  Subroutine inter segment call
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.6039:	CALL	C.6011			; store and switch segment
+	CALL	C$6043			; flip registers, execute subroutine
+	CALL	C.602A			; restore and switch segment
         DEFB	0FEH                    ; skip next instruction
 C.6043:	PUSH	DE
 	EX	AF,AF'
@@ -1056,14 +1060,14 @@ S.44FB	EQU	$-I$44FB
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$4508:	LD	A,08H
+C$4508:	LD	A,00001000B		; off hook, segment = 0
 	CALL	C.4DB8			; write 7FC0 register
 	LD	HL,C.6000
 	LD	DE,C.6000+1
 	LD	BC,0461H-1
 	LD	(HL),0
 	LDIR
-	LD	A,08H
+	LD	A,00001000B		; off hook, segment = 0
 	CALL	C.4DB8			; write 7FC0 register
 	LD	BC,S.44B4
 	LD	HL,I$44B4
@@ -1080,7 +1084,7 @@ C$4508:	LD	A,08H
 	CALL	C.46D6			; initialize serial
 	LD	A,"T"			; prototcol = tone
 	LD	DE,0			; timer values
-	CALL	C.6000
+	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4093			; set protocol and timer values
 J$454B:	LD	C,00H
@@ -1183,26 +1187,29 @@ J$45B4:	LD	A,(DE)
 	POP	HL
 	RET
 
-I$45C7:	ADC	A,B
-	ADD	A,B
-	ADD	A,B
-	ADC	A,E
-	INC	BC
-	SBC	A,B
-	ADD	A,B
-	ADD	A,B
-	SBC	A,E
-	INC	BC
-	XOR	B
-	ADD	A,B
-	ADD	A,B
-	XOR	E
-	INC	BC
-	SBC	A,B
-	ADD	A,B
-	ADD	A,B
-	SBC	A,E
-	INC	BC
+I$45C7:	DEFB	10001000B		; register 0 OR mask
+	DEFB	10000000B		; register 1 OR mask
+	DEFB	10000000B		; register 2 OR mask
+	DEFB	10001011B		; register 3 XOR mask
+	DEFB	00000011B		; register 3 OR mask
+
+	DEFB	10011000B		; register 0 OR mask
+	DEFB	10000000B		; register 1 OR mask
+	DEFB	10000000B		; register 2 OR mask
+	DEFB	10011011B		; register 3 XOR mask
+	DEFB	00000011B		; register 3 OR mask
+
+	DEFB	10101000B		; register 0 OR mask
+	DEFB	10000000B		; register 1 OR mask
+	DEFB	10000000B		; register 2 OR mask
+	DEFB	10101011B		; register 3 XOR mask
+	DEFB	00000011B		; register 3 OR mask
+
+	DEFB	10011000B		; register 0 OR mask
+	DEFB	10000000B		; register 1 OR mask
+	DEFB	10000000B		; register 2 OR mask
+	DEFB	10011011B		; register 3 XOR mask
+	DEFB	00000011B		; register 3 OR mask
 
 ;	  Subroutine update NCU registers with OR/XOR maks
 ;	     Inputs  ________________________
@@ -1221,7 +1228,7 @@ C$45DB:	LD	A,(D.60B4)		; NCU register 0 backup
 	LD	A,(D.60B6)		; NCU register 2 backup
 	OR	(HL)			; OR mask
 	CALL	C.4643			; write NCU register 2
-	CALL	C.4BAC
+	CALL	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
 	INC	HL
 	LD	A,(D.60CF)		; equalizer bits
 	XOR	(HL)			; XOR mask NCU register 3
@@ -1241,11 +1248,11 @@ C$45DB:	LD	A,(D.60B4)		; NCU register 0 backup
 ;	     Outputs ________________________
 
 C.4617:	CALL	C.467C			; wait for empty transmitter
-	CALL	C.48C0			; wait 20*? ms
+	CALL	C.48C0			; wait 20 ms
 	LD	A,(D.60B9)		; NCU register 0 backup before ?
 	CALL	C.4633			; write NCU register 0
 	LD	A,(D.60BA)		; NCU register 1 backup before ?
-	RES	2,A
+	RES	2,A			; clear b2
 	CALL	C.463B			; write NCU register 1
 	LD	A,(D.60B6)		; NCU register 2 backup
 	SET	7,A			; pulse dial
@@ -1283,28 +1290,28 @@ C.4643:	DI
 ;	     Outputs ________________________
 
 C.464B:	CALL	C.467C			; wait for empty transmitter
-	BIT	6,A			; b6 = 0 ?
-	JR	NZ,J.465E		; nope, write NCU register 3 without backup
+	BIT	6,A			; b6 = 1 ?
+	JR	NZ,J.465E		; yep, transmit byte
 	BIT	7,A
 	JR	NZ,J$465B
 	LD	(D.60B7),A		; NCU register 3 backup (00xxxxxx)
-	JR	J.465E
+	JR	J.465E			; transmit byte
 
 J$465B:	LD	(D.60B8),A		; NCU register 3 backup (10xxxxxx)
-J.465E:	JR	C.4663			; write NCU register 3
+J.465E:	JR	C.4663			; transmit byte
 
-;	  Subroutine wait for empty transmitter, write NCU register 3
-;	     Inputs  ________________________
+;	  Subroutine wait for empty transmitter, transmit byte
+;	     Inputs  A = byte
 ;	     Outputs ________________________
 
 C.4660:	CALL	C.467C			; wait for empty transmitter
 ;
-;	  Subroutine write NCU register 3
+;	  Subroutine transmit byte
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.4663:	DI
-	LD	(D.7F03),A
+	LD	(D.7F03),A		; write NCU register 3
 	RET
 
 ;	  Subroutine read NCU register 0
@@ -1331,12 +1338,12 @@ C.466D:	DI
 	LD	A,(D.7F02)
 	RET
 
-;	  Subroutine read NCU register 3
+;	  Subroutine read received byte
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$4677:	DI
-	LD	A,(D.7F03)
+	LD	A,(D.7F03)		; read NCU register 3
 	RET
 
 ;	  Subroutine wait for empty transmitter
@@ -1682,37 +1689,37 @@ J.489C:	OR	A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$48A1:	LD	C,09H	; 9 
+C$48A1:	LD	C,09H			; 1001
 	JR	J.48AB
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$48A5:	LD	C,08H	; 8 
+C$48A5:	LD	C,08H			; 1000
 	JR	J.48AB
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.48A9:	LD	C,0BH
-J.48AB:	CALL	C.4BAC
+C.48A9:	LD	C,0BH			; 1011
+J.48AB:	CALL	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
 	LD	A,(D.60B8)		; NCU register 3 backup (10xxxxxx)
-	CALL	C.4660			; wait for empty transmitter, write NCU register 3
+	CALL	C.4660			; wait for empty transmitter, transmit byte
 	LD	A,(D.60B7)		; NCU register 3 backup (00xxxxxx)
-	AND	30H			; keep power transmitter
+	AND	30H			; keep transmitter power
 	OR	C
-	CALL	C.4660			; wait for empty transmitter, write NCU register 3
+	CALL	C.4660			; wait for empty transmitter, transmit byte
 	JP	C.4617			; setup NCU registers 0-2 from saved NCU register 0/1
 
-;	  Subroutine wait 20*? ms
+;	  Subroutine wait 20 ms
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.48C0:	PUSH	BC
 	LD	C,20
-	CALL	C.4BCF			; wait ? ms
+	CALL	C.4BCF			; wait number of ms
 	POP	BC
 	RET
 
@@ -1828,7 +1835,7 @@ C.4960:	PUSH	HL
 	LD	(HL),C			; backup character
 	PUSH	AF
 	DEC	HL
-	LD	A,(D.6098)
+	LD	A,(D.6098)		; receive status
 	LD	(HL),A
 	POP	AF
 	POP	HL
@@ -2012,7 +2019,7 @@ J$4A34:	CALL	C.43FB			; STOP pressed ?
 	OR	A			; end of string ?
 	JR	Z,J.4A4A		; yep, quit
 	CALL	C.4A9C			; translate dail character (with upper)
-	CALL	C.4A71			; dail character
+	CALL	C.4A71			; dail translated character
 	JR	J$4A34			; continue
 J.4A4A:	EI
 	RET
@@ -2037,7 +2044,7 @@ J$4A5C:	PUSH	BC			; store dial mode
 	PUSH	AF			; store character
 	CALL	C.4A9C			; translate dail character (with upper)
 	JR	C,J$4A6A		; error, quit with error
-	CALL	C.4A71			; dial character
+	CALL	C.4A71			; dail translated character
 	POP	AF			; restore character
 	POP	BC			; restore dial mode
 	OR	A			; clear error flag
@@ -2057,7 +2064,7 @@ J$4A6E:	POP	AF
 C.4A6F:	SCF
 	RET
 
-;	  Subroutine dial character
+;	  Subroutine dail translated character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2072,18 +2079,18 @@ C.4A71:	PUSH	HL
 	POP	AF
 	LD	A,B
 	CALL	C.4B65
-	CALL	NZ,C$4AAC
+	CALL	NZ,C$4AAC               ; valid character, dial character
 	CALL	C.4B7E
 	EI
-	LD	C,37H	; "7"
-	CALL	C.4BCF			; wait ? ms
+	LD	C,55			; 55 ms
+	CALL	C.4BCF			; wait number of ms
 	CALL	C.4B96
 	POP	AF
 	LD	H,A
 	CALL	C.54A3
 	POP	BC
 	POP	HL
-	JP	J$4B31
+	JP	J$4B31                  ; handle automatic dail detection
 
 ;	  Subroutine translate dail character (with upper)
 ;	     Inputs  ________________________
@@ -2107,7 +2114,7 @@ J$4AA9:	POP	AF
 ;	     Outputs ________________________
 
 C$4AAC:	CP	"H"			; on hook ?
-	JP	Z,J$4BD9		; yep,
+	JP	Z,J$4BD9		; yep, on hook for 1 second
 	CP	":"			; wait for second dial tone ?
 	JP	Z,C.4BE4		; yep, wait for dial tone and quit
 	CP	"<"			; pause ?
@@ -2116,13 +2123,13 @@ C$4AAC:	CP	"H"			; on hook ?
 	JP	Z,J$4C2A		; set tone dial and quit
 	PUSH	AF
 	PUSH	BC
-	PUSH	AF
+	PUSH	AF			; store dial character
 	LD	A,(D.6097)
 	BIT	6,A			; pulse dial ?
 	JR	NZ,J$4AD6		; yep,
-	POP	AF
+	POP	AF			; restore dial character
 	CALL	C.4C8B			; translate dial character
-	JR	Z,J.4AD3		; character not valid,
+	JR	Z,J.4AD3		; character not valid, quit
 	CALL	C$4B06			; transmit dial character with tone
 J.4AD3:	POP	BC
 	POP	AF
@@ -2130,47 +2137,47 @@ J.4AD3:	POP	BC
 
 J$4AD6:	LD	A,(D.6096)
 	BIT	7,A			; 10 pps ?
-	LD	BC,33*256+54
+	LD	BC,33*256+54		; pulse 33 ms
 	JR	Z,J$4AE3		; yep,
-	LD	BC,17*256+40
+	LD	BC,17*256+40		; pulse 17 ms
 J$4AE3:	CALL	C.4C34			; wait for number interrupts
-	POP	AF
+	POP	AF			; restore dial character
 	CALL	C.4C8B			; translate dail character
 	JR	Z,J.4AD3		; character not valid, quit
 	DI
-J$4AED:	CALL	C.52D9
+J$4AED:	CALL	C.52D9			; off hook
 	LD	C,B
-	CALL	C.4BCF			; wait ? ms
-	CALL	C.52D1
+	CALL	C.4BCF			; wait number of ms
+	CALL	C.52D1			; on hook
 	LD	C,B
 	SLA	C
-	CALL	C.4BCF			; wait ? ms
+	CALL	C.4BCF			; wait number of ms
 	DEC	A
 	JR	NZ,J$4AED
-	CALL	C.52D9
+	CALL	C.52D9			; off hook
 	EI
-	JR	J.4AD3
+	JR	J.4AD3			; quit
 
 ;	  Subroutine transmit dial character with tone
-;	     Inputs  ________________________
+;	     Inputs  A = dial data
 ;	     Outputs ________________________
 
 C$4B06:	PUSH	DE
 	PUSH	BC
-	LD	B,A
-	LD	D,40H
-	AND	0FH
-	OR	D
-	LD	D,A
-	LD	A,B
-	LD	E,0D0H
-	AND	0F0H
+	LD	B,A			; store dial data
+	LD	D,40H			; b7 = 0, b6 = 1, b5 = 0, b4 = 0
+	AND	0FH			; b3-b0
+	OR	D			; set b6 (do not update backup register 3)
+	LD	D,A			; second byte
+	LD	A,B			; restore dial data
+	LD	E,0D0H			; b7 = 1, b6 = 1, b5 = 0, b4 = 1
+	AND	0F0H			; b7-b4
 	RRA
 	RRA
 	RRA
-	RRA
-	OR	E
-	LD	E,A
+	RRA				; to b3-b0
+	OR	E			; set b6 (do not update backup register 3)
+	LD	E,A			; first byte
 	LD	A,(D.60B8)		; NCU register 3 backup (10xxxxxx)
 	AND	30H			; keep b5,b4
 	OR	E
@@ -2179,22 +2186,26 @@ C$4B06:	PUSH	DE
 	LD	A,D
 	CALL	C.464B			; write NCU register 3
 	EI
-	LD	C,5
+	LD	C,5			; 5 interrupts (83 ms)
 	CALL	C.4C34			; wait for number interrupts
 	POP	BC
 	POP	DE
 	RET
 
+;	  Subroutine handle automatic dail detection
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 J$4B31:	PUSH	BC
 	PUSH	AF
 	LD	A,(D.6097)
 	BIT	6,A			; pulse dial ?
-	JR	NZ,J.4B62		; yep,
+	JR	NZ,J.4B62		; yep, quit
 	LD	A,(D.60C6)
 	AND	A			; specified dial mode ?
-	JR	Z,J.4B62		; yep,
+	JR	Z,J.4B62		; yep, quit
 	DI
-	CALL	C$536C
+	CALL	C$536C                  ; detected dial tone ?
 	EI
 	JR	NC,J.4B5B
 	LD	A,(D.6097)
@@ -2219,7 +2230,7 @@ J.4B62:	POP	AF
 
 C.4B65:	PUSH	AF
 	DI
-	CALL	C.4BAC
+	CALL	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
 	EI
 	LD	A,(D.6097)
 	AND	40H			; pulse dial ?
@@ -2240,11 +2251,11 @@ C.4B7E:	PUSH	BC
 	PUSH	AF
 	LD	A,(D.60B8)		; NCU register 3 backup (10xxxxxx)
 	AND	30H			; keep b5,b4
-	OR	0C0H			; set b7,b6
+	OR	0C0H			; set b7,b6 (do not update backup register 3)
 	CALL	C.464B			; write NCU register 3
 	LD	A,(D.60B7)		; NCU register 3 backup (00xxxxxx)
 	AND	30H			; keep power transmitter
-	OR	40H			; set b6
+	OR	40H			; set b6 (do not update backup register 3)
 	CALL	C.464B			; write NCU register 3
 	JR	J$4BA9
 
@@ -2277,14 +2288,14 @@ C.4BAC:	CALL	C.467C			; wait for empty transmitter
 	CALL	C.4633			; write NCU register 0
 	LD	A,(D.60B5)		; NCU register 1 backup
 	LD	(D.60BA),A		; NCU register 1 backup before ?
-	AND	88H
-	OR	06H
+	AND	88H			; clear b6-b4,b2-b0
+	OR	06H			; set b2,b1
 	CALL	C.463B			; write NCU register 1
 	LD	A,(D.60B6)		; NCU register 2 backup
 	JP	C.4643			; write NCU register 2
 
-;	  Subroutine wait ? ms
-;	     Inputs  ________________________
+;	  Subroutine wait number of ms
+;	     Inputs  C = number of ms
 ;	     Outputs ________________________
 
 C.4BCF:	PUSH	BC
@@ -2295,10 +2306,14 @@ J$4BD2:	DJNZ	J$4BD2
 	POP	BC
 	RET
 
-J$4BD9:	CALL	C.52D1
+;	  Subroutine on hook for 1 second
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$4BD9:	CALL	C.52D1			; on hook
 	LD	C,60			; 1 second
 	CALL	C.4C34			; wait for number interrupts
-	JP	C.52D9
+	JP	C.52D9			; off hook
 
 ;	  Subroutine wait for dial tone
 ;	     Inputs  ________________________
@@ -2312,7 +2327,7 @@ C.4BE4:	PUSH	HL
 	LD	C,200			; 
 	JR	NZ,J$4BF2		; yep,
 	LD	C,250
-J$4BF2:	CALL	C.5394
+J$4BF2:	CALL	C.5394			; intialize for ????
 	LD	HL,I$60C4
 	XOR	A
 	LD	(HL),A			; clear counter
@@ -2427,8 +2442,8 @@ J$4C7E:	DI
 	RET
 
 ;	  Subroutine translate dail character
-;	     Inputs  ________________________
-;	     Outputs ________________________
+;	     Inputs  A = dial character
+;	     Outputs A = dial data
 
 C.4C8B:	PUSH	HL
 	PUSH	BC
@@ -2437,7 +2452,7 @@ C.4C8B:	PUSH	HL
 	LD	HL,I$4CB0		; tone dial characters
 	LD	BC,S.4CB0
 	JR	Z,J$4CA0		; nope,
-	LD	HL,I$4CD8		; puls dial characters
+	LD	HL,I$4CD8		; pulse dial characters
 	LD	BC,S.4CD8
 J$4CA0:	PUSH	BC
 	CPIR				; valid dial character ?
@@ -2447,17 +2462,19 @@ J$4CA0:	PUSH	BC
 	JR	J$4CAD
 J$4CA9:	DEC	BC
 	ADD	HL,BC
-	LD	A,(HL)
+	LD	A,(HL)			; dial data
 	OR	A			; clear Zx
 J$4CAD:	POP	BC
 	POP	HL
 	RET
 
+; tone dial data
 I$4CB0:	DEFB    "1234567890*#ABCDHT<:"
         DEFB    11H,12H,13H,14H,15H,16H,17H,18H,19H,1AH,1BH,1CH,1DH,1EH,1FH,10H,"H","T","<",":"
 
 S.4CB0	EQU	($-I$4CB0)/2
 
+; pulse dial data
 I$4CD8:	DEFB    "1234567890HT<:"
         DEFB    01H,02H,03H,04H,05H,06H,07H,08H,09H,0AH,"H","T","<",":"
 
@@ -2465,8 +2482,8 @@ S.4CD8	EQU	($-I$4CD8)/2
 
 J.4CF4:	PUSH	AF
 	CALL	C.4D00
-	CALL	C$4DC0
-	CALL	C$4E1B
+	CALL	C$4DC0			; update incoming call/data status
+	CALL	C$4E1B			; update dial tone status
 	POP	AF
 	RET
 
@@ -2588,31 +2605,33 @@ C.4DB8:	DI
 	LD	(D.7FC0),A
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine update incoming call/data status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$4DC0:	LD	A,(D.60B3)		; 7FC0 register backup
-	BIT	4,A
-	LD	A,00H
-	JR	NZ,J.4DF3
+	BIT	4,A                     ; off hook ?
+	LD	A,0
+	JR	NZ,J.4DF3               ; yep, ring not detected
 	LD	IX,I$60AE
 	LD	A,(D.7FC0)
-	BIT	0,A
+	BIT	0,A			; b0
 	CALL	C.4DF7
 	LD	IX,I$60B0
 	LD	A,(D.7FC0)
-	BIT	1,A
+	BIT	1,A			; b1
 	CALL	C.4DF7
-	LD	HL,I$60B1
-	LD	A,(D$60AF)
+	LD	HL,I$60B0+1
+	LD	A,(I$60AE+1)
 	AND	(HL)
-	JR	Z,J.4DF3
+	JR	Z,J.4DF3                ; ring not detected
 	LD	A,(D.60AC)
 	OR	A			; incoming call ?
 	RET	NZ			; yep, quit
 	CPL
 	LD	(D.60AD),A
+					; ring detected
+
 J.4DF3:	LD	(D.60AC),A
 	RET
 
@@ -2622,17 +2641,17 @@ J.4DF3:	LD	(D.60AC),A
 
 C.4DF7:	LD	A,(IX+0)
 	JR	Z,J$4E14
-	ADD	A,07H	; 7 
-	CP	11H	; 17 
+	ADD	A,07H
+	CP	11H
 	JR	C,J.4E04
-	LD	A,10H	; 16 
+	LD	A,10H
 J.4E04:	LD	(IX+0),A
-	CP	03H	; 3 
+	CP	03H
 	JR	C,J$4E0F
-	CP	0CH	; 12 
+	CP	0CH
 	RET	C
-	LD	A,0AFH
-J$4E0F	EQU	$-1
+	DEFB	03EH
+J$4E0F:	XOR	A
 	LD	(IX+1),A
 	RET
 
@@ -2641,25 +2660,25 @@ J$4E14:	DEC	A
 	XOR	A
 	JR	J.4E04
 
-;	  Subroutine __________________________
+;	  Subroutine update dial tone status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$4E1B:	LD	A,(D.60B3)		; 7FC0 register backup
-	BIT	4,A
-	RET	Z
+	BIT	4,A                     ; off hook ?
+	RET	Z			; nope, quit
 	LD	A,(D.60CB)
-	OR	A
-	RET	Z
+	OR	A			; dail tone handler = disabled ?
+	RET	Z                       ; yep, quit
 	LD	IY,I.60C7
 	LD	A,(IY+1)
 	OR	A
 	JP	M,J$4ED0
 	CALL	C.4177			; get line status
-	AND	03H	; 3 
+	AND	03H
 	LD	L,A
 	LD	A,(D$6618)
-	AND	03H	; 3 
+	AND	03H
 	CP	L
 	JP	NZ,J.4ECA
 	DI
@@ -2670,6 +2689,7 @@ C$4E1B:	LD	A,(D.60B3)		; 7FC0 register backup
 	JP	P,J.4E52
 	INC	(HL)
 	JR	J.4E52
+
 J$4E50:	LD	(HL),3
 J.4E52:	LD	A,(HL)
 	OR	A
@@ -2731,7 +2751,7 @@ J.4ECA:	LD	A,0FEH
 
 J$4ED0:	CALL	C.4668			; read NCU register 0
 	AND	04H			; b2 set ?
-	JR	Z,J$4EDC		; nope,
+	JR	Z,J$4EDC		; nope, reset dialtone ?? counter
 	LD	A,(D.60CA)
 	INC	A
 	RET	Z
@@ -2758,9 +2778,9 @@ J$4EE0:	DI
 	BIT	3,A                     ; RS232 port open ?
 	RET	Z			; nope, quit
 	CALL	C.466D			; read NCU register 1
-	BIT	2,A			; char in receiver ?
+	BIT	2,A			; byte in receiver ?
 	RET	Z			; nope, quit
-	CALL	C$4677			; read NCU register 3
+	CALL	C$4677			; read received byte
 	LD	B,A			; store received byte
 	LD	A,(D.60B5)		; NCU register 1 backup
 	BIT	3,A
@@ -2822,7 +2842,7 @@ J$4F59:	INC	A                     	; SO ?
 	RET
 
 J.4F5F:	LD	A,C			; received byte
-	LD	(D.6189),A
+	LD	(D.6189),A		; store received byte
 J$4F63:	CALL	C.4FD0                  ; determine number of bytes in receive buffer
 	LD	HL,(D.60A9)		; receive buffer size
 	OR	A
@@ -2872,10 +2892,10 @@ J$4F98:	EX	(SP),HL
 	LD	A,(D.6096)
 	BIT	3,A
 	RET	Z
-	LD	A,(D.6189)
-	SUB	13
-	RET	NZ
-	LD	(D.6189),A
+	LD	A,(D.6189)		; restore received byte
+	SUB	13			; CR ?
+	RET	NZ			; nope, quit
+	LD	(D.6189),A		; clear received byte
 	LD	BC,256*0+10
 	JP	J$4F63
 
@@ -2949,7 +2969,7 @@ J$500D:	LD	HL,3
 	LD	B,80H
 	INC	HL
 	LD	A,(HL)
-	LD	(D.6098),A
+	LD	(D.6098),A		; update receive status
 	AND	A
 	JR	Z,J$5025
 	INC	B
@@ -3066,7 +3086,7 @@ C.50A1:	DI
 	JP	C.467C			; wait for empty transmitter
 
 ;	  Subroutine send character when in XON/XOFF handshake
-;	     Inputs  ________________________
+;	     Inputs  C = XON/XOFF
 ;	     Outputs ________________________
 
 C.50B9:	LD	A,(D.6096)
@@ -3074,7 +3094,7 @@ C.50B9:	LD	A,(D.6096)
 	RET	Z			; nope, quit
 	CALL	C.467C			; wait for empty transmitter
 	LD	A,C
-	JP	C.4663			; write NCU register 3
+	JP	C.4663			; transmit byte
 
 ;	  Subroutine RS232.SNDCHR
 ;	     Inputs  ________________________
@@ -3162,7 +3182,7 @@ J.5131:	PUSH	BC
 	DI
 	CALL	C.467C			; wait for empty transmitter
 	LD	A,C
-	CALL	C.4663			; write NCU register 3
+	CALL	C.4663			; transmit byte
 	EI
 	PUSH	HL
 	LD	HL,D.6097
@@ -3178,7 +3198,7 @@ J.515D:	CALL	C.53DD                  ; update error flags
 	JR	C,J$5164
 	JR	NZ,J$5175
 J$5164:	LD	IX,KILBUF
-	CALL	C.6000
+	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4078
 	PUSH	HL
@@ -3407,10 +3427,10 @@ I$5285:	DEFB	08H,18H,28H,18H
 J.5289:	DI
 	PUSH	AF
 	LD	A,(D.60B5)		; NCU register 1 backup
-	SET	3,A
+	SET	3,A			; set b3
 	CALL	C.463B			; write NCU register 1
 	LD	A,(D.60B3)		; 7FC0 register backup
-	SET	6,A
+	SET	6,A			; set b6
 	CALL	C.4DB8			; write 7FC0 register
 	POP	AF
 	RET
@@ -3422,10 +3442,10 @@ J.5289:	DI
 C.529D:	DI
 	PUSH	AF
 	LD	A,(D.60B5)		; NCU register 1 backup
-	RES	3,A
+	RES	3,A			; clear b3
 	CALL	C.463B			; write NCU register 1
 	LD	A,(D.60B3)		; 7FC0 register backup
-	RES	6,A
+	RES	6,A			; reset b6
 	CALL	C.4DB8			; write 7FC0 register
 	POP	AF
 J$52B0:	RET
@@ -3447,11 +3467,11 @@ J$52B1:	DI
 
 C$52BA:	PUSH	AF
 	LD	A,(D.60B3)		; 7FC0 register backup
-	OR	18H
+	OR	18H			; set b4,b3
 	JR	J$52C8
 J.52C2:	PUSH	AF
 	LD	A,(D.60B3)		; 7FC0 register backup
-	AND	0E7H
+	AND	0E7H			; reset b4,b3
 J$52C8:	CALL	C.4DB8			; write 7FC0 register
 	POP	AF
 	RET
@@ -3460,25 +3480,25 @@ J$52C8:	CALL	C.4DB8			; write 7FC0 register
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 J$52CD:	DI
-	AND	A
-	JR	NZ,C.52D9
+	AND	A			; on hook ?
+	JR	NZ,C.52D9		; nope, off hook
 
-;	  Subroutine __________________________
+;	  Subroutine on hook
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.52D1:	PUSH	AF
 	LD	A,(D.60B3)		; 7FC0 register backup
-	RES	3,A
+	RES	3,A			; reset b3
 	JR	J$52DF
 
-;	  Subroutine __________________________
+;	  Subroutine off hook
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.52D9:	PUSH	AF
 	LD	A,(D.60B3)		; 7FC0 register backup
-	SET	3,A
+	SET	3,A			; set b3
 J$52DF:	CALL	C.4DB8			; write 7FC0 register
 	POP	AF
 	RET
@@ -3486,7 +3506,7 @@ J$52DF:	CALL	C.4DB8			; write 7FC0 register
 J$52E4:	DI
 	PUSH	AF
 	LD	A,(D.60B3)		; 7FC0 register backup
-	RES	7,A
+	RES	7,A			; reset b7
 J$52EB:	CALL	C.4DB8			; write 7FC0 register
 	POP	AF
 	RET
@@ -3494,7 +3514,7 @@ J$52EB:	CALL	C.4DB8			; write 7FC0 register
 J$52F0:	DI
 	PUSH	AF
 	LD	A,(D.60B3)		; 7FC0 register backup
-	SET	7,A
+	SET	7,A			; set b7
 	JR	J$52EB
 
 ;	  Subroutine RS232.STAT
@@ -3520,10 +3540,10 @@ J$5313:	CALL	C.5403			; get carry detect status
 J$531A:	CALL	C.4668			; read NCU register 0
 	EI
 	BIT	4,A			; b4 set ?
-	LD	H,0			; reset b9
+	LD	H,0			; no long loop detected
 	JR	Z,J$5326		; nope,
-	LD	H,2			; set b9
-J$5326:	LD	A,(D.6098)
+	LD	H,2			; long loop detected
+J$5326:	LD	A,(D.6098)		; receive status
 	OR	H
 	LD	H,A
 	POP	AF
@@ -3551,10 +3571,10 @@ J$534A:	SET	2,L
 
 J$534E:	SET	1,L
 J.5350:	LD	A,(D.7FC0)
-	AND	03H
+	AND	03H			; b1-b0
 	RLA
 	RLA
-	RLA
+	RLA				; to b4-b3
 	OR	L
 	LD	L,A
 	CALL	C$5363
@@ -3571,7 +3591,7 @@ C$5363:	CALL	C.537F
 	CALL	C.53C0			; read NCU register 0 b7
 	JP	J.539D
 
-;	  Subroutine __________________________
+;	  Subroutine detected dial tone ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3591,23 +3611,24 @@ J$537C:	JP	J.539D
 
 C.537F:	DI
 	CALL	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
-	CALL	C.48C0			; wait 20*? ms
+	CALL	C.48C0			; wait 20 ms
 	JR	J$538C
 J$5388:	DI
 	CALL	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
-J$538C:	CALL	C.5394
+J$538C:	CALL	C.5394			; intialize for ????
 	CALL	C.4617			; setup NCU registers 0-2 from saved NCU register 0/1
 	EI
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine intialize for ????
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.5394:	LD	A,0BFH
-	CALL	C.4660			; wait for empty transmitter, write NCU register 3
+	CALL	C.4660			; wait for empty transmitter, transmit byte
 	LD	A,0BH
 	JR	J$53B7
+
 J.539D:	PUSH	AF
 	DI
 	CALL	C$53A5
@@ -3628,17 +3649,17 @@ C$53A5:	CALL	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
 ;	     Outputs ________________________
 
 C.53AE:	LD	A,(D.60B8)		; NCU register 3 backup (10xxxxxx)
-	CALL	C.4660			; wait for empty transmitter, write NCU register 3
+	CALL	C.4660			; wait for empty transmitter, transmit byte
 	LD	A,(D.60B7)		; NCU register 3 backup (00xxxxxx)
-J$53B7:	CALL	C.4660			; wait for empty transmitter, write NCU register 3
+J$53B7:	CALL	C.4660			; wait for empty transmitter, transmit byte
 	CALL	C.467C			; wait for empty transmitter
-	JP	C.48C0			; wait 20*? ms and quit
+	JP	C.48C0			; wait 20 ms and quit
 
 ;	  Subroutine read NCU register 0 b7
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.53C0:	CALL	C.48C0			; wait 20*? ms
+C.53C0:	CALL	C.48C0			; wait 20 ms
 
 ;	  Subroutine read NCU register 0, is b7 set ?
 ;	     Inputs  ________________________
@@ -3672,7 +3693,7 @@ J$53D6:	LD	A,C
 
 C.53DD:	PUSH	HL
 	LD	HL,D.6098
-	LD	(HL),00H
+	LD	(HL),0			; clear receive status
 	JR	C,J$53EB
 	JR	NZ,J.53ED
 	SET	6,(HL)
@@ -3756,9 +3777,9 @@ J$5439:	PUSH	AF
 	AND	A
 	DI
 	LD	A,(D.60B3)		; 7FC0 register backup
-	SET	5,A
+	SET	5,A			; set b5
 	JR	NZ,J$5445
-	RES	5,A
+	RES	5,A			; reset b5
 J$5445:	CALL	C.4DB8			; write 7FC0 register
 	EI
 	POP	AF
@@ -3776,7 +3797,7 @@ J$544B:	PUSH	HL
 	AND	A			; function = 0 ?
 	JP	Z,J$5466		; yep, set transmitter power
 	DEC	A			; function = 1 ?
-	JP	Z,J$54A7		; yep,
+	JP	Z,J$54A7		; yep, quit with error
 	DEC	A			; function = 2 ?
 	JP	Z,J$54AA		; yep, set equalizer mode
 J.5461:	SCF
@@ -3790,7 +3811,7 @@ J.5462:	LD	A,B
 J$5466:	LD	A,C
 	INC	A
 	CP	11H
-	JP	NC,J.5461
+	JP	NC,J.5461		; quit with error
 	AND	A
 	JR	Z,J$549F
 	CP	0BH
@@ -3811,7 +3832,7 @@ J.5484:	DI
 	CALL	C.464B			; write NCU register 3
 	LD	A,(D.60B7)		; NCU register 3 backup (00xxxxxx)
 	AND	0CFH			; reset b5,b4
-	OR	H
+	OR	H			; update transmitter power
 	CALL	C.464B			; write NCU register 3
 	CALL	C.4617			; setup NCU registers 0-2 from saved NCU register 0/1
 	EI
@@ -3826,7 +3847,7 @@ C.54A3:	PUSH	HL
 	PUSH	BC
 	JR	J.5484
 
-J$54A7:	JP	J.5461
+J$54A7:	JP	J.5461			; quit with error
 
 ; set equalizer mode
 
@@ -3855,7 +3876,7 @@ J.54C8:	LD	A,H
 	CALL	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
 	LD	A,(D.60B8)		; NCU register 3 backup (10xxxxxx)
 	AND	0FCH			; reset b1,b0
-	OR	H
+	OR	H			; update equalizer mode
 	CALL	C.464B			; write NCU register 3
 	LD	A,(D.60B7)		; NCU register 3 backup (00xxxxxx)
 	CALL	C.464B			; write NCU register 3

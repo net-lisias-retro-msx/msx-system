@@ -133,7 +133,6 @@ I$3602	EQU	3602H	; ----I
 I.8000	EQU	8000H	; ----I
 C$8201	EQU	8201H	; -C---
 C.8223	EQU	8223H	; -C---
-C.82BE	EQU	82BEH	; -C---
 I$84FF	EQU	84FFH	; ----I
 I.85FF	EQU	85FFH	; ----I
 D$8DFF	EQU	8DFFH	; --S--
@@ -458,8 +457,11 @@ J.FFFD	EQU	0FFFDH	; J----
 X.FFFF	EQU	0FFFFH	; J-SLI
 
 ?.4000:	DEFB	"AB"
-	DEFW	C.5D80
-	DEFB	0,0,0,0,0,0,0,0,0,0,0,0
+	DEFW	C.5D80			; init handler
+        DEFW	0                       ; CALL statement handler
+        DEFW	0                       ; BASIC device handler
+        DEFW	0                       ; BASIC program
+        DEFS	6,0			; reserved
 
 ?.4010:	JP	0
 ?.4013:	JP	J$4062			; execute operation (retain IX,IY,BC)
@@ -474,7 +476,7 @@ C$4019:	JP	J$418B
 
 ?.402E:	DEFB	0,0
 
-	JP	J.464B			; draw line
+?.4030:	JP	J.464B			; draw line
 ?.4033:	JP	J.44F1			; copy VRAM to VRAM
 ?.4036:	JP	J.4492			; copy VRAM to CPU
 ?.4039:	JP	J.458F			; copy CPU to VRAM
@@ -526,10 +528,10 @@ C.408A:	CALL	C.40C4			; get subroutine and number of parameters
 	SUB	1			; 0 ?
 	JR	C,J.40A4		; yep, continue
 	POP	HL			; restore parameter
-	SUB	1			; 2 ?
+	SUB	1			; 1 ?
 	JR	C,J.40A4
 	POP	DE			; restore parameter
-	SUB	1			; 3 ?
+	SUB	1			; 2 ?
 	JR	C,J.40A4		; 
 	POP	BC			; restore parameter
 J.40A4:	CALL	C$40C0			; execute subroutine
@@ -589,124 +591,168 @@ C.40C4:	LD	B,A
 	LD	A,(HL)			; number of parameters
 	RET	
 
-I$40E5:	PUSH	AF
-	LD	B,B
-	PUSH	AF
-	LD	B,B
-	DEC	A
-	LD	B,C
-	LD	B,(HL)
-	LD	B,C
-	LD	L,L
-	LD	B,C
-	DEFB	0,0,0,0,0,0
-	CP	L
-	LD	B,A
-	NOP	
-	EI	
-	LD	B,A
-	NOP	
-	INC	B
-	LD	C,B
-	EX	AF,AF'
-	LD	D,4BH	; "K"
-	DEFB	0,0,0,0,0,0
-	LD	(BC),A
-	DEFB	0,0,0
-	CALL	PO,C$0652
-;
-	NOP	
-	LD	D,H
-	RLCA	
-	LD	(HL),D
-	LD	D,E
-	LD	B,0BCH
-	LD	D,H
-	LD	B,4EH	; "N"
-	LD	D,L
-	LD	B,0B4H
-	LD	D,L
-	LD	B,00H
-	NOP	
-	LD	B,00H
-	NOP	
-I$4121:	RLCA	
-	DEFB	0,0
-	DEC	B
-	DEFB	0,0
-	LD	BC,C.5110
-	NOP	
-	ADD	A,D
-	LD	C,D
-	LD	B,44H	; "D"
-	LD	D,C
-	LD	B,14H	; 20 
-	LD	D,D
-	LD	B,00H
-C$4134	EQU	$-1
-	NOP	
-	LD	BC,I$47ED
-	LD	BC,C.47D1
-	DEFB	0,0,0
-	INC	BC
-	DEFB	0,0
-	INC	B
-	DEFB	0,0
-	LD	BC,I$56C2
-	LD	BC,I$5781
-	NOP	
-	POP	BC
-	LD	D,A
-	LD	(BC),A
-	RRCA	
-	LD	E,B
-	NOP	
-	INC	H
-	LD	E,B
-	NOP	
-	XOR	D
-	LD	D,A
-	NOP	
-	SUB	C
-	LD	D,A
-	NOP	
-	LD	A,(DE)
-	LD	D,(HL)
-	LD	(BC),A
-	DEFB	0,0
-	LD	(BC),A
-	RET	M
-;
-	LD	D,(HL)
-	LD	BC,J.56ED
-	NOP	
-	EXX	
-	LD	D,A
-	LD	BC,C.563B
-	NOP	
-	SUB	E
-	LD	B,C
-	LD	B,7BH	; "{"
-	LD	B,D
-	LD	B,0E4H
-	LD	B,D
-	LD	B,1DH
-	LD	B,E
-	RLCA	
-	LD	L,(HL)
-	LD	B,E
-	LD	B,0A2H
-	LD	B,E
-	LD	B,0D6H
-	LD	B,E
-	DEC	B
-	LD	B,44H	; "D"
-	DEC	B
-	LD	(HL),44H	; "D"
-	INC	B
-	LD	D,L
-	LD	B,H
-	INC	B
+I$40E5:	DEFW	I$40F5			; 00-1F
+	DEFW	I$40F5			; 20-3F
+	DEFW	I$413D			; 40-5F
+	DEFW	I$4146			; 60-7F
+	DEFW	I$416D			; 80-9F
+	DEFW	0			; A0-BF
+	DEFW	0			; C0-DF
+	DEFW	0			; E0-FF
+
+; 00-1F, 20-3F
+I$40F5:	DEFW	C$47BD
+	DEFB	0
+
+	DEFW	C$47FB
+	DEFB	0
+
+	DEFW	C$4804
+	DEFB	8
+
+	DEFW	C$4B16
+	DEFB	0
+
+	DEFW	0
+	DEFB	0
+
+	DEFW	0
+	DEFB	2
+
+	DEFW	0
+	DEFB	0
+
+	DEFW	C$52E4
+	DEFB	6
+
+	DEFW	C$5400
+	DEFB	7
+
+	DEFW	C$5372
+	DEFB	6
+
+	DEFW	C$54BC
+	DEFB	6
+
+	DEFW	C$554E
+	DEFB	6
+
+	DEFW	C$55B4
+	DEFB	6
+
+	DEFW	0
+	DEFB	6
+
+	DEFW	0
+	DEFB	7
+
+	DEFW	0
+	DEFB	5
+
+	DEFW	0
+	DEFB	1
+
+	DEFW	C$5110
+	DEFB	0
+
+	DEFW	C$4A82
+	DEFB	6
+
+	DEFW	C$5144
+	DEFB	6
+
+	DEFW	C$5214
+	DEFB	6
+
+	DEFW	0
+	DEFB	1
+
+	DEFW	C$47ED
+	DEFB	1
+
+	DEFW	C$47D1
+	DEFB	0
+
+; 40-5F
+I$413D:	DEFW	0
+	DEFB	3
+
+	DEFW	0
+	DEFB	4
+
+	DEFW	0
+	DEFB	1
+
+; 60-7F
+I$4146:	DEFW	C$56C2
+	DEFB	1
+
+	DEFW	C$5781
+	DEFB	0
+
+	DEFW	C$57C1
+	DEFB	2
+
+	DEFW	C$580F
+	DEFB	0
+
+	DEFW	C$5824
+	DEFB	0
+
+	DEFW	C$57AA
+	DEFB	0
+
+	DEFW	C$5791
+	DEFB	0
+
+	DEFW	C$561A
+	DEFB	2
+
+	DEFW	0
+	DEFB	2
+
+	DEFW	C$56F8
+	DEFB	1
+
+	DEFW	C$56ED
+	DEFB	0
+
+	DEFW	C$57D9
+	DEFB	1
+
+	DEFW	C$563B
+	DEFB	0
+
+; 80-9F
+I$416D:	DEFW	C$4193
+	DEFB	6
+
+	DEFW	C$427B
+	DEFB	6
+
+	DEFW	C$42E4
+	DEFB	6
+
+	DEFW	C$431D
+	DEFB	7
+
+	DEFW	C$436E
+	DEFB	6
+
+	DEFW	C$43A2
+	DEFB	6
+
+	DEFW	C$43D6
+	DEFB	5
+
+	DEFW	C$4406
+	DEFB	5
+
+	DEFW	C$4436
+	DEFB	4
+
+	DEFW	C$4455
+	DEFB	4
 
 J$418B:	XOR	A
 	LD	(D$C000),A
@@ -716,8 +762,7 @@ J$418B:	XOR	A
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.4193:	LD	(D.C00C),HL
+C$4193:	LD	(D.C00C),HL
 	LD	L,C
 	LD	H,B
 	LD	BC,0
@@ -731,26 +776,22 @@ C.4193:	LD	(D.C00C),HL
 	LD	HL,(D.C00C)
 	PUSH	HL
 	LD	(D.C00C),HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	DEC	HL
 	PUSH	HL
@@ -764,26 +805,22 @@ C.4193:	LD	(D.C00C),HL
 	LD	HL,(D.C00C)
 	PUSH	HL
 	LD	(D.C00C),HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	DEC	HL
 	PUSH	HL
@@ -804,20 +841,16 @@ C.4193:	LD	(D.C00C),HL
 	PUSH	HL
 	EX	DE,HL
 	LD	(D.C010),HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -830,7 +863,7 @@ C.4193:	LD	(D.C00C),HL
 	LD	HL,X.FFFF
 	ADD	HL,DE
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	EX	DE,HL
 	LD	HL,(D.C00E)
@@ -840,14 +873,11 @@ C.4193:	LD	(D.C00C),HL
 	PUSH	HL
 	LD	HL,(D.C00C)
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC
@@ -865,11 +895,10 @@ C.4193:	LD	(D.C00C),HL
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.427B:	LD	(D.C012),HL
+C$427B:	LD	(D.C012),HL
 	EX	DE,HL
 	LD	(D.C014),HL
-J$4282:	CALL	C.5CF1
+J$4282:	CALL	C.5CF1			; read word from stack offset 4
 ;
 	LD	A,L
 	SUB	01H	; 1 
@@ -903,42 +932,35 @@ J$4282:	CALL	C.5CF1
 	PUSH	HL
 	LD	HL,(D.C012)
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	DEC	HL
-	CALL	C.5CCC
+	CALL	C.5CCC			; write word to stack offset 4
 ;
 	LD	HL,(D.C016)
 	LD	C,L
 	LD	B,H
 	JP	J$4282
-;
-;	-----------------
-?.42E4:	EX	DE,HL
+C$42E4:	EX	DE,HL
 	LD	(D.C01A),HL
 	EX	DE,HL
 	LD	(D.C018),HL
-	CALL	C.5CF1
-;
+	CALL	C.5CF1			; read word from stack offset 4
 	DEC	HL
 	PUSH	HL
 	LD	HL,X.FFFF
@@ -949,29 +971,23 @@ J$4282:	CALL	C.5CF1
 	PUSH	DE
 	LD	HL,(D.C018)
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.431D:	PUSH	BC
+C$431D:	PUSH	BC
 	PUSH	BC
 	PUSH	HL
 	LD	L,C
@@ -991,20 +1007,14 @@ J$4282:	CALL	C.5CF1
 	LD	(HL),C
 	INC	HL
 	LD	(HL),B
-	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
 	LD	HL,(D.C01C)
 	LD	C,L
@@ -1013,17 +1023,13 @@ J$4282:	CALL	C.5CF1
 	LD	HL,8
 	ADD	HL,SP
 	PUSH	HL
-	CALL	C.5CF7
-;
-	JR	J$4359
-;
-;	-----------------
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4359:	PUSH	HL
 	LD	BC,J.44F1
 	PUSH	BC			; copy VRAM to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -1032,13 +1038,11 @@ J$4359:	PUSH	HL
 	POP	BC
 	POP	BC
 	RET	
-;
-;	-----------------
-?.436E:	EX	DE,HL
+C$436E:	EX	DE,HL
 	LD	(D.C020),HL
 	EX	DE,HL
 	LD	(D.C01E),HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	PUSH	HL
 	PUSH	BC
@@ -1047,33 +1051,27 @@ J$4359:	PUSH	HL
 	PUSH	DE
 	LD	HL,(D.C01E)
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.4492
 	PUSH	BC			; copy VRAM to CPU
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.43A2:	EX	DE,HL
+C$43A2:	EX	DE,HL
 	LD	(D.C024),HL
 	EX	DE,HL
 	LD	(D.C022),HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	PUSH	HL
 	PUSH	BC
@@ -1082,37 +1080,29 @@ J$4359:	PUSH	HL
 	PUSH	DE
 	LD	HL,(D.C022)
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.458F
 	PUSH	BC			; copy CPU to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.43D6:	EX	DE,HL
+C$43D6:	EX	DE,HL
 	LD	(D.C028),HL
 	EX	DE,HL
 	LD	(D.C026),HL
-	CALL	C.5CEB
-;
+	CALL	C.5CEB			; read word from stack offset 6
 	PUSH	HL
-	CALL	C.5CEB
-;
+	CALL	C.5CEB			; read word from stack offset 6
 	PUSH	HL
 	PUSH	BC
 	LD	HL,(D.C028)
@@ -1126,23 +1116,20 @@ J$4359:	PUSH	HL
 	PUSH	BC			; copy VRAM to CPU
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 D$4402:	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.4406:	EX	DE,HL
+C$4406:	EX	DE,HL
 	LD	(D.C02C),HL
 	EX	DE,HL
 	LD	(D.C02A),HL
-	CALL	C.5CEB
+	CALL	C.5CEB			; read word from stack offset 6
 ;
 	PUSH	HL
-	CALL	C.5CEB
+	CALL	C.5CEB			; read word from stack offset 6
 ;
 	PUSH	HL
 	PUSH	BC
@@ -1157,20 +1144,16 @@ D$4402:	ADD	HL,SP
 	PUSH	BC			; copy CPU to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.4436:	PUSH	HL
+C$4436:	PUSH	HL
 	EX	DE,HL
 	LD	(D.C02E),HL
-	CALL	C.5CEB
-;
+	CALL	C.5CEB			; read word from stack offset 6
 	PUSH	HL
 	PUSH	BC
 	LD	HL,(D.C02E)
@@ -1180,20 +1163,16 @@ D$4402:	ADD	HL,SP
 	PUSH	BC			; copy VRAM to memory
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
 	POP	BC
 	POP	BC
 	RET	
-;
-;	-----------------
-J$4455:	PUSH	HL
+C$4455:	PUSH	HL
 	EX	DE,HL
 	LD	(D.C030),HL
-	CALL	C.5CEB
-;
+	CALL	C.5CEB			; read word from stack offset 6
 	PUSH	HL
 	PUSH	BC
 	LD	HL,(D.C030)
@@ -1203,7 +1182,6 @@ J$4455:	PUSH	HL
 	PUSH	BC			; copy memory to VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -1805,9 +1783,7 @@ J$4783:	DI
 	OUT	(C),A
 	EI	
 	RET	
-;
-;	-----------------
-?.47BD:	LD	BC,5
+C$47BD:	LD	BC,5
 	PUSH	BC
 	LD	BC,005FH
 	PUSH	BC
@@ -1815,8 +1791,7 @@ J$4783:	DI
 	CALL	C.5C14
 	POP	BC
 	POP	BC
-	CALL	C.47D1
-;
+	CALL	C$47D1
 	RET	
 ;
 ;	-----------------
@@ -1824,8 +1799,7 @@ J$4783:	DI
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.47D1:	LD	HL,I.8000
+C$47D1:	LD	HL,I.8000
 	LD	(D.C038),HL
 	LD	HL,0
 	LD	(D.C03A),HL
@@ -1835,9 +1809,7 @@ C.47D1:	LD	HL,I.8000
 	LD	HL,I$0400
 	LD	(D.C03C),HL
 	RET	
-;
-;	-----------------
-I$47ED:	EX	DE,HL
+C$47ED:	EX	DE,HL
 	LD	HL,(D.C03C)
 	LD	A,L
 	SUB	E
@@ -1847,18 +1819,14 @@ I$47ED:	EX	DE,HL
 	LD	H,A
 	LD	(D.C03C),HL
 	RET	
-;
-;	-----------------
-J$47FB:	CALL	C$4B16
+C$47FB:	CALL	C$4B16
 ;
 	LD	A,L
 	OR	H
-	JP	Z,J$47FB
+	JP	Z,C$47FB
 ;
 	RET	
-;
-;	-----------------
-?.4804:	PUSH	HL
+C$4804:	PUSH	HL
 	LD	HL,(D.C032)
 	PUSH	HL
 	LD	L,C
@@ -1871,10 +1839,8 @@ J$47FB:	CALL	C$4B16
 	LD	A,L
 	OR	H
 	JP	Z,J.486C
-;
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	LD	A,H
 	AND	80H
 	JP	NZ,J.486C
@@ -1927,8 +1893,7 @@ J$47FB:	CALL	C$4B16
 	DEC	HL
 	DEC	HL
 	DEC	HL
-	CALL	C.4A82
-;
+	CALL	C$4A82
 	POP	BC
 	POP	BC
 	POP	BC
@@ -1971,7 +1936,7 @@ J.486C:	LD	HL,(D.C032)
 	LD	(HL),C
 	INC	HL
 	LD	(HL),B
-	CALL	C.5CDF
+	CALL	C.5CDF			; read word from stack offset 10
 ;
 	PUSH	HL
 	LD	L,C
@@ -1991,7 +1956,7 @@ J.486C:	LD	HL,(D.C032)
 ;
 	EX	DE,HL
 	LD	(D.C266),HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
 	PUSH	BC
@@ -2001,18 +1966,13 @@ J.486C:	LD	HL,(D.C032)
 	EX	DE,HL
 	LD	C,E
 	LD	B,D
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	POP	DE
 	CALL	C$5144
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -2094,7 +2054,7 @@ J$48FF:	LD	HL,1
 	LD	(HL),C
 	INC	HL
 	LD	(HL),B
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
 	LD	L,C
@@ -2103,7 +2063,7 @@ J$48FF:	LD	HL,1
 	POP	HL
 	LD	BC,8
 	ADD	HL,BC
-	CALL	C.5CC0
+	CALL	C.5CC0			; write word to stack offset 8
 ;
 	EX	DE,HL
 	POP	BC
@@ -2112,9 +2072,8 @@ J$48FF:	LD	HL,1
 	LD	(HL),E
 	INC	HL
 	LD	(HL),D
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	EX	DE,HL
 	LD	HL,24
 	ADD	HL,BC
@@ -2135,10 +2094,8 @@ J$48FF:	LD	HL,1
 	LD	(HL),E
 	INC	HL
 	LD	(HL),D
-	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	EX	DE,HL
 	LD	HL,22
 	ADD	HL,BC
@@ -2147,10 +2104,8 @@ J$48FF:	LD	HL,1
 	LD	(HL),D
 	PUSH	BC
 	PUSH	DE
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	HL,(D.C268)
 	LD	C,L
@@ -2164,10 +2119,8 @@ J$48FF:	LD	HL,1
 	PUSH	DE
 	EX	DE,HL
 	LD	(D.C266),HL
-	CALL	C.5CF7
-;
-	DJNZ	J$49BB
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	16
 J$49BB:	PUSH	HL
 	LD	HL,(D.C264)
 	LD	C,L
@@ -2203,7 +2156,7 @@ J$49BB:	PUSH	HL
 	INC	HL
 	LD	D,(HL)
 	PUSH	DE
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	EX	DE,HL
 	PUSH	BC
@@ -2233,7 +2186,7 @@ J$49BB:	PUSH	HL
 	LD	HL,(D.C03A)
 	INC	HL
 	LD	(D.C03A),HL
-J$4A20:	CALL	C.5CE5
+J$4A20:	CALL	C.5CE5			; read word from stack offset 8
 ;
 	EX	DE,HL
 	LD	HL,12
@@ -2241,7 +2194,7 @@ J$4A20:	CALL	C.5CE5
 	LD	(HL),E
 	INC	HL
 	LD	(HL),D
-	CALL	C.5CDF
+	CALL	C.5CDF			; read word from stack offset 10
 ;
 	EX	DE,HL
 	LD	HL,14
@@ -2251,11 +2204,10 @@ J$4A20:	CALL	C.5CE5
 	LD	(HL),D
 	LD	BC,0
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CDF
+	CALL	C.5CDF			; read word from stack offset 10
 ;
 	PUSH	HL
 	LD	HL,(D.C268)
@@ -2276,8 +2228,7 @@ J$4A20:	CALL	C.5CE5
 	EX	DE,HL
 	LD	(D.C262),HL
 	EX	DE,HL
-	CALL	C.4A82
-;
+	CALL	C$4A82
 	POP	BC
 	POP	BC
 	POP	BC
@@ -2299,15 +2250,14 @@ J$4A20:	CALL	C.5CE5
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.4A82:	LD	(D.C26A),HL
+
+C$4A82:	LD	(D.C26A),HL
 	LD	HL,0
 J$4A88:	LD	A,L
 	SUB	04H	; 4 
 	LD	A,H
 	SBC	A,00H
 	RET	NC
-;
 	EX	DE,HL
 	LD	(D.C26C),HL
 	EX	DE,HL
@@ -2324,40 +2274,30 @@ J$4A88:	LD	A,L
 	SUB	02H	; 2 
 	OR	H
 	JP	Z,J$4ABD
-;
 	LD	C,L
 	LD	B,H
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	LD	A,L
 	OR	H
 	JP	Z,J.4AC8
-;
 	LD	A,C
 	SUB	02H	; 2 
 	LD	A,B
 	SBC	A,00H
 	JP	C,J.4AC8
-;
-J$4ABD:	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+J$4ABD:	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	LD	L,H
 	LD	H,00H
 	JP	J$4ACD
 ;
 ;	-----------------
-J.4AC8:	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+J.4AC8:	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 J$4ACD:	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
 	LD	HL,(D.C26E)
 	LD	C,L
@@ -2371,8 +2311,7 @@ J$4ACD:	PUSH	HL
 	LD	H,B
 	LD	(D.C26E),HL
 	POP	HL
-	CALL	C.4193
-;
+	CALL	C$4193
 	POP	BC
 	POP	BC
 	POP	BC
@@ -2388,11 +2327,11 @@ J$4ACD:	PUSH	HL
 	DEC	BC
 	EX	DE,HL
 	LD	(D.C26C),HL
-	CALL	C.5CEB
+	CALL	C.5CEB			; read word from stack offset 6
 ;
 	DEC	HL
 	DEC	HL
-	CALL	C$5CC6
+	CALL	C$5CC6			; write word to stack offset 6
 ;
 	POP	HL
 	INC	HL
@@ -2400,13 +2339,11 @@ J$4ACD:	PUSH	HL
 	LD	HL,(D.C26C)
 	EX	DE,HL
 	JP	J$4A88
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$4B16:	LD	HL,(D.C032)
 	LD	A,L
 	OR	H
@@ -2532,7 +2469,6 @@ J$4B22:	LD	HL,(D.C032)
 	LD	L,A
 	POP	BC
 	CALL	C$5214
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -2638,8 +2574,7 @@ J$4BF7:	LD	HL,(D.C032)
 	DEC	HL
 	DEC	HL
 	DEC	HL
-	CALL	C.4A82
-;
+	CALL	C$4A82
 	POP	BC
 	POP	BC
 	POP	BC
@@ -2663,9 +2598,8 @@ C$4C5D:	LD	(D.C2F0),HL
 	LD	(D.C2F2),HL
 	LD	HL,(D.C2F0)
 	LD	(D.C2F0),HL
-	CALL	C.5CF7
-;
-	LD	E,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	20
 	LD	A,L
 	AND	01H	; 1 
 	JP	Z,J$4CC7
@@ -2673,11 +2607,8 @@ C$4C5D:	LD	(D.C2F0),HL
 	LD	HL,0
 	POP	DE
 	PUSH	HL
-	CALL	C.5CF7
-;
-	JR	J$4C89
-;
-;	-----------------
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4C89:	EX	DE,HL
 	LD	HL,(D.C03C)
 	LD	A,L
@@ -2687,21 +2618,15 @@ J$4C89:	EX	DE,HL
 	SBC	A,D
 	LD	H,A
 	LD	(D.C2FA),HL
-	CALL	C.5CCC
+	CALL	C.5CCC			; write word to stack offset 4
 ;
-	CALL	C.5CF7
-;
-	JR	J$4C9E
-;
-;	-----------------
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4C9E:	PUSH	HL
-	CALL	C.5CF7
-;
-	JR	J$4CA4
-;
-;	-----------------
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4CA4:	PUSH	HL
-	CALL	C.5110
+	CALL	C$5110
 ;
 	PUSH	HL
 	LD	BC,0
@@ -2715,32 +2640,24 @@ J$4CA4:	PUSH	HL
 	PUSH	BC			; copy VRAM to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
-J$4CC7:	CALL	C.5CF7
-;
-	JR	NZ,J$4CCC
-;
+J$4CC7:	CALL	C.5CF7			; read word from stack offset
+	DEFW	32
 J$4CCC:	LD	L,H
-	LD	H,00H
-	CALL	C.5CD2
-;
-	JR	NZ,J$4CD4
-;
-J$4CD4:	CALL	C.5CF7
-;
-	LD	D,00H
+	LD	H,0
+	CALL	C.5CD2			; write word to stack offset
+	DEFW	32
+J$4CD4:	CALL	C.5CF7			; read word from stack offset
+	DEFW	22
 	LD	B,01H	; 1 
 	CALL	C.5C53
-;
 	LD	(D.C2F6),HL
-	CALL	C.5CF7
-;
-	LD	E,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	30
 	LD	A,L
 	AND	02H	; 2 
 	JP	NZ,J$4CF2
@@ -2749,21 +2666,15 @@ J$4CD4:	CALL	C.5CF7
 	JP	J$4CFC
 ;
 ;	-----------------
-J$4CF2:	CALL	C.5CF7
-;
-	JR	J$4CF7
-;
-;	-----------------
+J$4CF2:	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4CF7:	LD	B,01H	; 1 
 	CALL	C.5C53
 ;
 J$4CFC:	LD	(D.C2F8),HL
 	LD	BC,0
-J$4D02:	CALL	C.5CF7
-;
-	JR	J$4D07
-;
-;	-----------------
+J$4D02:	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4D07:	LD	A,C
 	SUB	L
 	LD	A,B
@@ -2776,15 +2687,11 @@ J$4D0E:	LD	L,C
 	PUSH	BC
 	LD	BC,1
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	A,(DE)
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	26
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	A,(DE)
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	26
 	EX	DE,HL
 	LD	HL,(D.C2F8)
 	EX	DE,HL
@@ -2802,16 +2709,13 @@ J$4D0E:	LD	L,C
 	PUSH	BC			; copy CPU to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
-	CALL	C.5CF7
-;
-	JR	NZ,J$4D50
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	32
 J$4D50:	LD	A,L
 	AND	01H	; 1 
 	LD	HL,(D.C2F8)
@@ -2830,9 +2734,8 @@ J$4D50:	LD	A,L
 	JP	C,J.4EA0
 ;
 	PUSH	DE
-	CALL	C.5CF7
-;
-	LD	E,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	30
 	LD	A,L
 	SUB	C
 	LD	L,A
@@ -2847,10 +2750,8 @@ J$4D50:	LD	A,L
 	JP	C,J.4EA0
 ;
 	PUSH	DE
-	CALL	C.5CF7
-;
-	INC	H
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	36
 	LD	A,L
 	AND	04H	; 4 
 	POP	DE
@@ -2867,43 +2768,32 @@ J$4D50:	LD	A,L
 	JP	C,J$4DEB
 ;
 	PUSH	DE
-	CALL	C.5CF7
-;
-	JR	NZ,J$4DA2
-;
-J$4DA2:	CALL	C.5CD2
-;
-	INC	C
-	NOP	
-	CALL	C.5CF7
-;
-	LD	A,(DE)
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	32
+J$4DA2:	CALL	C.5CD2			; write word to stack offset
+	DEFW	14
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	26
 	LD	BC,5
 	ADD	HL,BC
-	CALL	C.5CD2
-;
-	LD	C,00H
+	CALL	C.5CD2			; write word to stack offset
+	DEFW	14
 	POP	DE
 	LD	HL,I.FFFC
 	ADD	HL,DE
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(D.E500),HL
-	CALL	C.5CF7
-;
-	INC	E
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	34
+	PUSH	HL
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	28
 	INC	HL
 	INC	HL
 	INC	HL
 	INC	HL
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	H
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	36
 	PUSH	HL
 	LD	HL,16
 	ADD	HL,SP
@@ -2914,40 +2804,30 @@ J$4DA2:	CALL	C.5CD2
 	PUSH	BC			; copy VRAM to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
-J$4DEB:	CALL	C.5CF7
-;
-	LD	E,00H
-	CALL	C.5CD2
-;
-	LD	C,00H
-	CALL	C.5CF7
-;
-	JR	J$4DFA
-;
-;	-----------------
+J$4DEB:	CALL	C.5CF7			; read word from stack offset
+	DEFW	30
+	CALL	C.5CD2			; write word to stack offset
+	DEFW	14
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4DFA:	INC	HL
 	INC	HL
 	INC	HL
 	INC	HL
-	CALL	C.5CD2
-;
-	DJNZ	J$4E03
-;
+	CALL	C.5CD2			; write word to stack offset
+	DEFW	16
 J$4E03:	LD	BC,1
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	(D.E500),HL
-	CALL	C.5CF7
-;
-	JR	NZ,J$4E12
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	34
+	PUSH	HL
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	32
 J$4E12:	EX	DE,HL
 	LD	HL,(D.C2FA)
 	EX	DE,HL
@@ -2977,7 +2857,6 @@ J$4E12:	EX	DE,HL
 	PUSH	BC			; copy VRAM to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -2986,31 +2865,23 @@ J$4E12:	EX	DE,HL
 	JP	J.4EEA
 ;
 ;	-----------------
-J$4E4B:	CALL	C.5CF7
-;
-	LD	E,00H
-	CALL	C.5CD2
-;
-	LD	(DE),A
-	NOP	
-	CALL	C.5CF7
-;
-	JR	J$4E5A
-;
-;	-----------------
+J$4E4B:	CALL	C.5CF7			; read word from stack offset
+	DEFW	30
+	CALL	C.5CD2			; write word to stack offset
+	DEFW	18
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	24
 J$4E5A:	ADD	HL,BC
-	CALL	C.5CD2
-;
-	INC	D
-	NOP	
+	CALL	C.5CD2			; write word to stack offset
+	DEFW	20
 	LD	L,C
 	LD	H,B
 	LD	(D.C2F8),HL
 	LD	BC,1
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	(D.E500),HL
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	34
+	PUSH	HL
 	LD	HL,(D.C2FA)
 	PUSH	HL
 	LD	HL,(D.C2F8)
@@ -3034,7 +2905,6 @@ J$4E5A:	ADD	HL,BC
 	PUSH	BC			; copy VRAM to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -3043,25 +2913,22 @@ J$4E5A:	ADD	HL,BC
 	JP	J.4EEA
 ;
 ;	-----------------
-J.4EA0:	CALL	C.5CF7
-;
-	LD	(D.7D00),HL
+J.4EA0:	CALL	C.5CF7			; read word from stack offset
+	DEFW	32
+	LD	A,L
 	AND	01H	; 1 
-	JP	NZ,J.4EEA
-;
+	JP	NZ,J.4EEA;
 	LD	L,C
 	LD	H,B
 	LD	(D.C2F8),HL
 	LD	BC,0
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	(D$2B00),HL
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	32
+	DEC	HL
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	E
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	12
 	PUSH	HL
 	LD	HL,(D.C2F8)
 	LD	C,L
@@ -3069,15 +2936,11 @@ J.4EA0:	CALL	C.5CF7
 	POP	HL
 	ADD	HL,BC
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	H
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	36
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	L
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	44
 	PUSH	HL
 	LD	BC,0
 	PUSH	BC
@@ -3085,7 +2948,6 @@ J.4EA0:	CALL	C.5CF7
 	PUSH	BC			; draw line
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -3105,7 +2967,6 @@ J.4EEA:	LD	BC,I.C270
 	PUSH	BC			; copy memory to VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -3135,9 +2996,9 @@ C$4F0E:	POP	BC
 	LD	HL,(D.C2F0)
 	INC	HL
 	LD	(D.C2F0),HL
-J$4F2D:	CALL	C.5CF7
-;
-	LD	(D.7D00),HL
+J$4F2D:	CALL	C.5CF7			; read word from stack offset
+	DEFW	34
+	LD	A,L
 	AND	02H	; 2 
 	POP	BC
 	POP	DE
@@ -3152,10 +3013,8 @@ J$4F2D:	CALL	C.5CF7
 ;
 ;	-----------------
 J$4F44:	PUSH	DE
-	CALL	C.5CF7
-;
-	LD	A,(DE)
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	26
 	POP	DE
 	LD	A,L
 	SUB	E
@@ -3216,13 +3075,10 @@ C$4F7F:	LD	(D.C2FE),HL
 	LD	(D.C2FE),HL
 	EX	DE,HL
 	LD	(D.C300),HL
-	CALL	C.5CF7
-;
-	ADD	A,(HL)
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	134
 	LD	B,01H	; 1 
 	CALL	C.5C53
-;
 	EX	DE,HL
 	EX	DE,HL
 	LD	(D.C304),HL
@@ -3230,10 +3086,8 @@ C$4F7F:	LD	(D.C2FE),HL
 	LD	HL,0
 	LD	(D.C308),HL
 	PUSH	DE
-	CALL	C.5CF7
-;
-J$4FB0:	ADC	A,H
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	140
 	LD	A,L
 	AND	02H	; 2 
 	LD	L,A
@@ -3249,10 +3103,8 @@ J$4FB0:	ADC	A,H
 	LD	HL,(D.C300)
 	PUSH	HL
 	LD	(D.C30C),HL
-	CALL	C.5CF7
-;
-	ADC	A,D
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	138
 	DEC	HL
 	EX	DE,HL
 	LD	HL,(D.C304)
@@ -3279,10 +3131,8 @@ J.4FF2:	LD	DE,0
 	LD	(D.C30A),HL
 	EX	DE,HL
 J$4FFA:	PUSH	DE
-	CALL	C.5CF7
-;
-	ADC	A,D
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	138
 	POP	DE
 	LD	A,L
 	SUB	01H	; 1 
@@ -3312,15 +3162,11 @@ J$4FFA:	PUSH	DE
 	POP	BC
 	LD	BC,1
 	PUSH	BC
-	CALL	C.5CF7
-;
-	ADC	A,D
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	138
 	PUSH	HL
-	CALL	C.5CF7
-;
-	ADC	A,D
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	138
 	EX	DE,HL
 	LD	HL,(D.C308)
 	EX	DE,HL
@@ -3337,7 +3183,6 @@ J$4FFA:	PUSH	DE
 	PUSH	BC			; copy VRAM to CPU
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -3357,11 +3202,8 @@ J$4FFA:	PUSH	DE
 	LD	A,L
 	AND	01H	; 1 
 	JP	NZ,J$508E
-;
-	CALL	C.5CF7
-;
-	ADC	A,D
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	138
 	EX	DE,HL
 	LD	HL,(D.C308)
 	EX	DE,HL
@@ -3371,10 +3213,8 @@ J$4FFA:	PUSH	DE
 	JP	J$50A3
 ;
 ;	-----------------
-J$508E:	CALL	C.5CF7
-;
-	ADC	A,D
-	NOP	
+J$508E:	CALL	C.5CF7			; read word from stack offset
+	DEFW	138
 	EX	DE,HL
 	LD	HL,(D.C308)
 	EX	DE,HL
@@ -3441,15 +3281,11 @@ D$50D2:	LD	HL,(D.C300)
 	LD	HL,(D.C2FE)
 	INC	HL
 	LD	(D.C2FE),HL
-J.50F5:	CALL	C.5CF7
-;
-	ADC	A,D
-	NOP	
+J.50F5:	CALL	C.5CF7			; read word from stack offset
+	DEFW	138
 	DEC	HL
-	CALL	C.5CD2
-;
-	ADC	A,D
-	NOP	
+	CALL	C.5CD2			; write word to stack offset
+	DEFW	138
 	POP	DE
 	INC	DE
 I$5102:	EX	DE,HL
@@ -3462,14 +3298,12 @@ J$510A:	LD	HL,DBUF
 	ADD	HL,SP
 	LD	SP,HL
 	RET	
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.5110:	PUSH	BC
+
+C$5110:	PUSH	BC
 	PUSH	BC
 	LD	HL,(D.C038)
 	LD	B,07H	; 7 
@@ -3516,7 +3350,6 @@ C.5110:	PUSH	BC
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$5144:	LD	(D.C30E),HL
 	LD	L,C
 	LD	H,B
@@ -3566,7 +3399,7 @@ J$5164:	LD	A,E
 	EX	DE,HL
 	ADD	HL,DE
 	LD	(D.C316),HL
-	CALL	C.5CEB
+	CALL	C.5CEB			; read word from stack offset 6
 ;
 	EX	DE,HL
 	LD	HL,(D.C310)
@@ -3592,7 +3425,7 @@ J$5164:	LD	A,E
 	POP	DE
 	ADD	HL,DE
 	LD	(D.C318),HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	EX	DE,HL
 	LD	HL,(D.C314)
@@ -3604,10 +3437,8 @@ J$5164:	LD	A,E
 	CALL	C.5C86
 ;
 	LD	(D.C31A),HL
-	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	POP	DE
 	PUSH	DE
 	CALL	C.5CAC
@@ -3636,8 +3467,7 @@ J$5164:	LD	A,E
 	LD	HL,(D.C318)
 	EX	DE,HL
 	LD	HL,(D.C316)
-	CALL	C.4193
-;
+	CALL	C$4193
 	POP	BC
 	POP	BC
 	POP	BC
@@ -3655,7 +3485,6 @@ J$520F:	POP	HL
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$5214:	LD	(D.C31C),HL
 	LD	L,C
 	LD	H,B
@@ -3704,7 +3533,7 @@ J$5234:	LD	HL,0
 	EX	DE,HL
 	ADD	HL,DE
 	LD	(D.C324),HL
-	CALL	C.5CEB
+	CALL	C.5CEB			; read word from stack offset 6
 ;
 	EX	DE,HL
 	LD	HL,(D.C31E)
@@ -3730,7 +3559,7 @@ J$5234:	LD	HL,0
 	POP	DE
 	ADD	HL,DE
 	LD	(D.C326),HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	EX	DE,HL
 	LD	HL,(D.C322)
@@ -3742,10 +3571,8 @@ J$5234:	LD	HL,0
 	CALL	C.5C86
 ;
 	LD	(D.C328),HL
-	CALL	C.5CF7
-;
-	INC	C
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	POP	DE
 	PUSH	DE
 	CALL	C.5CAC
@@ -3774,8 +3601,7 @@ J$5234:	LD	HL,0
 	LD	HL,(D.C326)
 	EX	DE,HL
 	LD	HL,(D.C324)
-	CALL	C.4193
-;
+	CALL	C$4193
 	POP	BC
 	POP	BC
 	POP	BC
@@ -3787,9 +3613,7 @@ J.52DA:	POP	DE
 J$52DF:	POP	HL
 	INC	HL
 	JP	J$5229
-;
-;	-----------------
-?.52E4:	PUSH	BC
+C$52E4:	PUSH	BC
 	LD	C,L
 	LD	B,H
 	LD	A,D
@@ -3797,20 +3621,17 @@ J$52DF:	POP	HL
 	POP	HL
 	OR	A
 	JP	Z,J$5335
-;
 	LD	(D.C32E),HL
 	EX	DE,HL
 	LD	(D.C32C),HL
-	CALL	C.5CF1
-;
+	CALL	C.5CF1			; read word from stack offset 4
 	PUSH	HL
 	LD	L,C
 	LD	H,B
 	LD	(D.C32A),HL
 	LD	HL,(D.C32E)
 	PUSH	HL
-	CALL	C.5110
-;
+	CALL	C$5110
 	EX	DE,HL
 	LD	HL,(D.C32C)
 	EX	DE,HL
@@ -3823,20 +3644,16 @@ J$52DF:	POP	HL
 	LD	C,L
 	LD	B,H
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.4492
 	PUSH	BC			; copy VRAM to CPU
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -3849,7 +3666,7 @@ J$5335:	EX	DE,HL
 	LD	(D.C32C),HL
 	EX	DE,HL
 	LD	(D.C32E),HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	PUSH	HL
 	LD	HL,(D.C32E)
@@ -3863,29 +3680,23 @@ J$5335:	EX	DE,HL
 	LD	HL,(D.C034)
 	ADD	HL,BC
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.4492
 	PUSH	BC			; copy VRAM to CPU
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.5372:	PUSH	BC
+C$5372:	PUSH	BC
 	LD	C,L
 	LD	B,H
 	LD	A,D
@@ -3897,7 +3708,7 @@ J$5335:	EX	DE,HL
 	LD	(D.C334),HL
 	EX	DE,HL
 	LD	(D.C332),HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	PUSH	HL
 	LD	L,C
@@ -3905,8 +3716,7 @@ J$5335:	EX	DE,HL
 	LD	(D.C330),HL
 	LD	HL,(D.C334)
 	PUSH	HL
-	CALL	C.5110
-;
+	CALL	C$5110
 	EX	DE,HL
 	LD	HL,(D.C332)
 	EX	DE,HL
@@ -3919,20 +3729,16 @@ J$5335:	EX	DE,HL
 	LD	C,L
 	LD	B,H
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.458F
 	PUSH	BC			; copy CPU to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -3945,7 +3751,7 @@ J$53C3:	EX	DE,HL
 	LD	(D.C332),HL
 	EX	DE,HL
 	LD	(D.C334),HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	PUSH	HL
 	LD	HL,(D.C334)
@@ -3959,29 +3765,23 @@ J$53C3:	EX	DE,HL
 	LD	HL,(D.C034)
 	ADD	HL,BC
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.458F
 	PUSH	BC			; copy CPU to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.5400:	PUSH	BC
+C$5400:	PUSH	BC
 	PUSH	BC
 	PUSH	BC
 D$5403:	PUSH	BC
@@ -3989,17 +3789,14 @@ D$5403:	PUSH	BC
 J$5405:	LD	C,L
 	LD	B,H
 	PUSH	DE
-	CALL	C.5CF7
-;
-	DJNZ	J$540D
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	16
 J$540D:	LD	A,H
 	AND	80H
 	POP	DE
 	POP	HL
 	OR	A
 	JP	Z,J$5467
-;
 	LD	(D.C336),HL
 	LD	HL,0
 	ADD	HL,SP
@@ -4011,23 +3808,16 @@ J$540D:	LD	A,H
 	LD	(HL),E
 	INC	HL
 	LD	(HL),D
-	CALL	C.5CF7
-;
-	DJNZ	J$542C
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	16
 J$542C:	PUSH	HL
-	CALL	C.5CF7
-;
-	DJNZ	J$5432
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	16
 J$5432:	PUSH	HL
-	CALL	C.5110
-;
+	CALL	C$5110
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	LD	E,L
 	LD	A,H
 	AND	7FH
@@ -4040,16 +3830,13 @@ J$5432:	PUSH	HL
 	LD	HL,8
 	ADD	HL,SP
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	E
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	28
 	PUSH	HL
 	LD	BC,J.44F1
 	PUSH	BC			; copy VRAM to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -4062,27 +3849,20 @@ J$5467:	LD	(D.C336),HL
 	LD	HL,(D.C034)
 	ADD	HL,BC
 	PUSH	DE
-	CALL	C.5CC0
+	CALL	C.5CC0			; write word to stack offset 8
 ;
 	LD	HL,(D.C036)
 	POP	DE
 	ADD	HL,DE
-	CALL	C.5CC0
-;
-	CALL	C.5CF7
-;
-	DJNZ	J$547F
-;
+	CALL	C.5CC0			; write word to stack offset 8
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	16
 J$547F:	PUSH	HL
-	CALL	C.5CF7
-;
-	DJNZ	J$5485
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	16
 J$5485:	PUSH	HL
-	CALL	C.5CF7
-;
-	DJNZ	J$548B
-;
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	16
 J$548B:	EX	DE,HL
 	LD	HL,(D.C036)
 	ADD	HL,DE
@@ -4096,16 +3876,13 @@ J$548B:	EX	DE,HL
 	LD	HL,12
 	ADD	HL,SP
 	PUSH	HL
-	CALL	C.5CF7
-;
-	INC	E
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	28
 	PUSH	HL
 	LD	BC,J.44F1
 	PUSH	BC			; copy VRAM to VRAM
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -4116,9 +3893,7 @@ J$54B7:	POP	BC
 	POP	BC
 	POP	BC
 	RET	
-;
-;	-----------------
-?.54BC:	PUSH	BC
+C$54BC:	PUSH	BC
 	LD	C,L
 	LD	B,H
 	LD	A,D
@@ -4130,7 +3905,7 @@ J$54B7:	POP	BC
 	LD	(D.C33C),HL
 	EX	DE,HL
 	LD	(D.C33A),HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	DEC	HL
 	PUSH	HL
@@ -4140,7 +3915,7 @@ J$54B7:	POP	BC
 	LD	HL,(D.C33C)
 	DEC	HL
 	PUSH	HL
-	CALL	C.5110
+	CALL	C$5110
 ;
 	EX	DE,HL
 	LD	HL,(D.C33A)
@@ -4154,21 +3929,17 @@ J$54B7:	POP	BC
 	LD	C,L
 	LD	B,H
 	PUSH	BC
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC			; draw line
 	LD	HL,7
 C$5503	EQU	$-1
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
@@ -4181,7 +3952,7 @@ J$550F:	EX	DE,HL
 	LD	(D.C33A),HL
 	EX	DE,HL
 	LD	(D.C33C),HL
-	CALL	C.5CF1
+	CALL	C.5CF1			; read word from stack offset 4
 ;
 	DEC	HL
 	PUSH	HL
@@ -4197,47 +3968,40 @@ J$550F:	EX	DE,HL
 	LD	HL,(D.C034)
 	ADD	HL,BC
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	C,00H
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	14
 	PUSH	HL
-	CALL	C.5CF7
-;
-	LD	(DE),A
-	NOP	
+	CALL	C.5CF7			; read word from stack offset
+	DEFW	18
 	PUSH	HL
 	LD	BC,J.464B
 	PUSH	BC			; draw line
 	LD	HL,7
 	CALL	C.5C14
-;
 	EX	DE,HL
 	LD	HL,14
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-?.554E:	LD	A,D
+C$554E:	LD	A,D
 	AND	80H
 	JP	Z,J$5582
-;
 	EX	DE,HL
 	LD	(D.C340),HL
 	EX	DE,HL
 	LD	(D.C33E),HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
 	PUSH	BC
-	CALL	C.5110
+	CALL	C$5110
 ;
 	EX	DE,HL
 	LD	HL,(D.C340)
@@ -4249,8 +4013,7 @@ J$550F:	EX	DE,HL
 	EX	DE,HL
 	POP	BC
 	LD	HL,(D.C33E)
-	CALL	C.4193
-;
+	CALL	C$4193
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4261,13 +4024,13 @@ J$5582:	EX	DE,HL
 	LD	(D.C340),HL
 	EX	DE,HL
 	LD	(D.C33E),HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
 	PUSH	BC
@@ -4285,15 +4048,12 @@ J$5582:	EX	DE,HL
 	POP	HL
 	ADD	HL,BC
 	POP	BC
-	CALL	C.4193
-;
+	CALL	C$4193
 	POP	BC
 	POP	BC
 	POP	BC
 	RET	
-;
-;	-----------------
-?.55B4:	LD	A,D
+C$55B4:	LD	A,D
 	AND	80H
 	JP	Z,J$55E8
 ;
@@ -4301,18 +4061,18 @@ J$5582:	EX	DE,HL
 	LD	(D.C344),HL
 	EX	DE,HL
 	LD	(D.C342),HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
 	PUSH	BC
-	CALL	C.5110
-;
+	CALL	C$5110
+
 	EX	DE,HL
 	LD	HL,(D.C344)
 	EX	DE,HL
@@ -4323,8 +4083,7 @@ J$5582:	EX	DE,HL
 	EX	DE,HL
 	POP	BC
 	LD	HL,(D.C342)
-	CALL	C.427B
-;
+	CALL	C$427B
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4335,13 +4094,13 @@ J$55E8:	EX	DE,HL
 	LD	(D.C344),HL
 	EX	DE,HL
 	LD	(D.C342),HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
-	CALL	C.5CE5
+	CALL	C.5CE5			; read word from stack offset 8
 ;
 	PUSH	HL
 	PUSH	BC
@@ -4359,15 +4118,12 @@ J$55E8:	EX	DE,HL
 	POP	HL
 	ADD	HL,BC
 	POP	BC
-	CALL	C.427B
-;
+	CALL	C$427B
 	POP	BC
 	POP	BC
 	POP	BC
 	RET	
-;
-;	-----------------
-?.561A:	LD	(D.C354),HL
+C$561A:	LD	(D.C354),HL
 	LD	HL,(D.C350)
 	PUSH	HL
 	LD	HL,(D.C354)
@@ -4394,8 +4150,7 @@ J$55E8:	EX	DE,HL
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.563B:	CALL	C.5C10			; disable interrupts
+C$563B:	CALL	C.5C10			; disable interrupts
 	LD	A,(D$F3E0)
 	OR	02H	; 2 
 	LD	B,A
@@ -4412,7 +4167,6 @@ C.563B:	CALL	C.5C10			; disable interrupts
 	PUSH	BC
 	LD	HL,4
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4429,7 +4183,6 @@ C.563B:	CALL	C.5C10			; disable interrupts
 	PUSH	BC			; copy memory to VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4447,7 +4200,6 @@ C.563B:	CALL	C.5C10			; disable interrupts
 	PUSH	BC			; fill VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4465,7 +4217,6 @@ C.563B:	CALL	C.5C10			; disable interrupts
 	PUSH	BC			; fill VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4473,9 +4224,7 @@ C.563B:	CALL	C.5C10			; disable interrupts
 	POP	BC
 	CALL	C.5C12			; enable interrupts
 	RET	
-;
-;	-----------------
-I$56C2:	PUSH	HL
+C$56C2:	PUSH	HL
 	LD	HL,DBUF
 	LD	(D.C350),HL
 	LD	HL,I$006A
@@ -4483,7 +4232,6 @@ I$56C2:	PUSH	HL
 	XOR	A
 	LD	(D.C34D),A
 	CALL	C$5824
-;
 	POP	HL
 	LD	A,L
 	LD	(D.C347),A
@@ -4492,25 +4240,21 @@ I$56C2:	PUSH	HL
 ;
 	CALL	C.570D
 ;
-J$56E2:	CALL	C.563B
-;
+J$56E2:	CALL	C$563B
 	XOR	A
 	LD	(D.C34E),A
 	LD	(D.C346),A
 	RET	
 ;
 ;	-----------------
-J.56ED:	LD	A,(D.C34D)
+C$56ED:	LD	A,(D.C34D)
 	OR	A
-	JP	NZ,J.56ED
+	JP	NZ,C$56ED
 	CALL	C.5C10			; disable interrupts
 	RET	
-;
-;	-----------------
-J$56F8:	LD	A,(D.C34D)
+C$56F8:	LD	A,(D.C34D)
 	OR	A
-	JP	NZ,J$56F8
-;
+	JP	NZ,C$56F8
 	LD	A,(D.C347)
 	AND	40H	; "@"
 	LD	B,A
@@ -4602,22 +4346,16 @@ J$5764:	LD	L,C
 ;	-----------------
 J$577D:	CALL	C.5C12			; enable interrupts
 	RET	
-;
-;	-----------------
-I$5781:	LD	A,(D.C347)
+C$5781:	LD	A,(D.C347)
 	OR	A
 	RET	Z
-;
 J$5786:	LD	A,(D.C34D)
 	OR	A
 	JP	NZ,J$5786
-;
 	CALL	C.5755
-;
 	RET	
-;
-;	-----------------
-?.5791:	LD	A,(D.C347)
+
+C$5791:	LD	A,(D.C347)
 	OR	A
 	RET	Z
 ;
@@ -4636,7 +4374,7 @@ J$579F:	LD	A,(D.C34D)
 	RET	
 ;
 ;	-----------------
-?.57AA:	LD	A,(D.C347)
+C$57AA:	LD	A,(D.C347)
 	OR	A
 	RET	Z
 ;
@@ -4653,9 +4391,7 @@ J$57B6:	LD	A,(D.C34D)
 	CALL	C.5755
 ;
 	RET	
-;
-;	-----------------
-?.57C1:	LD	(D.C350),HL
+C$57C1:	LD	(D.C350),HL
 	EX	DE,HL
 	LD	(D.C352),HL
 J$57C8:	LD	A,(D.C34D)
@@ -4667,12 +4403,9 @@ J$57C8:	LD	A,(D.C34D)
 ;
 	CALL	C.5C12			; enable interrupts
 	RET	
-;
-;	-----------------
-J$57D9:	LD	A,(D.C34D)
+C$57D9:	LD	A,(D.C34D)
 	OR	A
-	JP	NZ,J$57D9
-;
+	JP	NZ,C$57D9
 	PUSH	HL
 	CALL	C.5C10			; disable interrupts
 	POP	HL
@@ -4694,7 +4427,6 @@ J$57D9:	LD	A,(D.C34D)
 	PUSH	BC			; fill VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4702,9 +4434,7 @@ J$57D9:	LD	A,(D.C34D)
 	POP	BC
 	CALL	C.5C12			; enable interrupts
 	RET	
-;
-;	-----------------
-?.580F:	XOR	A
+C$580F:	XOR	A
 	LD	(D.C34F),A
 J$5813:	LD	A,(D.C34D)
 	OR	A
@@ -4721,7 +4451,6 @@ J$5813:	LD	A,(D.C34D)
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$5824:	LD	A,0FFH
 	LD	(D.C34F),A
 J$5829:	LD	A,(D.C34D)
@@ -4741,7 +4470,6 @@ J$5829:	LD	A,(D.C34D)
 	PUSH	BC			; fill VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4759,7 +4487,6 @@ J$5829:	LD	A,(D.C34D)
 	PUSH	BC			; fill VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -4805,7 +4532,6 @@ C$5899:	XOR	A
 	PUSH	BC
 	LD	HL,2
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	INC	L
@@ -4855,7 +4581,6 @@ J.58E5:	LD	A,(D.C347)
 	PUSH	BC
 	LD	HL,2
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	INC	L
@@ -4898,7 +4623,6 @@ J.5937:	LD	A,(D.C347)
 	PUSH	BC
 	LD	HL,2
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	LD	A,L
@@ -4911,7 +4635,6 @@ J.5937:	LD	A,(D.C347)
 	PUSH	BC
 	LD	HL,2
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	LD	BC,14
@@ -4921,7 +4644,6 @@ J.5937:	LD	A,(D.C347)
 	PUSH	BC
 	LD	HL,2
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	LD	C,L
@@ -4995,7 +4717,6 @@ J.59DF:	LD	A,(D.C35C)
 	PUSH	BC
 	LD	HL,2
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	LD	A,L
@@ -5079,7 +4800,6 @@ J$5A48:	LD	A,E
 	PUSH	BC			; copy memory to VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -5105,7 +4825,6 @@ J$5A48:	LD	A,E
 	PUSH	BC			; copy memory to VRAM
 	LD	HL,5
 	CALL	C.5C14
-;
 	POP	BC
 	POP	BC
 	POP	BC
@@ -5125,7 +4844,6 @@ C$5AA5:	LD	BC,I$0138
 	PUSH	BC
 	LD	HL,1
 	CALL	C.5C14
-;
 	POP	BC
 	LD	B,02H	; 2 
 	CALL	C.5C53
@@ -5345,13 +5063,11 @@ C.5C10:	DI
 ;
 C.5C12:	EI	
 	RET	
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.5C14:	LD	A,I
 	PUSH	AF
 	DI	
@@ -5359,30 +5075,30 @@ C.5C14:	LD	A,I
 	LD	HL,4
 	ADD	HL,SP
 	LD	SP,HL
-	POP	HL
+	POP	HL			; subroutine
 	EXX	
 	POP	HL
-	LD	A,L
-	POP	HL
-	POP	BC
-	POP	DE
-	POP	IX
-	POP	IY
-	LD	SP,(D.C36A)
+	LD	A,L			; parameter in A
+	POP	HL			; parameter in HL
+	POP	BC			; parameter in BC
+	POP	DE			; parameter in DE
+	POP	IX			; parameter in IX
+	POP	IY			; parameter in IY
+	LD	SP,(D.C36A)		; restore stack
 	EX	AF,AF'
 	POP	AF
 	JP	PO,J$5C36
 	EI	
 J$5C36:	EX	AF,AF'
-	CALL	C$5C41
+	CALL	C$5C41			; CALL HL'
 	LD	L,A
 	RLCA	
 	LD	A,0
 	SBC	A,A
-	LD	H,A
+	LD	H,A			; extend signed 8 bit to signed 16 bit
 	RET	
 
-;	  Subroutine __________________________
+;	  Subroutine CALL HL'
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 C$5C41:	EXX	
@@ -5515,39 +5231,29 @@ J$5CB3:	ADD	HL,HL
 	ADD	HL,BC
 J$5CBB:	DEC	A
 	JP	NZ,J$5CB3
-	RET	
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+	RET
+
+;	  Subroutine write word to stack offset 8
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CC0:	LD	DE,8
 	JP	J.5CD8
 
-;	  Subroutine __________________________
+;	  Subroutine write word to stack offset 6
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$5CC6:	LD	DE,6
 	JP	J.5CD8
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine write word to stack offset 4
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CCC:	LD	DE,4
 	JP	J.5CD8
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine write word to stack offset
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CD2:	EX	(SP),HL
 	LD	E,(HL)
 	INC	HL
@@ -5561,49 +5267,34 @@ J.5CD8:	EX	DE,HL
 	LD	(HL),D
 	EX	DE,HL
 	RET	
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read word from stack offset 10
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CDF:	LD	HL,10
 	JP	J.5CFE
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read word from stack offset 8
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CE5:	LD	HL,8
 	JP	J.5CFE
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read word from stack offset 6
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CEB:	LD	HL,6
 	JP	J.5CFE
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read word from stack offset 4
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CF1:	LD	HL,4
 	JP	J.5CFE
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read word from stack offset
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C.5CF7:	POP	HL
 	LD	E,(HL)
 	INC	HL
@@ -5627,11 +5318,15 @@ J.5CFE:	ADD	HL,SP
 	DEFB	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 	DEFB	0,0,0,0
 
+;	  Subroutine select firmware slot and segment in page 1 and 2
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 C.5D80:	CALL	C$5D8C			; firmware slot in page 2
 	EX	AF,AF'
 	LD	A,128+02EH		; firmware segment
 	CALL	C$5DC6			; select firmware segment page 2
-	JP	J$A000
+	JP	J$A000			; select firmware slot in page 1, select firmware segment in page 1
 
 ;	  Subroutine firmware slot in page 2
 ;	     Inputs  ________________________
@@ -5786,18 +5481,15 @@ J$6056:	LD	(D.C3C9),A
 	LD	H,00H
 	LD	L,44H	; "D"
 	CALL	C.61F5
-	CALL	C$6096
+	CALL	C$6096			; display RETURN and ESC
 	RET	
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine display RETURN and ESC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$6096:	LD	DE,I$60CA
 	LD	HL,I$6A01
-	LD	B,02H	; 2 
+	LD	B,2
 J$609E:	PUSH	BC
 J$609F:	LD	B,02H	; 2 
 	LD	C,01H	; 1 
@@ -5806,46 +5498,31 @@ J$609F:	LD	B,02H	; 2
 	LD	A,(DE)
 	CP	0FFH
 	JR	Z,J$60BB
-;
 	PUSH	HL
 	PUSH	DE
-	CALL	C$60D5
-;
+	CALL	C$60D5			; display character
 	POP	DE
 	INC	DE
 	POP	HL
 	LD	BC,3
 	ADD	HL,BC
 	JR	J$609F
-;
-;	-----------------
 J$60BB:	LD	BC,3
 	ADD	HL,BC
 	LD	DE,I$60D1
 	POP	BC
 	DJNZ	J$609E
-;
 	XOR	A
 	LD	(D.C69B),A
 	RET	
-;
-;	-----------------
-I$60CA:	LD	D,D
-	LD	B,L
-	LD	D,H
-	LD	D,L
-	LD	D,D
-	LD	C,(HL)
-J$60D0:	RST	38H
-I$60D1:	LD	B,L
-	LD	D,E
-	LD	B,E
-	RST	38H
-;
-;	  Subroutine __________________________
+I$60CA:	DEFB	"RETURN"
+	DEFB	0FFH
+I$60D1:	DEFB	"ESC"
+	DEFB	0FFH
+
+;	  Subroutine display character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
 C$60D5:	PUSH	AF
 	LD	A,C
 	LD	(D.C515),A
@@ -5854,47 +5531,35 @@ C$60D5:	PUSH	AF
 	LD	A,(D.C69B)
 	OR	A
 	JR	NZ,J$6114
-;
 	POP	AF
 	OR	A
 	JR	NZ,J$60EA
-;
-	LD	A,20H	; " "
-J$60EA:	CP	2EH	; "."
-	LD	DE,I$655F
+	LD	A," "
+J$60EA:	CP	"."
+	LD	DE,I$655F		; font data .
 	JR	Z,J.6129
-;
-	CP	20H	; " "
+	CP	" "
 	JR	Z,J$60FE
-;
-	CP	21H	; "!"
+	CP	"!"
 	JR	NZ,J$6103
-;
-	LD	DE,I$6557
+	LD	DE,I$6557		; font data !
 	JR	J.6129
-;
-;	-----------------
-J$60FE:	LD	DE,I.654F
+J$60FE:	LD	DE,I.654F		; font data space
 	JR	J.6129
-;
-;	-----------------
-J$6103:	SUB	30H	; "0"
+J$6103:	SUB	"0"
 	PUSH	HL
 	LD	E,A
-	LD	D,00H
+	LD	D,0
 	LD	HL,8
-	CALL	C.8223
-	LD	DE,I.64EF
+	CALL	C.8223			; multiply
+	LD	DE,I.64EF		; font data
 	JR	J$6126
-;
-;	-----------------
 J$6114:	POP	AF
 	LD	E,A
 	PUSH	HL
 	LD	D,00H
 	LD	HL,8
-	CALL	C.8223
-;
+	CALL	C.8223			; multiply
 	LD	DE,I.C6B4
 	XOR	A
 	LD	(D.C69B),A
@@ -5902,33 +5567,27 @@ J$6126:	ADD	HL,DE
 	EX	DE,HL
 	POP	HL
 J.6129:	CALL	C.614F
-;
 	RET	
 ;
 ;	-----------------
 ?.612D:	PUSH	HL
 	PUSH	DE
-	CP	20H	; " "
+	CP	" "
 	JR	Z,J$6141
-;
-	SUB	30H	; "0"
+	SUB	"0"
 	ADD	A,A
 	ADD	A,A
 	ADD	A,A
 	LD	E,A
-	LD	D,00H
-	LD	HL,I.64EF
+	LD	D,0
+	LD	HL,I.64EF		; font data
 	ADD	HL,DE
 	JR	J$6144
-;
-;	-----------------
-J$6141:	LD	HL,I.654F
+J$6141:	LD	HL,I.654F		; font data space
 J$6144:	PUSH	HL
 	CALL	C$8201
-;
 	POP	DE
 	CALL	C.614F
-;
 	POP	DE
 	POP	HL
 	RET	
@@ -6060,11 +5719,9 @@ J$61DB:	XOR	A
 	PUSH	DE
 	PUSH	HL
 	CALL	C$6193
-;
 	LD	B,70H	; "p"
 	OUT	(C),B
-	CALL	C.82BE
-;
+	CALL	C.82BE			; wait for VDP ready
 	POP	HL
 	POP	DE
 	POP	AF
@@ -6103,29 +5760,24 @@ C$6215:	LD	(D.C69E),A
 J$621D:	LD	A,D
 	SUB	B
 	JR	NC,J$6224
-;
 	NEG	
 	LD	B,D
 J$6224:	LD	D,A
 	ADD	A,H
 	JR	NC,J$622C
-;
 	LD	A,0FFH
 	SUB	H
 	LD	D,A
 J$622C:	LD	A,E
 	SUB	C
 	JR	NC,J$6233
-;
 	NEG	
 	LD	C,E
 J$6233:	LD	E,A
 	ADD	A,L
 	JR	C,J$623B
-;
 	CP	0D4H
 	JR	C,J$623F
-;
 J$623B:	LD	A,0D3H
 	SUB	L
 	LD	E,A
@@ -6134,7 +5786,6 @@ J$623F:	XOR	A
 	LD	A,H
 	CP	B
 	JR	C,J$624E
-;
 	ADD	A,D
 	LD	H,A
 	LD	A,B
@@ -6146,7 +5797,6 @@ J$623F:	XOR	A
 J$624E:	LD	A,L
 	CP	C
 	JR	C,J$625B
-;
 	ADD	A,E
 	LD	L,A
 	LD	A,C
@@ -6192,8 +5842,7 @@ J$625B:	DI
 	OUT	(C),A
 	LD	A,(D.C6A0)
 	OUT	(C),A
-	CALL	C.82BE
-;
+	CALL	C.82BE			; wait for VDP ready
 	RET	
 ;
 ;	-----------------
@@ -6468,10 +6117,9 @@ J$63F4:	DJNZ	J$63F4
 	JR	NZ,J$63F3
 	POP	BC
 	RET	
-;
-;	-----------------
-?.63FC:	LD	A,06H	; 6 
-	LD	HL,I$6200
+
+?.63FC:	LD	A,6			; color = 6
+	LD	HL,6200H		; palette values
 	CALL	C.4051			; update color palette
 	RET	
 ;
@@ -6633,7 +6281,7 @@ C$64A1:	LD	A,(D.C3F7)
 	CALL	C.4042			; fill VRAM
 	RET	
 
-?.64BB:	CALL	C$4019
+C.64BB:	CALL	C$4019
 	LD	A,20H			; operation = 
 	CALL	C.4016			; execute operation
 	LD	HL,I.0100
@@ -6642,8 +6290,7 @@ C$64A1:	LD	A,(D.C3F7)
 	CALL	C.4016			; execute operation
 	POP	HL
 	RET	
-;
-;	-----------------
+
 ?.64CE:	LD	E,00H
 	XOR	A
 	LD	HL,I.8000
@@ -6659,10 +6306,7 @@ C$64A1:	LD	A,(D.C3F7)
 	LD	B,H
 	LD	C,L
 	CALL	C.4042			; fill VRAM
-;
-	RET	
-;
-;	-----------------
+	RET
 I.64EF:	LD	A,63H	; "c"
 	LD	H,E
 	LD	H,E
@@ -10897,8 +10541,7 @@ I.7410	EQU	$-1
 	OR	B
 	LD	A,05H	; 5 
 	LD	(BC),A
-	JP	NZ,J$4455
-;
+	JP	NZ,C$4455
 	LD	D,L
 	LD	(BC),A
 	RET	Z

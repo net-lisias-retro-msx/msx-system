@@ -3762,7 +3762,7 @@ C.57A6:	PUSH	HL                      ; store BASIC pointer
 C.57BC:	CALL	C.5B6E			; check for BASIC character
         DEFB	"("
         CALL	C.5B8F                  ; evaluate address operand
-        PUSH	DE
+        PUSH	DE                      ; store operand
         CALL	C.5B6E			; check for BASIC character
         DEFB	")"
         EX	(SP),HL                 ; store BASIC pointer, restore operand
@@ -3774,7 +3774,7 @@ C.57BC:	CALL	C.5B6E			; check for BASIC character
         DEFB    4
         DEFW    C$4093                  ; btelcom application
         CALL	C.49E4                  ; restore foreground, background and border color
-        POP	HL
+        POP	HL                      ; restore BASIC pointer
         XOR	A
         LD	(INTFLG),A              ; clear STOP status
         RET

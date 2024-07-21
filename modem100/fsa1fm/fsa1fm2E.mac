@@ -1,0 +1,97 @@
+; FSA1FM-2EH.MAC
+;
+; MSX-MODEM Panasonic FSA1FM, firmware segment 2EH partial (in KANJI ROM)
+;
+; Source re-created by Z80DIS 2.2
+; Z80DIS was written by Kenneth Gielow, Palo Alto, CA
+;
+; Code Copyrighted by ASCII and maybe others
+; Source comments by Arjen Zeilemaker
+;
+; Sourcecode supplied for STUDY ONLY
+; Recreation NOT permitted without authorisation of the copyrightholders
+;
+
+	.Z80
+        ASEG
+	ORG	0A000H
+;
+C.0038	EQU	0038H	; -C---
+D$6000	EQU	6000H	; --S--
+D$6800	EQU	6800H	; --S--
+D$7FF2	EQU	7FF2H	; ---L-
+D$7FF9	EQU	7FF9H	; --S--
+D.FFFF	EQU	0FFFFH	; --SL-
+
+C.A000:	CALL	C$A00A			; select firmware slot in page 1
+	EX	AF,AF'
+	LD	A,128+02CH
+	CALL	C$A040			; select firmware segment page 1
+	RET
+
+;	  Subroutine select firmware slot in page 1
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$A00A:	DI	
+	PUSH	AF
+	PUSH	BC
+	PUSH	DE
+	PUSH	HL
+	IN	A,(0A8H)
+	LD	B,A			; store primairy slot
+	AND	3FH
+	LD	D,A
+	LD	A,8FH			; firmware slotid = 3-3
+	LD	H,A			; store slotid
+	AND	03H			; primairy slot firmwaee
+	RRCA	
+	RRCA	
+	OR	D
+	OUT	(0A8H),A		; select firmware primairy slot in page 3
+	LD	A,(D.FFFF)
+	CPL	
+	LD	C,A
+	AND	0F3H
+	LD	E,A
+	LD	A,H
+	AND	0CH			; secundairy slot firmware
+	OR	E
+	LD	(D.FFFF),A		; select firmware secundairy slot in page 1
+	LD	A,B			; original primairy slot
+	AND	0F3H			; clear page 1
+	LD	D,A
+	LD	A,H			; slotid firmware
+	AND	03H			; primairy slot
+	RLCA	
+	RLCA	
+	OR	D
+	OUT	(0A8H),A		; select firmware primairy slot in page 1
+	POP	HL
+	POP	DE
+	POP	BC
+	POP	AF
+	EI	
+	RET
+
+;	  Subroutine select firmware segment
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$A040:	DI	
+	PUSH	AF
+	PUSH	BC
+	LD	C,A
+	LD	A,04H	; 4 
+	LD	(D$7FF9),A
+	LD	A,(D$7FF2)
+	LD	B,A
+	LD	A,C
+	LD	(D$6000),A
+	INC	A
+	LD	(D$6800),A
+	POP	BC
+	POP	AF
+	EX	AF,AF'
+	EI	
+	RET	
+
+	END

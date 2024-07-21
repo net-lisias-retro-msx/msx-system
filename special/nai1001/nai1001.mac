@@ -1,0 +1,3744 @@
+;  
+;   NAI1001 -> Source re-created by Z80DIS 2.2
+;      Z80DIS was written by Kenneth Gielow
+;                            Palo Alto, CA
+;
+	.Z80
+	ORG	4000H
+;
+I.0000	EQU	0000H	; ----I
+I.0001	EQU	0001H	; ----I
+I$0003	EQU	0003H	; ----I
+BDOS	EQU	0005H	; ----I
+I$0009	EQU	0009H	; ----I
+C$000C	EQU	000CH	; -C---
+I$000D	EQU	000DH	; ----I
+I$000E	EQU	000EH	; ----I
+C.0014	EQU	0014H	; -C--I
+C.0018	EQU	0018H	; -C--I
+C$001C	EQU	001CH	; -C---
+C.0028	EQU	0028H	; -C---
+C.0030	EQU	0030H	; -C---
+C.0038	EQU	0038H	; -C---
+I.012C	EQU	012CH	; ----I
+SNSMAT	EQU	0141H	; -C---
+I$0156	EQU	0156H	; ----I
+I$01CB	EQU	01CBH	; ----I
+I$01FF	EQU	01FFH	; ----I
+D$0201	EQU	0201H	; ---L-
+J$0248	EQU	0248H	; J----
+I$0384	EQU	0384H	; ----I
+I$0801	EQU	0801H	; ----I
+I$1128	EQU	1128H	; ----I
+I$11A7	EQU	11A7H	; ----I
+D$1211	EQU	1211H	; ---L-
+I.1511	EQU	1511H	; ----I
+I.1915	EQU	1915H	; ----I
+I$2136	EQU	2136H	; ----I
+C$2302	EQU	2302H	; -C---
+D$3231	EQU	3231H	; ---L-
+I$3332	EQU	3332H	; ----I
+I$83F7	EQU	83F7H	; ----I
+J$8D48	EQU	8D48H	; J----
+J$CD49	EQU	0CD49H	; J----
+D$CDF5	EQU	0CDF5H	; ---L-
+C$E949	EQU	0E949H	; -C---
+I$F55E	EQU	0F55EH	; ----I
+D$F860	EQU	0F860H	; ---L-
+J.FA48	EQU	0FA48H	; J----
+I$FB20	EQU	0FB20H	; ----I
+D.FC9B	EQU	0FC9BH	; --SL-
+D$FC9E	EQU	0FC9EH	; ---L-
+D$FCC0	EQU	0FCC0H	; ---L-
+I$FCC1	EQU	0FCC1H	; ----I
+H.KEYA	EQU	0FD9AH	; ----I
+H.TIMI	EQU	0FD9FH	; ----I
+I$FF01	EQU	0FF01H	; ----I
+EXTBIO	EQU	0FFCAH	; -C--I
+DISINT	EQU	0FFCFH	; ----I
+I.FFFF	EQU	0FFFFH	; ----I
+
+	DEFB	"AB"
+	DEFW	C.4022
+        DEFW	0
+        DEFW	0
+        DEFW	0
+        DEFS	6,0
+
+;	  Subroutine interrupt handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+?.4010:	CALL	C$4B50
+	JP	J.6005
+
+;	  Subroutine vdp interrupt handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+?.4016:	CALL	C$4244
+	JP	J.600A
+
+;	  Subroutine EXTBIO handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+?.401C:	CALL	C$412A
+	JP	J.6019
+
+C.4022:	DI
+	LD	A,01H
+	OUT	(25H),A
+	JP	J$4078
+
+I.402A:	DEFB	30H		        ; MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, Have RI)
+	DEFB	0		        ; MSX serial version (version 1.0)
+	DEFB	0		        ; reserved
+	JP	J$4335  		; RS232.INIT
+?.4030:	JP	J.443E			; RS232.OPEN
+?.4033:	JP	J$5003			; RS232.STAT
+?.4036:	JP	C.4568			; RS232.GETCHR
+?.4039:	JP	C.4D10			; RS232.SNDCHR
+?.403C:	JP	J.452C			; RS232.CLOSE
+?.403F:	JP	J$45C9			; RS232.EOF
+?.4042:	JP	C.45ED			; RS232.LOC
+?.4045:	JP	J$4613			; RS232.LOF
+?.4048:	JP	C.45AC			; RS232.BACKUP
+?.404B:	JP	J$4E31  		; RS232.SNDBRK
+?.404E:	RET  				; RS232.DTR
+?.404F:	RET
+?.4050:	RET
+?.4051:	RET				; RS232.SETCHN
+?.4052:	RET
+?.4053:	RET
+?.4054:	JP	J$5037			; MODEM.NCUSTA
+?.4057:	RET				; MODEM.SPKCNT
+?.4058:	RET
+?.4059:	RET
+?.405A:	JP	J$4ECD			; MODEM.LINSEL
+?.405D:	JP	J$4653			; MODEM.DIALST
+?.4060:	JP	J$4685			; MODEM.DIALCH
+?.4063:	JP	C.46A7			; MODEM.DTMFST, error
+?.4066:	JP	C.46A7			; MODEM.RDDTMF, error
+?.4069:	JP	C.46A7			; MODEM.HOKCNT, error
+?.406C:	JP	J$50F8			; MODEM.CONFIG
+?.406F:	RET				; MODEM.SPCIAL
+?.4070:	RET
+?.4071:	RET
+?.4072:	RET				; MODEM reserved entry
+?.4073:	RET
+?.4074:	RET
+?.4075:	RET				; MODEM reserved entry
+?.4076:	RET
+?.4077:	RET
+J$4078:	CALL	C$42B1
+	LD	A,8			; row = 8
+	CALL	SNSMAT			; read keyboard row
+	AND	08H			; DEL key pressed ?
+	JR	NZ,J$408A		; nope, continue
+	DEC	A
+	LD	(D.6000),A		; MSX-Modem disabled
+	EI
+	RET
+J$408A:	DI
+	LD	HL,H.KEYA
+	LD	DE,J.6005
+	LD	BC,I$4103
+	CALL	C.40F5
+	LD	HL,H.TIMI
+	LD	DE,J.600A
+	LD	BC,I$4108
+	CALL	C.40F5
+	CALL	C.41FF			; get slot id page 1
+	LD	(H.KEYA+1),A
+	LD	(H.TIMI+1),A
+	EI
+	PUSH	AF
+	LD	HL,I$FB20
+	BIT	0,(HL)
+	JR	NZ,J$40C1
+	SET	0,(HL)
+	LD	HL,EXTBIO
+	LD	B,05H	; 5 
+J$40BC:	LD	(HL),0C9H
+	INC	HL
+	DJNZ	J$40BC
+J$40C1:	XOR	A
+	LD	DE,256*8+1
+	CALL	EXTBIO
+	LD	HL,I$6004
+	LD	(HL),A
+	XOR	A
+	LD	DE,256*0+1
+	CALL	EXTBIO
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	OR	(HL)
+	LD	(HL),A
+	POP	AF
+	LD	HL,EXTBIO
+	LD	DE,J.6019
+	LD	BC,I$410D
+	CALL	C.40F5
+	LD	(EXTBIO+1),A
+	LD	BC,S.4112
+	LD	HL,I$4112
+	LD	DE,DISINT
+	LDIR
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.40F5:	PUSH	BC
+	PUSH	HL
+	LD	BC,5
+	LDIR
+	POP	DE
+	POP	HL
+	LD	C,5
+	LDIR
+	RET
+I$4103:	RST	30H
+	DEFB	0
+	DEFW	C.4010
+	RET
+I$4108:	RST	30H
+	DEFB	0
+	DEFW	C.4016
+	RET
+I$410D:	RST	30H
+	DEFB	0
+	DEFW	C.401C
+	RET
+I$4112:	PUSH	DE
+	LD	E,2
+	JR	J$411A
+
+?.4117:	PUSH	DE
+	LD	E,3
+J$411A:	LD	D,0
+	PUSH	IX
+	PUSH	IY
+	CALL	EXTBIO
+	EI
+	POP	IY
+	POP	IX
+	POP	DE
+	RET
+
+S.4112	EQU	$-I$4112
+
+;	  Subroutine EXTBIO handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$412A:	EI
+	PUSH	AF
+	LD	A,D
+	INC	A                       ; device = system exclusive ?
+	JP	Z,J$4172		; yep,
+	DEC	A                       ; device = broadcast ?
+	JP	NZ,J$4192		; nope,
+	LD	A,E
+	AND	A                       ; function = build device name table ?
+	JR	Z,J$4142		; yep,
+	DEC	A
+	DEC	A                       ; function = disable interrupt ?
+	JR	Z,J$414E		; yep,
+	DEC	A                       ; function = enable interrupt ?
+	JR	Z,J$4161		; yep,
+	POP	AF
+	RET
+
+; build device name table
+J$4142:	LD	A,8                   	; device = MSX-serial 
+	CALL	C.41BA			; write byte to slot
+J$4147:	LD	A,0			; reserved byte
+	CALL	C.41BA			; write byte to slot
+	POP	AF
+	RET
+
+; disable interrupt
+J$414E:	CALL	C.41F0
+	JR	Z,J$415F
+	PUSH	BC
+	LD	A,(D.603F)
+	LD	(D.6118),A
+	CALL	C.4CEB
+	EI
+	POP	BC
+J$415F:	POP	AF
+	RET
+
+; enable interrupt
+
+J$4161:	CALL	C.41F0
+	JR	Z,J$4170
+	LD	A,(D.6118)
+	BIT	1,A
+	DI
+	CALL	Z,C.4CD5
+	EI
+J$4170:	POP	AF
+	RET
+J$4172:	LD	A,E
+	AND	A                       ; function = build BIOS table ?
+	JR	NZ,J$4190		; nope, quit
+	CALL	C.41FF			; get slot id page 1
+	CALL	C.41BA			; write byte to slot
+	LD	A,LOW I.402A
+	CALL	C.41BA			; write byte to slot
+	LD	A,HIGH I.402A
+	CALL	C.41BA			; write byte to slot
+	LD	A,00H			; maker ID = ASCII
+	CALL	C.41BA			; write byte to slot
+	LD	A,00H			; reserved byte
+	CALL	C.41BA			; write byte to slot
+J$4190:	POP	AF
+	RET
+J$4192:	CP	08H			; MSX-serial device ?
+	JR	NZ,J$41B5		; nope,
+	LD	A,E
+	AND	A                       ; function = build BIOS table ?
+	JR	Z,J$41A0		; yep,
+	CP	1                       ; function = return number of channels ?
+	JR	Z,J$41B7		; yep,
+	POP	AF
+	RET
+
+; build BIOS table
+J$41A0:	CALL	C.41FF			; get slot id page 1
+	CALL	C.41BA			; write byte to slot
+	LD	A,LOW I.402A
+	CALL	C.41BA			; write byte to slot
+	LD	A,HIGH I.402A
+	CALL	C.41BA			; write byte to slot
+	LD	A,00H			; reserved byte
+	CALL	C.41BA			; write byte to slot
+J$41B5:	POP	AF
+	RET
+
+; return number of channels
+J$41B7:	POP	AF
+	INC	A			; 1 channel
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.41BA:	PUSH	BC
+	PUSH	DE
+	PUSH	AF
+	LD	E,A
+	LD	A,B
+	CALL	C.0014
+	POP	AF
+J$41C3:	EI
+	INC	HL
+	POP	DE
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.41C8:	PUSH	BC
+	PUSH	DE
+	LD	A,B
+	CALL	C$000C
+;
+	JR	J$41C3
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.41D0:	CALL	C$41D9
+;
+	RET	NC
+;
+	CALL	C$41EA
+;
+	SCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$41D9:	LD	A,(D.FC9B)
+	CP	03H	; 3 
+	SCF
+	RET	Z
+;
+	OR	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$41E2:	LD	A,(D.FC9B)
+	AND	A
+	RET	Z
+;
+	CP	03H	; 3 
+	RET	Z
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$41EA:	XOR	A
+	LD	(D.FC9B),A
+	INC	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.41F0:	LD	A,(D.603F)
+	BIT	3,A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$41F6:	CP	61H	; "a"
+	RET	C
+;
+	CP	7BH	; "{"
+	RET	NC
+;
+	SUB	20H	; " "
+	RET
+
+;	  Subroutine get slot id page 1
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.41FF:	PUSH	HL
+	LD	HL,C.41FF+1
+	CALL	C$4208			; get slot id on address
+	POP	HL
+	RET
+
+;	  Subroutine get slot id on address
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$4208:	PUSH	BC
+	PUSH	DE
+	PUSH	HL
+	LD	A,H
+	RLCA
+	RLCA
+	AND	03H
+	LD	B,A			; page
+	CALL	C$4218			; get slot id on page
+	POP	HL
+	POP	DE
+	POP	BC
+	RET
+
+;	  Subroutine get slot id on page
+;	     Inputs  B = page
+;	     Outputs ________________________
+C$4218:	IN	A,(0A8H)
+	CALL	C.423A			; shift page bits
+	AND	03H
+	LD	E,A
+	LD	D,0
+	LD	HL,I$FCC1
+	ADD	HL,DE
+	LD	A,(HL)
+	AND	80H
+	OR	E
+	RET	P
+	LD	E,A
+	INC	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	A,(HL)
+	RLCA
+	RLCA
+	CALL	C.423A			; shift page bits
+	AND	0CH	; 12 
+	OR	E
+	RET
+
+;	  Subroutine shift page bits
+;	     Inputs  B = page
+;	     Outputs ________________________
+C.423A:	INC	B
+	DEC	B
+	RET	Z
+	PUSH	BC
+J$423E:	RRCA
+	RRCA
+	DJNZ	J$423E
+	POP	BC
+	RET
+
+;	  Subroutine vdp interrupt handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$4244:	PUSH	AF
+	CALL	C$4291			; update vdp interrupt counter
+	LD	HL,D.6031		; counter #1
+	CALL	C.4258			; update counter
+	LD	HL,D.6036		; counter #2
+	CALL	C.4258			; update counter
+	POP	AF
+	JP	J$48A8			; modem interrupt handler
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4258:	INC	(HL)
+	INC	HL
+	INC	(HL)
+	LD	A,06H	; 6 
+	SUB	(HL)
+	RET	NZ
+	LD	(HL),A
+	INC	HL
+	INC	(HL)
+	INC	HL
+	INC	(HL)
+	LD	A,0AH	; 10 
+	SUB	(HL)
+	RET	NZ
+	LD	(HL),A
+	INC	HL
+	INC	(HL)
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.426C:	PUSH	HL
+	LD	HL,D.6036
+	JR	J$4276
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4272:	PUSH	HL
+	LD	HL,D.6031
+J$4276:	PUSH	BC
+	PUSH	AF
+	LD	B,05H	; 5 
+	DI
+J$427B:	LD	(HL),00H
+	INC	HL
+	DJNZ	J$427B
+;
+	EI
+	POP	AF
+	POP	BC
+	POP	HL
+	RET
+;
+;	-----------------
+?.4285:	LD	A,(D.6035)
+	RET
+;
+;	-----------------
+?.4289:	LD	A,(D$6033)
+	RET
+;
+;	-----------------
+?.428D:	LD	A,(D.6031)
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4291:	PUSH	HL
+	LD	HL,I$6003
+	DEC	(HL)
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4298:	PUSH	IY
+	LD	IY,(D$FCC0)
+	CALL	C$001C
+;
+	POP	IY
+	RET
+;
+;	-----------------
+I$42A4:	JR	C,J$42F4
+;
+	LD	SP,I.4F58
+	LD	C,(HL)
+	LD	C,(HL)
+	LD	C,(HL)
+	INC	L
+	LD	BC,I.012C
+	NOP
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$42B1:	LD	A,03H	; 3 
+	CALL	C.4F04
+	LD	HL,D.6000+0
+	LD	DE,D.6000+1
+	LD	BC,01CCH-1
+	LD	(HL),0
+	LDIR				; initialize work area
+	XOR	A
+	LD	L,A
+	LD	H,A
+	LD	(D$7EE9),A
+	LD	(D$6372),A
+	LD	(D$7EE7),HL
+	LD	(D$6374),HL
+	LD	A,03H	; 3 
+	CALL	C.4F04
+	LD	HL,I$42A4
+	LD	DE,I.601E
+	PUSH	DE
+	POP	IY
+	LD	BC,13
+	LDIR
+	LD	A,0FFH
+	LD	(D.6062),A
+	CALL	C.4386			; initialize RS232 port
+	LD	C,00H			; originate
+	CALL	C$4C1E			; set originate/answer mode
+	CALL	C.4324			; get dial mode
+	LD	A,(D.603E)
+	AND	3FH
+	OR	D
+	LD	(D.603E),A		; update dial mode
+	JR	J$4303			; update dial mode, clear receive buffer
+
+;	  Subroutine clear flags and receive buffer
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$4300:	LD	A,(D.603F)
+J$4303:	AND	40H	; "@"
+	LD	(D.603F),A
+	PUSH	HL
+	DI
+	LD	HL,0
+	LD	(D.6049),HL
+	LD	(D$604B),HL
+	LD	(D$604D),HL
+	LD	(D.6041),HL
+	LD	(D.6043),HL
+	LD	(D$6045),HL
+	LD	(D$6047),HL
+	POP	HL
+	RET
+
+;	  Subroutine get dial mode
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.4324:	IN	A,(23H)
+	AND	03H	; 3 
+	CP	01H	; 1 
+	LD	D,00H
+	RET	Z
+	CP	02H	; 2 
+	LD	D,40H	; "@"
+	RET	Z
+	LD	D,0C0H
+	RET
+
+
+;	  Subroutine RS232.INIT
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$4335:	EI
+	CP	0FFH
+	JR	Z,J$4341
+	CP	04H	; 4 
+	CCF
+	RET	C
+	CP	02H	; 2 
+	RET	C
+J$4341:	LD	(D.6062),A
+	PUSH	BC
+	PUSH	DE
+	PUSH	HL
+	LD	A,C
+	OR	A
+	LD	D,A
+	JR	Z,J.4365
+	INC	A
+	JR	NZ,J$4354
+	CALL	C.4324			; get dial mode
+	JR	J.4365
+J$4354:	SUB	03H	; 3 
+	LD	D,0C0H
+	JR	Z,J.4365
+	DEC	A
+	LD	D,40H	; "@"
+	JR	Z,J.4365
+	DEC	A
+	SCF
+	JR	NZ,J$4382
+	LD	D,80H
+J.4365:	LD	A,(D.603E)
+	AND	3FH	; "?"
+	OR	D
+	LD	(D.603E),A
+	LD	DE,I.601E
+	PUSH	DE
+	POP	IY
+	LD	C,0DH	; 13 
+J$4376:	CALL	C.41C8
+	LD	(DE),A
+	INC	DE
+	DEC	C
+	JR	NZ,J$4376
+	CALL	C.4386			; initialize RS232 port
+	DI
+J$4382:	POP	HL
+	POP	DE
+	POP	BC
+	RET
+
+;	  Subroutine initialize RS232 port
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.4386:	LD	A,(IY)
+	SUB	35H	; "5"
+	CP	04H	; 4 
+	CCF
+	RET	C
+;
+	LD	B,A
+	LD	D,A
+	CALL	C$5090
+;
+	LD	A,(IY+1)
+	CP	45H	; "E"
+	JR	Z,J$43A9
+;
+	CP	4FH	; "O"
+	JR	Z,J$43AB
+;
+	CP	49H	; "I"
+	JR	Z,J$43AF
+;
+	CP	4EH	; "N"
+	JR	Z,J.43B5
+;
+	SCF
+	RET
+;
+;	-----------------
+J$43A9:	SET	3,B
+J$43AB:	SET	2,B
+	JR	J.43B5
+;
+;	-----------------
+J$43AF:	LD	A,B
+	CP	03H	; 3 
+	SCF
+	RET	Z
+;
+	INC	B
+J.43B5:	RLC	B
+	RLC	B
+	LD	A,(IY+2)
+	SUB	31H	; "1"
+	CP	03H	; 3 
+	CCF
+	RET	C
+;
+	INC	A
+	RRCA
+	RRCA
+	OR	B
+	LD	B,A
+	LD	C,00H
+	LD	A,(IY+3)
+	CP	58H	; "X"
+	JR	NZ,J$43D4
+;
+	SET	0,C
+	JR	J$43D8
+;
+;	-----------------
+J$43D4:	CP	4EH	; "N"
+	SCF
+	RET	NZ
+;
+J$43D8:	LD	A,(IY+4)
+	CP	41H	; "A"
+	JR	NZ,J$43E3
+;
+J$43DF:	SET	1,C
+	JR	J$43F0
+;
+;	-----------------
+J$43E3:	CP	4FH	; "O"
+	JR	Z,J$43EE
+;
+	LD	A,(D.603E)
+	BIT	1,A
+	JR	NZ,J$43DF
+;
+J$43EE:	RES	1,C
+J$43F0:	LD	A,(IY+5)
+	CP	41H	; "A"
+	JR	NZ,J$43FB
+;
+	SET	3,C
+	JR	J$43FF
+;
+;	-----------------
+J$43FB:	CP	4EH	; "N"
+	SCF
+	RET	NZ
+;
+J$43FF:	LD	A,(IY+6)
+	CP	41H	; "A"
+	JR	NZ,J$440A
+;
+	SET	2,C
+	JR	J$440E
+;
+;	-----------------
+J$440A:	CP	4EH	; "N"
+	SCF
+	RET	NZ
+;
+J$440E:	LD	A,(IY+7)
+	CP	53H	; "S"
+	JR	NZ,J$441E
+;
+	LD	A,D
+	CP	02H	; 2 
+	SCF
+	RET	NZ
+;
+	SET	4,C
+	JR	J$4422
+;
+;	-----------------
+J$441E:	CP	4EH	; "N"
+	SCF
+	RET	NZ
+;
+J$4422:	LD	A,C
+	LD	(D.603E),A
+	LD	A,02H	; 2 
+	OR	B
+	LD	(D.603B),A
+	DI
+	CALL	C$510D
+;
+	LD	A,(IY+12)
+	LD	(D.602B),A
+	CALL	C$4FC6
+;
+	CALL	C.4F0B
+;
+	OR	A
+	RET
+
+;	  Subroutine RS232.OPEN
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J.443E:	LD	A,(D.603F)
+	BIT	3,A
+	LD	A,02H	; 2 
+	SCF
+	RET	NZ
+;
+	LD	A,E
+	CP	08H	; 8 
+	LD	A,01H	; 1 
+	SCF
+	RET	Z
+;
+	PUSH	BC
+	PUSH	DE
+	PUSH	HL
+	LD	(D.604F),HL
+	PUSH	HL
+	LD	H,00H
+	LD	L,C
+	LD	A,C
+	OR	A
+	JR	NZ,J$445E
+;
+	LD	H,D
+	LD	L,B
+J$445E:	LD	(D.6051),HL
+	POP	HL
+	LD	(HL),E
+	XOR	A
+	INC	HL
+	INC	HL
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	(HL),A
+	INC	HL
+	INC	HL
+	LD	(HL),A
+	CALL	C$4300			; clear flags and receive buffer
+	LD	HL,D.605A
+	LD	A,(D.61C4)
+	OR	A
+	LD	A,00H
+	LD	(D.61C4),A
+	JR	Z,J$4490
+;
+	LD	A,(D.603E)
+	BIT	1,A
+	LD	A,0AH	; 10 
+	JR	NZ,J$448C
+;
+	LD	A,03H	; 3 
+J$448C:	LD	(HL),A
+	JP	J.44EC
+;
+;	-----------------
+J$4490:	LD	A,(D.603E)
+	BIT	1,A
+	JR	NZ,J$44B0
+;
+	DI
+	CALL	C$4E75
+;
+	LD	A,(D.606F)
+	CP	03H	; 3 
+	CALL	NZ,C.4E87
+;
+	LD	A,(HL)
+	CP	84H
+	JR	NZ,J$44AC
+;
+	LD	(HL),04H	; 4 
+	JR	J.44EC
+;
+;	-----------------
+J$44AC:	LD	(HL),01H	; 1 
+	JR	J.44EC
+;
+;	-----------------
+J$44B0:	LD	A,(D.606F)
+	CP	03H	; 3 
+	JR	Z,J.44E7
+;
+	CALL	C.4EB0
+;
+	CALL	C.4E87
+;
+	CALL	C$4E6C
+	LD	A,(D.6070)
+	OR	A
+	JR	Z,J.44E7
+;
+	LD	C,15H
+	CALL	C.47EE
+;
+	CALL	C.4E7E
+;
+	CALL	C$4EA8
+;
+	LD	C,0C6H
+	CALL	C.47EE
+;
+	CALL	C.4EB0
+;
+	CALL	C$4E9C
+;
+	CALL	C.4E87
+;
+	LD	C,04H	; 4 
+	CALL	C.47EE
+;
+	CALL	C$4EB5
+;
+J.44E7:	CALL	C.4E7E
+;
+	LD	(HL),08H	; 8 
+J.44EC:	EI
+	LD	A,(D.606F)
+	CP	03H	; 3 
+	JR	Z,J$4504
+;
+	XOR	A
+	LD	(D$615C),A
+	LD	(D$615D),A
+	LD	(D$615E),A
+	LD	HL,(D$FC9E)
+	LD	(D$6158),HL
+J$4504:	XOR	A
+	LD	(D.606F),A
+	LD	HL,D.603F
+	SET	3,(HL)
+	EI
+	LD	HL,(D$F860)
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	POP	HL
+	PUSH	HL
+	SBC	HL,DE
+	POP	HL
+	PUSH	HL
+	JR	NZ,J.4527
+;
+	LD	A,(HL)
+	CP	02H	; 2 
+	JR	NZ,J.4527
+;
+	CALL	C.50B6
+;
+	CALL	C.47EC
+;
+J.4527:	OR	A
+	POP	HL
+	POP	DE
+	POP	BC
+	RET
+
+;	  Subroutine RS232.CLOSE
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J.452C:	PUSH	HL
+	LD	A,(D.61C4)
+	OR	A
+	JR	NZ,J.4553
+;
+	LD	HL,(D.604F)
+	LD	A,(HL)
+	CP	02H	; 2 
+	LD	A,1AH
+	CALL	Z,C.4D10		; RS232.SNDCHR
+;
+	CALL	C.4FB2
+;
+	LD	C,1EH
+	CALL	C.47EE
+;
+	LD	A,(D.606F)
+	CP	03H	; 3 
+	JR	Z,J.4553
+;
+	CALL	C.4E87
+;
+	CALL	C.4EB0
+;
+J.4553:	XOR	A
+	LD	(D.605A),A
+	CALL	C.4EC2
+;
+	EI
+	LD	HL,D.603F
+	RES	3,(HL)
+	LD	HL,I.0000
+	LD	(D.6049),HL
+	POP	HL
+	RET
+
+;	  Subroutine RS232.GETCHR
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.4568:	PUSH	HL
+	PUSH	BC
+	CALL	C.45C2
+;
+	LD	C,(HL)
+	LD	(HL),00H
+	DEC	HL
+	LD	A,(HL)
+	LD	(D.6040),A
+	LD	(HL),00H
+	INC	HL
+	AND	A
+	JR	NZ,J.45A2
+;
+	LD	A,C
+	AND	A
+	JR	NZ,J$458E
+;
+	CALL	C$4C44
+;
+	EI
+	LD	C,A
+	JP	M,J.45A2
+;
+	CALL	C.50A4
+;
+	JR	C,J.45A2
+;
+	JR	Z,J.45A2
+;
+J$458E:	PUSH	HL
+	LD	HL,(D.604F)
+	LD	A,(HL)
+	POP	HL
+	CP	04H	; 4 
+	JR	Z,J.45A6
+;
+	LD	A,C
+	CP	1AH
+	JR	NZ,J.45A6
+;
+	LD	(HL),A
+	AND	A
+	SCF
+	JR	J$45A9
+;
+;	-----------------
+J.45A2:	OR	80H
+	JR	J$45A8
+;
+;	-----------------
+J.45A6:	XOR	A
+	INC	A
+J$45A8:	LD	A,C
+J$45A9:	POP	BC
+	POP	HL
+	RET
+
+;	  Subroutine RS232.BACKUP
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.45AC:	PUSH	HL
+	CALL	C.45C2
+;
+	LD	(HL),C
+	PUSH	AF
+	DEC	HL
+	LD	A,(D.6040)
+	LD	(HL),A
+	POP	AF
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.45BA:	PUSH	HL
+	CALL	C.45C2
+;
+	LD	A,(HL)
+	POP	HL
+	AND	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.45C2:	LD	HL,(D.604F)
+	INC	HL
+	INC	HL
+	INC	HL
+	RET
+
+;	  Subroutine RS232.EOF
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$45C9:	CALL	C.4646
+;
+	RET	Z
+;
+	PUSH	BC
+	LD	B,A
+	EI
+	CALL	C.4568			; RS232.GETCHR
+;
+	JP	M,J.45EA
+;
+	PUSH	BC
+	LD	C,A
+	CALL	C.45AC			; RS232.BACKUP
+;
+	POP	BC
+	CP	1AH
+	JR	Z,J$45E6
+;
+	XOR	A
+	LD	L,A
+	LD	H,A
+	INC	A
+	JR	J.45EA
+;
+;	-----------------
+J$45E6:	LD	HL,I.FFFF
+	SCF
+J.45EA:	LD	A,B
+	POP	BC
+	RET
+
+;	  Subroutine RS232.LOC
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.45ED:	PUSH	AF
+	PUSH	BC
+	EI
+	LD	HL,(D.604F)
+	LD	A,(HL)
+	CP	01H	; 1 
+	JR	NZ,J$460D
+;
+	CALL	C.45BA
+;
+	LD	HL,I.0000
+	JR	Z,J$4607
+;
+	SUB	1AH
+	JR	Z,J.4610
+;
+	LD	HL,I.0001
+J$4607:	CALL	C$4624
+;
+	ADD	HL,DE
+	JR	J.4610
+;
+;	-----------------
+J$460D:	CALL	C.4646
+;
+J.4610:	POP	BC
+	POP	AF
+	RET
+
+;	  Subroutine RS232.LOF
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$4613:	PUSH	AF
+	EI
+	CALL	C.45ED			; RS232.LOC
+;
+	PUSH	DE
+	EX	DE,HL
+	LD	HL,(D.6051)
+	OR	A
+	SBC	HL,DE
+	INC	HL
+	POP	DE
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4624:	PUSH	AF
+	PUSH	BC
+	PUSH	HL
+	LD	DE,(D.6049)
+	LD	A,E
+	OR	D
+	JR	Z,J.4642
+;
+	LD	C,E
+	LD	B,D
+	LD	DE,I.0000
+J$4634:	CALL	C$4C82
+;
+	LD	A,(HL)
+	CP	1AH
+	JR	Z,J.4642
+;
+	INC	DE
+	DEC	BC
+	LD	A,B
+	OR	C
+	JR	NZ,J$4634
+;
+J.4642:	POP	HL
+	POP	BC
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4646:	LD	HL,(D.6049)
+	CALL	C.45BA
+;
+	JR	Z,J$4650
+;
+	INC	HL
+	RET
+;
+;	-----------------
+J$4650:	LD	A,H
+	OR	L
+	RET
+
+;	  Subroutine MODEM.DIALST
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$4653:	PUSH	HL
+J$4654:	CALL	C.41C8
+;
+	OR	A
+	JR	Z,J$465F
+;
+	CALL	C.46B5
+;
+	JR	NC,J$4654
+;
+J$465F:	POP	HL
+	RET	C
+;
+	CALL	C.47FA
+;
+	RET	C
+;
+	DI
+	CALL	C$4ED4
+;
+	EI
+	CALL	C.47A4
+;
+J$466D:	CALL	C$41E2
+;
+	CALL	NZ,C.46A7
+;
+	JR	NZ,J.4683
+;
+	CALL	C.41C8
+;
+	OR	A
+	JR	Z,J.4683
+;
+	CALL	C.46B5
+;
+	CALL	C.46A9
+;
+	JR	J$466D
+;
+;	-----------------
+J.4683:	EI
+	RET
+
+;	  Subroutine MODEM.DIALCH
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$4685:	PUSH	AF
+	CALL	C.47FA
+;
+	JR	C,J$46A6
+;
+	POP	AF
+	PUSH	AF
+	LD	A,(D.605D)
+	LD	(D$605E),A
+	POP	AF
+	PUSH	BC
+	PUSH	AF
+	CALL	C.46B5
+;
+	JR	C,J$46A2
+;
+	CALL	C.46A9
+;
+	POP	AF
+	POP	BC
+	OR	A
+	RET
+;
+;	-----------------
+J$46A2:	POP	AF
+	POP	BC
+	SCF
+	RET
+;
+;	-----------------
+J$46A6:	POP	AF
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.46A7:	SCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.46A9:	CALL	NZ,C$46C5
+;
+	EI
+	LD	C,37H	; "7"
+	CALL	C.478F
+;
+	JP	J$475B
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.46B5:	CALL	C$41F6
+;
+	PUSH	AF
+	CALL	C.483F
+;
+	OR	A
+	JR	Z,J$46C2
+;
+	POP	AF
+	OR	A
+	RET
+;
+;	-----------------
+J$46C2:	POP	AF
+	XOR	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$46C5:	CP	48H	; "H"
+	JP	Z,J$4799
+;
+	CP	3AH	; ":"
+	JP	Z,C.47A4
+;
+	CP	3CH	; "<"
+	JP	Z,C.47EC
+;
+	CP	54H	; "T"
+	JP	Z,J$47E4
+;
+	PUSH	AF
+	PUSH	BC
+	PUSH	AF
+	LD	A,(D.603F)
+	BIT	6,A
+	JR	NZ,J$46EF
+;
+	POP	AF
+	CALL	C.483F
+;
+	JR	Z,J.46EC
+;
+	CALL	C$471F
+;
+J.46EC:	POP	BC
+	POP	AF
+	RET
+;
+;	-----------------
+J$46EF:	LD	A,(D.603E)
+	BIT	7,A
+	LD	BC,I$2136
+	JR	Z,J$46FC
+;
+	LD	BC,I$1128
+J$46FC:	CALL	C.47EE
+;
+	POP	AF
+	CALL	C.483F
+;
+	JR	Z,J.46EC
+;
+	DI
+J$4706:	CALL	C.4EDF
+;
+	LD	C,B
+	CALL	C.478F
+;
+	CALL	C.4EF3
+;
+	LD	C,B
+	SLA	C
+	CALL	C.478F
+;
+	DEC	A
+	JR	NZ,J$4706
+;
+	CALL	C.4EDF
+;
+	EI
+	JR	J.46EC
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$471F:	PUSH	DE
+	PUSH	BC
+	LD	B,A
+	DI
+	LD	A,(D.605D)
+	RES	1,A
+	CALL	C.4F04
+	LD	A,(D.605F)
+	PUSH	AF
+	LD	A,19H
+	CALL	C.4F89
+;
+	EI
+	LD	A,B
+	CALL	C.4F9A
+;
+	CALL	C.4E7E
+;
+	EI
+	LD	C,05H	; 5 
+	CALL	C.47EE
+;
+	CALL	C.4E87
+;
+	LD	A,00H
+	CALL	C.4F9A
+;
+	DI
+	POP	AF
+	CALL	C.4F89
+;
+	LD	A,(D.605D)
+	SET	1,A
+	CALL	C.4F04
+	EI
+	POP	BC
+	POP	DE
+	RET
+;
+;	-----------------
+J$475B:	PUSH	BC
+	PUSH	AF
+	LD	A,(D.603F)
+	BIT	6,A
+	JR	NZ,J.478C
+;
+	LD	A,(D.6069)
+	AND	A
+	JR	Z,J.478C
+;
+	DI
+	CALL	C.508A
+;
+	EI
+	JR	Z,J.4785
+;
+	LD	A,(D.603F)
+	SET	6,A
+	LD	(D.603F),A
+	DEC	HL
+	LD	A,(D.6069)
+	CP	02H	; 2 
+	JR	NZ,J.4785
+;
+	INC	A
+	LD	(D.6069),A
+J.4785:	LD	A,(D.6069)
+	DEC	A
+	LD	(D.6069),A
+J.478C:	POP	AF
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.478F:	PUSH	BC
+J$4790:	LD	B,00H
+J$4792:	DJNZ	J$4792
+;
+	DEC	C
+	JR	NZ,J$4790
+;
+	POP	BC
+	RET
+;
+;	-----------------
+J$4799:	CALL	C.4EF3
+;
+	LD	C,3CH	; "<"
+	CALL	C.47EE
+;
+	JP	C.4EDF
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.47A4:	PUSH	HL
+	PUSH	BC
+	PUSH	AF
+	LD	A,(D.603F)
+	BIT	6,A
+	LD	C,0C8H
+	JR	NZ,J$47B2
+;
+	LD	C,0FAH
+J$47B2:	LD	HL,I$6068
+	XOR	A
+	LD	(HL),A
+	CALL	C.4272
+;
+J$47BA:	LD	A,(D.6031)
+	CP	14H	; 20 
+	JR	C,J$47BA
+;
+J$47C1:	CALL	C.508A
+;
+	EI
+	JR	NZ,J$47CF
+;
+J$47C7:	LD	A,(D.6031)
+	CP	C
+	JR	C,J$47C1
+;
+	JR	J$47E0
+;
+;	-----------------
+J$47CF:	INC	(HL)
+	LD	A,(HL)
+	CP	0AH	; 10 
+	JR	C,J$47C7
+;
+	LD	C,28H	; "("
+	CALL	C.4272
+;
+J$47DA:	LD	A,(D.6031)
+	CP	C
+	JR	C,J$47DA
+;
+J$47E0:	POP	AF
+	POP	BC
+	POP	HL
+	RET
+;
+;	-----------------
+J$47E4:	PUSH	HL
+	LD	HL,D.603F
+	RES	6,(HL)
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.47EC:	LD	C,0B4H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.47EE:	PUSH	AF
+	CALL	C.4272
+;
+J$47F2:	LD	A,(D.6031)
+	CP	C
+	JR	C,J$47F2
+;
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.47FA:	PUSH	BC
+	LD	A,(D.603E)
+	INC	C
+	JR	Z,J$482A
+;
+	DEC	C
+	LD	B,00H
+	JR	Z,J.481D
+;
+	DEC	C
+	DEC	C
+	LD	B,0C0H
+	JR	Z,J.481D
+;
+	DEC	C
+	LD	B,40H	; "@"
+	JR	Z,J.481D
+;
+	DEC	C
+	LD	B,80H
+	JR	Z,J$4819
+;
+	POP	BC
+	SCF
+	RET
+;
+;	-----------------
+J$4819:	LD	A,01H	; 1 
+	JR	J$481E
+;
+;	-----------------
+J.481D:	XOR	A
+J$481E:	LD	(D.6069),A
+	LD	A,(D.603E)
+	AND	3FH	; "?"
+	OR	B
+	LD	(D.603E),A
+J$482A:	BIT	6,A
+	LD	B,00H
+	JR	Z,J$4832
+;
+	LD	B,40H	; "@"
+J$4832:	DI
+	LD	A,(D.603F)
+	AND	0BFH
+	OR	B
+	LD	(D.603F),A
+	EI
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.483F:	PUSH	HL
+	PUSH	BC
+	LD	HL,D.603F
+	BIT	6,(HL)
+	LD	HL,I$4864
+	LD	BC,S.4864
+	JR	Z,J$4854
+	LD	HL,I$488C
+	LD	BC,S.488C
+J$4854:	PUSH	BC
+	CPIR
+	POP	BC
+	JR	Z,J$485D
+;
+	XOR	A
+	JR	J$4861
+;
+;	-----------------
+J$485D:	DEC	BC
+	ADD	HL,BC
+	LD	A,(HL)
+	OR	A
+J$4861:	POP	BC
+	POP	HL
+	RET
+;
+;	-----------------
+I$4864:
+	DEFB    "1234567890*#ABCDHT<:"
+        DEFB    11H,12H,13H,14H,15H,16H,17H,18H,19H,1AH,1BH,1CH,1DH,1EH,1FH,10H,"H","T","<",":"
+
+S.4864	EQU	($-I$4864)/2
+
+I$488C:
+	DEFB    "1234567890HT<:"
+        DEFB    01H,02H,03H,04H,05H,06H,07H,08H,09H,0AH,"H","T","<",":"
+
+S.488C	EQU	($-I$488C)/2
+
+	LD	A,(D$CDF5)
+
+;	  Subroutine modem interrupt handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$48A8:	PUSH	AF
+	CALL	C.48B4			; update carrier status
+	CALL	C$4A3A			; update incoming call/data status
+	CALL	C$4A93			; update dial tone status
+	POP	AF
+	RET
+
+;	  Subroutine update carrier status
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.48B4:	LD	HL,D.605A
+	LD	A,(HL)
+	OR	A
+	JR	Z,J$48C8
+	JP	P,J$48E2
+	CALL	C$4DF0
+;
+	INC	HL
+	LD	A,(HL)
+	JR	C,J$48CB
+;
+	XOR	A
+J$48C6:	LD	(HL),A
+	RET
+;
+;	-----------------
+J$48C8:	JP	C.426C
+;
+;	-----------------
+J$48CB:	CP	0FH	; 15 
+	JR	Z,J$48D2
+J$48CE	EQU	$-1
+;
+	INC	A
+	JR	J$48C6
+J$48D1	EQU	$-1
+;
+;	-----------------
+J$48D2:	LD	(HL),00H
+	DEC	HL
+	LD	A,(HL)
+	AND	7FH
+	LD	(HL),A
+	CALL	C.4EC2
+;
+	BIT	6,A
+	RET	NZ
+;
+J$48DF:	JP	C.4E87
+;
+;	-----------------
+J$48E2:	PUSH	HL
+	DEC	A
+	LD	C,A
+	LD	B,00H
+	LD	A,(D.6070)
+	OR	A
+	LD	HL,I$490F
+	JR	Z,J$48F3
+	LD	HL,I$48FB
+J$48F3:	ADD	HL,BC
+	ADD	HL,BC
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	POP	HL
+	PUSH	DE
+	RET
+I$48FB:	INC	HL
+	LD	C,C
+	LD	C,C
+	LD	C,C
+	LD	H,(HL)
+	LD	C,C
+	LD	(HL),H
+	LD	C,C
+	JP	M,J.FA48
+;
+	LD	C,B
+	JP	M,J$8D48
+;
+	LD	C,C
+	SBC	A,B
+	LD	C,C
+	XOR	A
+	LD	C,C
+I$490F:	JP	NZ,J$CD49
+;
+	LD	C,C
+	CALL	PO,C$E949
+;
+	LD	C,C
+	JP	M,J.FA48
+;
+	LD	C,B
+	JP	M,J$0248
+;
+	LD	C,D
+	RRCA
+	LD	C,D
+	DEC	H
+	LD	C,D
+	CALL	C.4FAA
+;
+	BIT	4,A
+	JR	Z,J$4932
+;
+	BIT	3,A
+	RET	Z
+;
+	CALL	C.426C
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+J$4932:	AND	0EH	; 14 
+	CP	08H	; 8 
+	RET	NZ
+;
+	LD	A,(D.6036)
+	CP	1BH
+	RET	C
+;
+	CALL	C.4EB0
+;
+	CALL	C.4E93
+;
+	CALL	C.4E7E
+;
+	LD	(HL),03H	; 3 
+	RET
+;
+;	-----------------
+?.4949:	CALL	C.4FAA
+;
+	BIT	4,A
+	JR	Z,J$4961
+;
+	LD	A,(D.6036)
+	CP	1BH
+	RET	C
+;
+	CALL	C.4EB0
+;
+	CALL	C.4E93
+;
+	CALL	C.4E7E
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+J$4961:	CALL	C.4E87
+;
+	DEC	(HL)
+	RET
+;
+;	-----------------
+?.4966:	CALL	C.4FAA
+;
+	BIT	4,A
+	RET	NZ
+;
+	BIT	3,A
+	RET	Z
+;
+	CALL	C.426C
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+?.4974:	CALL	C.4FAA
+;
+	BIT	3,A
+	JR	Z,J$4987
+;
+	LD	A,(D.6036)
+	CP	3CH	; "<"
+	RET	C
+;
+	LD	(HL),84H
+	CALL	C.4EBA
+;
+	RET
+;
+;	-----------------
+J$4987:	CALL	C.4E87
+;
+	LD	(HL),01H	; 1 
+	RET
+;
+;	-----------------
+?.498D:	CALL	C.4FAA
+;
+	BIT	3,A
+	RET	Z
+;
+	CALL	C.426C
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+?.4998:	CALL	C.4FAA
+;
+	BIT	3,A
+	JR	Z,J.49AD
+;
+	LD	A,(D.6036)
+	CP	10H	; 16 
+	RET	C
+;
+	CALL	C.426C
+;
+	CALL	C.4E93
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+J.49AD:	DEC	(HL)
+	RET
+;
+;	-----------------
+?.49AF:	CALL	C.4FAA
+;
+	BIT	3,A
+	JR	Z,J.49AD
+;
+	LD	A,(D.6036)
+	CP	2EH	; "."
+	RET	C
+;
+	LD	(HL),8AH
+	CALL	C.4EBA
+;
+	RET
+;
+;	-----------------
+?.49C2:	CALL	C.4FAA
+;
+	BIT	3,A
+	RET	Z
+;
+	CALL	C.426C
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+?.49CD:	CALL	C.4FAA
+;
+	BIT	3,A
+	JR	Z,J$49DF
+;
+	LD	A,(D.6036)
+	CP	1BH
+	RET	C
+;
+	CALL	C.4E7E
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+J$49DF:	CALL	C.4E87
+;
+	DEC	(HL)
+	RET
+;
+;	-----------------
+?.49E4:	CALL	C.426C
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+?.49E9:	CALL	C.4FAA
+;
+	BIT	3,A
+	JR	Z,J$49FC
+;
+	LD	A,(D.6036)
+	CP	3CH	; "<"
+	RET	C
+;
+	LD	(HL),84H
+	CALL	C.4EBA
+;
+	RET
+;
+;	-----------------
+J$49FC:	CALL	C.4E87
+;
+	LD	(HL),01H	; 1 
+	RET
+;
+;	-----------------
+?.4A02:	CALL	C.4FAA
+;
+	AND	0EH	; 14 
+	CP	08H	; 8 
+	RET	NZ
+;
+	CALL	C.426C
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+?.4A0F:	CALL	C.4FAA
+;
+	AND	0EH	; 14 
+	CP	08H	; 8 
+	JR	NZ,J.4A23
+;
+	LD	A,(D.6036)
+	CP	10H	; 16 
+	RET	C
+;
+	CALL	C.426C
+;
+	INC	(HL)
+	RET
+;
+;	-----------------
+J.4A23:	DEC	(HL)
+	RET
+;
+;	-----------------
+?.4A25:	CALL	C.4FAA
+;
+	AND	0EH	; 14 
+	CP	08H	; 8 
+	JR	NZ,J.4A23
+;
+	LD	A,(D.6036)
+	CP	2EH	; "."
+	RET	C
+;
+	LD	(HL),8AH
+	CALL	C.4EBA
+;
+	RET
+
+;	  Subroutine update incoming call/data status
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$4A3A:	LD	A,(D.605D)
+	BIT	0,A
+	LD	A,00H
+	JR	Z,J.4A6B
+;
+	LD	IX,I$6056
+	IN	A,(23H)
+	BIT	6,A
+	CALL	C.4A6F
+	LD	IX,I$6058
+	IN	A,(23H)
+	BIT	7,A
+	CALL	C.4A6F
+	LD	HL,I$6059
+	LD	A,(D$6057)
+	AND	(HL)
+	JR	Z,J.4A6B
+	LD	A,(D.6054)
+	OR	A
+	RET	NZ
+;
+	CPL
+	LD	(D.6055),A
+J.4A6B:	LD	(D.6054),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4A6F:	LD	A,(IX)
+	JR	NZ,J$4A8C
+;
+	ADD	A,07H	; 7 
+	CP	11H	; 17 
+	JR	C,J.4A7C
+;
+	LD	A,10H	; 16 
+J.4A7C:	LD	(IX),A
+	CP	03H	; 3 
+	JR	C,J$4A87
+;
+	CP	0CH	; 12 
+	RET	C
+;
+	LD	A,0AFH
+J$4A87	EQU	$-1
+	LD	(IX+1),A
+	RET
+;
+;	-----------------
+J$4A8C:	DEC	A
+	JP	P,J.4A7C
+;
+	XOR	A
+	JR	J.4A7C
+
+;	  Subroutine update dial tone status
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$4A93:	LD	A,(D.605D)
+	BIT	0,A
+	RET	NZ
+	LD	A,(X.606E)
+	OR	A
+	RET	Z
+	LD	IY,I.606A
+	LD	A,(IY+1)
+	OR	A
+	JP	M,J$4B34
+	CALL	C$5075
+	AND	03H	; 3 
+	LD	L,A
+	LD	A,(D$6373)
+	AND	03H	; 3 
+	CP	L
+	JP	NZ,J.4B2E
+	LD	A,(D.6035)
+	CP	0AH	; 10 
+	JP	NC,J.4B2E
+	DI
+	CALL	C.508A
+	LD	HL,D.61CB
+	JR	NZ,J$4AD0
+	DEC	(HL)
+	JP	P,J.4AD2
+	INC	(HL)
+	JR	J.4AD2
+J$4AD0:	LD	(HL),03H	; 3 
+J.4AD2:	LD	A,(HL)
+	OR	A
+	JR	NZ,J$4B00
+	INC	(IY+2)
+	LD	A,(IY+2)
+	CP	24H	; "$"
+	JR	C,J$4AEB
+	DEC	(IY+2)
+	LD	(IY+1),00H
+	LD	A,0FFH
+	JR	J$4AF8
+J$4AEB:	LD	A,(IY)
+	CP	2AH	; "*"
+	JR	NC,J.4B2E
+	CP	18H
+	JR	C,J$4AFB
+	LD	A,0FEH
+J$4AF8:	LD	(X.606E),A
+J$4AFB:	LD	(IY),00H
+	RET
+J$4B00:	LD	A,(IY+2)
+	LD	(IY+2),00H
+	CP	24H	; "$"
+	JR	NC,J.4B20
+	CP	18H
+	JR	C,J.4B20
+	LD	A,(X.606E)
+	CP	0FEH
+	JR	NZ,J.4B20
+	LD	A,(IY+1)
+	INC	A
+	JP	M,J.4B20
+	LD	(IY+1),A
+J.4B20:	LD	A,0FFH
+	LD	(X.606E),A
+	INC	(IY)
+	LD	A,(IY)
+	CP	64H	; "d"
+	RET	C
+J.4B2E:	LD	A,0FEH
+	LD	(IY+1),A
+	RET
+J$4B34:	CALL	C.4FAA
+	AND	08H	; 8 
+	JR	Z,J$4B40
+	LD	A,(D.606D)
+	INC	A
+	RET	Z
+J$4B40:	LD	(D.606D),A
+	RET
+;
+;	-----------------
+?.4B44:	DI
+	LD	A,(D.6055)
+	OR	A
+	LD	A,00H
+	LD	(D.6055),A
+	EI
+	RET
+
+;	  Subroutine interrupt handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$4B50:	LD	A,(D.603F)
+	BIT	3,A			; port open ?
+	RET	Z			; nope, quit
+	IN	A,(2DH)
+	AND	02H			; byte in receiver ?
+	RET	Z			; nope, quit
+	IN	A,(2CH)			; read byte from receiver
+	LD	HL,D.603D
+	AND	(HL)
+	LD	C,A
+	CALL	C.4FEF			; read receive status
+	LD	B,A
+	OR	A			; error ?
+	JR	NZ,J$4B82		; yep,
+	LD	A,(D.603E)
+	BIT	0,A
+	JR	Z,J.4B93
+	LD	HL,D.603F
+	LD	A,C
+	CP	11H	; 17 
+	JR	Z,J$4B7F
+	CP	13H	; 19 
+	JR	NZ,J.4B93
+	SET	2,(HL)
+	RET
+J$4B7F:	RES	2,(HL)
+	RET
+J$4B82:	AND	20H	; " "
+	JR	Z,J.4BAB
+	LD	A,C
+	AND	A
+	JR	NZ,J.4BAB
+	LD	HL,D.603F
+	SET	4,(HL)
+	LD	B,00H
+	JR	J.4BAB
+J.4B93:	LD	A,(D.603E)
+	BIT	4,A
+	JR	Z,J.4BAB
+	LD	HL,D.603F
+	LD	A,C
+	SUB	0FH	; 15 
+	JR	NZ,J$4BA5
+	RES	7,(HL)
+	RET
+;
+;	-----------------
+J$4BA5:	INC	A
+	JR	NZ,J.4BAB
+;
+	SET	7,(HL)
+	RET
+;
+;	-----------------
+J.4BAB:	LD	A,C
+	LD	(D.612B),A
+J$4BAF:	LD	DE,(D.6049)
+	LD	HL,(D.6051)
+	OR	A
+	SBC	HL,DE
+	RET	Z
+;
+	PUSH	BC
+	CALL	C$4CAC
+;
+	POP	BC
+	LD	A,(D.603E)
+	BIT	4,A
+	LD	A,C
+	JR	Z,J.4BD5
+;
+	CP	20H	; " "
+	JR	C,J.4BD5
+;
+	LD	A,(D.603F)
+	BIT	7,A
+	LD	A,C
+	JR	Z,J.4BD5
+;
+	OR	80H
+J.4BD5:	LD	(HL),A
+	PUSH	HL
+	LD	DE,(D.6049)
+	LD	HL,(D.6051)
+	PUSH	HL
+	OR	A
+	SBC	HL,DE
+	JR	NZ,J$4BE6
+;
+	SET	7,B
+J$4BE6:	EX	(SP),HL
+	SRL	H
+	RR	L
+	SRL	H
+	RR	L
+	POP	DE
+	EX	DE,HL
+	OR	A
+	SBC	HL,DE
+	POP	HL
+	CALL	C,C.4CEB
+;
+	DI
+	LD	A,B
+	INC	HL
+	LD	(HL),A
+	DEC	HL
+	AND	A
+	RET	NZ
+;
+	LD	A,(D.603E)
+	BIT	3,A
+	RET	Z
+;
+	LD	A,(D.612B)
+	SUB	0DH	; 13 
+	RET	NZ
+;
+	LD	(D.612B),A
+	LD	C,0AH	; 10 
+	JP	J$4BAF
+;
+;	-----------------
+?.4C13:	LD	DE,(D.6049)
+	LD	HL,(D.6051)
+	OR	A
+	SBC	HL,DE
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4C1E:	PUSH	AF
+	LD	A,C
+	OR	A
+	LD	A,(D.603E)
+	SET	1,A
+	JR	NZ,J$4C2A
+	RES	1,A
+J$4C2A:	LD	(D.603E),A
+	POP	AF
+	RET
+;
+;	-----------------
+?.4C2F:	LD	A,D
+	INC	A
+	JR	NZ,J$4C35
+;
+	LD	A,03H	; 3 
+J$4C35:	SUB	03H	; 3 
+	CP	02H	; 2 
+	CCF
+	RET	C
+;
+	LD	(D.6070),A
+	DI
+	CALL	C.4F0B
+;
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4C44:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+J$4C47:	EI
+	CALL	C.41D0
+;
+	JR	C,J$4C7A
+;
+	LD	DE,(D.6049)
+	LD	A,E
+	OR	D
+	JR	NZ,J$4C5A
+;
+	CALL	C.4CD5
+;
+	JR	J$4C47
+;
+;	-----------------
+J$4C5A:	LD	HL,I$0003
+	SBC	HL,DE
+	CALL	NC,C.4CD5
+;
+	DI
+	CALL	C$4CA2
+;
+	LD	C,(HL)
+	LD	B,80H
+	INC	HL
+	LD	A,(HL)
+	LD	(D.6040),A
+	AND	A
+	JR	Z,J$4C72
+;
+	INC	B
+J$4C72:	LD	A,C
+	OR	A
+	DEC	B
+J$4C75:	EI
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+J$4C7A:	PUSH	AF
+	POP	BC
+	RES	7,C
+	PUSH	BC
+	POP	AF
+	JR	J$4C75
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4C82:	PUSH	DE
+	LD	HL,(D.6043)
+	ADD	HL,DE
+	LD	DE,(D.6051)
+	PUSH	HL
+	OR	A
+	SBC	HL,DE
+	JR	C,J.4C96
+;
+	EX	DE,HL
+	POP	DE
+	SBC	HL,DE
+	PUSH	HL
+J.4C96:	LD	HL,(D.604F)
+	LD	DE,I$0009
+	ADD	HL,DE
+	POP	DE
+	ADD	HL,DE
+	ADD	HL,DE
+	POP	DE
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4CA2:	LD	IX,D.6043
+	LD	HL,(D.6049)
+	DEC	HL
+	JR	J$4CB4
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4CAC:	LD	IX,D.6041
+	LD	HL,(D.6049)
+	INC	HL
+J$4CB4:	LD	(D.6049),HL
+	PUSH	DE
+	LD	L,(IX)
+	LD	H,(IX+1)
+	PUSH	HL
+	INC	HL
+	PUSH	HL
+	LD	DE,(D.6051)
+	OR	A
+	SBC	HL,DE
+	JR	NZ,J$4CCC
+;
+	POP	DE
+	LD	A,0E1H
+J$4CCC	EQU	$-1
+	LD	(IX),L
+	LD	(IX+1),H
+	JR	J.4C96
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4CD5:	DI
+	LD	A,(D.603F)
+	BIT	1,A
+	RET	Z
+;
+	PUSH	BC
+	LD	C,11H	; 17 
+	CALL	C.4D03
+;
+	POP	BC
+	PUSH	HL
+	LD	HL,D.603F
+	RES	1,(HL)
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4CEB:	DI
+	LD	A,(D.603F)
+	BIT	1,A
+	RET	NZ
+;
+	PUSH	HL
+	LD	HL,D.603F
+	SET	1,(HL)
+	POP	HL
+	PUSH	BC
+	LD	C,13H	; 19 
+	CALL	C.4D03
+;
+	POP	BC
+	JP	C.4FB2
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4D03:	LD	A,(D.603E)
+	BIT	0,A
+	RET	Z
+;
+	CALL	C.4FB2
+;
+	LD	A,C
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4D0D:	OUT	(2CH),A
+	RET
+
+;	  Subroutine RS232.SNDCHR
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.4D10:	PUSH	BC
+	LD	C,A
+	CALL	C$4D18
+;
+	LD	A,C
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4D18:	EI
+	PUSH	BC
+	LD	C,A
+	LD	A,(D.603E)
+	BIT	4,A
+	JR	Z,J.4D55
+;
+	LD	A,(D.603F)
+	BIT	0,A
+	JR	NZ,J$4D3F
+;
+	BIT	7,C
+	JR	Z,J.4D55
+;
+	LD	A,0EH	; 14 
+	CALL	C.4D57
+;
+	JR	C,J.4DA2
+;
+	JR	Z,J.4DA2
+;
+	PUSH	HL
+	LD	HL,D.603F
+	SET	0,(HL)
+	POP	HL
+	JR	J.4D53
+;
+;	-----------------
+J$4D3F:	BIT	7,C
+	JR	NZ,J.4D53
+;
+	LD	A,0FH	; 15 
+	CALL	C.4D57
+;
+	JR	C,J.4DA2
+;
+	JR	Z,J.4DA2
+;
+	PUSH	HL
+	LD	HL,D.603F
+	RES	0,(HL)
+	POP	HL
+J.4D53:	RES	7,C
+J.4D55:	LD	A,C
+	POP	BC
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4D57:	PUSH	HL
+	LD	HL,D.603E
+	BIT	2,(HL)
+	POP	HL
+	JR	Z,J.4D76
+;
+	CP	0AH	; 10 
+	JR	NZ,J.4D76
+;
+	LD	A,(D.603F)
+	BIT	5,A
+	LD	A,0AH	; 10 
+	JR	Z,J.4D76
+;
+	PUSH	HL
+	LD	HL,D.603F
+	RES	5,(HL)
+	POP	HL
+	AND	A
+	RET
+;
+;	-----------------
+J.4D76:	PUSH	BC
+	LD	C,A
+	PUSH	DE
+	CALL	C$4DBA
+;
+	POP	DE
+	JR	C,J.4DA2
+;
+	JR	Z,J.4DA2
+;
+	CALL	C.50B6
+;
+	JR	C,J.4DA2
+;
+	JR	Z,J.4DA2
+;
+	DI
+	CALL	C.4FB2
+;
+	LD	A,C
+	CALL	C$4D0D
+;
+	EI
+	PUSH	HL
+	LD	HL,D.603F
+	CP	0DH	; 13 
+	JR	NZ,J$4D9D
+;
+	SET	5,(HL)
+	JR	J$4D9F
+;
+;	-----------------
+J$4D9D:	RES	5,(HL)
+J$4D9F:	POP	HL
+	XOR	A
+	INC	A
+J.4DA2:	CALL	C.50A4
+;
+	JR	C,J$4DA9
+;
+	JR	NZ,J$4DB7
+;
+J$4DA9:	LD	IX,I$0156
+	CALL	C$4298
+;
+	PUSH	HL
+	LD	HL,D.603F
+	RES	2,(HL)
+	POP	HL
+J$4DB7:	LD	A,C
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4DBA:	LD	A,(D.603E)
+	BIT	0,A
+	JR	Z,J.4DDC
+;
+	CALL	C.426C
+;
+J$4DC4:	EI
+	CALL	C.41D0
+;
+	DI
+	RET	C
+;
+	LD	A,(D.603F)
+	BIT	2,A
+	JR	Z,J.4DDC
+;
+	CALL	C.50CA
+;
+	CCF
+	RET	C
+;
+	CALL	C.4DDF
+;
+	RET	Z
+;
+	JR	J$4DC4
+;
+;	-----------------
+J.4DDC:	XOR	A
+	INC	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4DDF:	PUSH	HL
+	LD	HL,D.602B
+	LD	A,(HL)
+	OR	A
+	JR	NZ,J$4DEA
+;
+	INC	A
+	JR	J$4DEE
+;
+;	-----------------
+J$4DEA:	LD	A,(D$603A)
+	CP	(HL)
+J$4DEE:	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4DF0:	PUSH	BC
+	LD	B,A
+	CALL	C.4FAA
+;
+	OR	A
+	BIT	3,A
+	JR	NZ,J$4DFB
+;
+	SCF
+J$4DFB:	LD	A,B
+	POP	BC
+	RET
+;
+;	-----------------
+?.4DFE:	XOR	A
+	LD	(D.606F),A
+	LD	(D.61C4),A
+	LD	HL,I$F55E
+	LD	E,04H	; 4 
+	LD	C,78H	; "x"
+	JP	J.443E			; RS232.OPEN
+;
+;	-----------------
+?.4E0F:	LD	A,03H	; 3 
+J$4E11:	LD	(D.606F),A
+	LD	(D.61C4),A
+	JP	J.452C			; RS232.CLOSE
+;
+;	-----------------
+?.4E1A:	XOR	A
+	JR	J$4E11
+;
+;	-----------------
+?.4E1D:	LD	A,(D.606D)
+	CP	46H	; "F"
+	RET
+;
+;	-----------------
+?.4E23:	PUSH	BC
+	CALL	C.4E63
+;
+	LD	C,12H	; 18 
+	CALL	C.47EE
+;
+	CALL	C.4E56
+;
+	POP	BC
+	RET
+
+;	  Subroutine RS232.SNDBRK
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$4E31:	CALL	C.4E63
+	EX	DE,HL
+	LD	A,(D.6070)
+	OR	A
+	JR	Z,J$4E45
+	SRL	L
+	RR	H
+	LD	A,H
+	OR	L
+	JR	NZ,J$4E46
+	INC	HL
+	DEFB	03EH
+J$4E45:	ADD	HL,HL
+J$4E46:	EX	DE,HL
+	LD	C,01H	; 1 
+J$4E49:	CALL	C.41D0
+	JR	C,C.4E56
+	CALL	C.47EE
+	DEC	DE
+	LD	A,D
+	OR	E
+	JR	NZ,J$4E49
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.4E56:	DI
+	PUSH	AF
+	LD	A,(D.6060)
+	AND	3FH	; "?"
+J$4E5D:	CALL	C.4F91
+	EI
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4E63:	DI
+	PUSH	AF
+	LD	A,(D.6060)
+	OR	0C0H
+	JR	J$4E5D
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4E6C:	PUSH	AF
+	DI
+	LD	A,(D.605F)
+	RES	0,A
+	JR	J.4E8E
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4E75:	PUSH	AF
+	DI
+	LD	A,(D.605F)
+	SET	0,A
+	JR	J.4E8E
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4E7E:	PUSH	AF
+	DI
+	LD	A,(D.605F)
+	SET	1,A
+	JR	J.4E8E
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4E87:	PUSH	AF
+	DI
+	LD	A,(D.605F)
+	RES	1,A
+J.4E8E:	CALL	C.4F89
+;
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4E93:	PUSH	AF
+	DI
+	LD	A,(D.6060)
+	RES	4,A
+	JR	J$4EA3
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4E9C:	PUSH	AF
+	DI
+	LD	A,(D.6060)
+	SET	4,A
+J$4EA3:	CALL	C.4F91
+;
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4EA8:	PUSH	AF
+	LD	A,21H	; "!"
+J.4EAB:	CALL	C.4F9A
+;
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4EB0:	PUSH	AF
+	LD	A,00H
+	JR	J.4EAB
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4EB5:	PUSH	AF
+	LD	A,40H	; "@"
+	JR	J.4EAB
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4EBA:	PUSH	AF
+	LD	A,(D.603C)
+	OR	04H	; 4 
+	JR	J$4EC8
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4EC2:	PUSH	AF
+	LD	A,(D.603C)
+	AND	0FBH
+J$4EC8:	CALL	C.4FC0
+;
+	POP	AF
+	RET
+
+;	  Subroutine MODEM.LINSEL
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$4ECD:	OR	A
+	JR	NZ,J.4EE8
+;
+	CPL
+	AND	A
+	JR	Z,J.4EE8
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4ED4:	DI
+	PUSH	AF
+	LD	A,(D.605D)
+	SET	5,A
+	RES	0,A
+	JR	J.4EFA
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4EDF:	DI
+	PUSH	AF
+	LD	A,(D.605D)
+	RES	0,A
+	JR	J.4EFA
+;
+;	-----------------
+J.4EE8:	DI
+	PUSH	AF
+	LD	A,(D.605D)
+	RES	5,A
+	SET	0,A
+	JR	J.4EFA
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4EF3:	DI
+	PUSH	AF
+	LD	A,(D.605D)
+	SET	0,A
+J.4EFA:	CALL	C.4F04
+	POP	AF
+	RET
+;
+;	-----------------
+?.4EFF:	AND	A
+	JR	Z,C.4EF3
+;
+	JR	C.4EDF
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4F04:	DI
+	LD	(D.605D),A
+	OUT	(24H),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4F0B:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	A,(D.6070)
+	OR	A
+	JR	NZ,J$4F46
+;
+	CALL	C$4F6F
+;
+	DI
+	LD	A,(D.605F)
+	AND	02H	; 2 
+	OR	0B1H
+J$4F1F:	LD	B,A
+	LD	A,(D.603E)
+	BIT	1,A
+	JR	Z,J$4F29
+;
+	RES	0,B
+J$4F29:	LD	A,B
+	CALL	C.4F89
+;
+	LD	A,(D.6060)
+	AND	0F0H
+	OR	08H	; 8 
+	CALL	C.4F91
+;
+	LD	A,(D.6061)
+	AND	6FH	; "o"
+	OR	00H
+	CALL	C.4F9A
+;
+	POP	BC
+	POP	DE
+	POP	HL
+	EI
+	RET
+;
+;	-----------------
+J$4F46:	CALL	C$4F7C
+;
+	LD	HL,I$4F5F
+	LD	A,(D.603B)
+	RRCA
+	RRCA
+	AND	0FH	; 15 
+	LD	D,00H
+	LD	E,A
+	ADD	HL,DE
+	LD	A,(D.605F)
+I.4F58	EQU	$-2
+	AND	02H	; 2 
+	OR	(HL)
+	JR	J$4F1F
+;
+;	-----------------
+I$4F5F:	LD	DE,I.1511
+	ADD	HL,DE
+	LD	DE,I.1915
+	DEC	E
+	LD	DE,I.1511
+	ADD	HL,DE
+	LD	DE,I.1915
+	DEC	E
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4F6F:	LD	A,0B6H
+	OUT	(87H),A
+	LD	A,80H
+	OUT	(86H),A
+	LD	A,01H	; 1 
+	OUT	(86H),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4F7C:	LD	A,0B6H
+	OUT	(87H),A
+	LD	A,60H	; "`"
+	OUT	(86H),A
+	LD	A,00H
+	OUT	(86H),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4F89:	PUSH	HL
+	PUSH	AF
+	LD	HL,D.605F
+	XOR	A
+	JR	J.4FA1
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4F91:	PUSH	HL
+	PUSH	AF
+	LD	HL,D.6060
+	LD	A,01H	; 1 
+	JR	J.4FA1
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4F9A:	PUSH	HL
+	PUSH	AF
+	LD	HL,D.6061
+	LD	A,03H	; 3 
+J.4FA1:	DI
+	OUT	(28H),A
+	POP	AF
+	OUT	(29H),A
+	LD	(HL),A
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4FAA:	LD	A,02H	; 2 
+	DI
+	OUT	(28H),A
+	IN	A,(29H)
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4FB2:	PUSH	AF
+J$4FB3:	EI
+	NOP
+	DI
+	IN	A,(2DH)
+	AND	05H	; 5 
+	CP	05H	; 5 
+	JR	NZ,J$4FB3
+;
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.4FC0:	OUT	(2DH),A
+	LD	(D.603C),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$4FC6:	XOR	A
+	OUT	(2DH),A
+	PUSH	AF
+	POP	AF
+	OUT	(2DH),A
+	PUSH	AF
+	POP	AF
+	OUT	(2DH),A
+	PUSH	AF
+	POP	AF
+	LD	A,40H	; "@"
+	OUT	(2DH),A
+	PUSH	AF
+	POP	AF
+	LD	A,(D.603B)
+	OUT	(2DH),A
+	PUSH	AF
+	POP	AF
+	IN	A,(2CH)
+	CALL	C.4FEF
+	LD	A,(D.603C)
+	OR	01H	; 1 
+	CALL	C.4FC0
+;
+	IN	A,(2CH)
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.4FEF:	IN	A,(2DH)
+	AND	38H	; "8"
+	PUSH	AF
+	LD	A,(D.603C)
+	PUSH	AF
+	OR	10H	; 16 
+	CALL	C.4FC0
+	POP	AF
+	CALL	C.4FC0
+	POP	AF
+	RET
+
+;	  Subroutine RS232.STAT
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$5003:	PUSH	AF
+	LD	L,18H
+	LD	A,(D.6054)
+	OR	A
+	JR	Z,J$500E
+;
+	LD	L,1AH
+J$500E:	DI
+	LD	A,(D.603F)
+	BIT	4,A
+	JR	Z,J$501D
+;
+	SET	2,L
+	RES	4,A
+	LD	(D.603F),A
+J$501D:	CALL	C.50CA
+;
+	JR	NC,J$5024
+;
+	SET	0,L
+J$5024:	CALL	C.4FAA
+;
+	EI
+	BIT	0,A
+	LD	H,00H
+	JR	Z,J$5030
+;
+	LD	H,02H	; 2 
+J$5030:	LD	A,(D.6040)
+	OR	H
+	LD	H,A
+	POP	AF
+	RET
+
+;	  Subroutine MODEM.NCUSTA
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$5037:	PUSH	AF
+	LD	HL,0
+	LD	A,(D.6054)
+	OR	A			; incoming call flag set ?
+	JR	Z,J$5043		; nope,
+	SET	0,L
+J$5043:	LD	A,(D.603E)
+	AND	0C0H			; dailer mode
+	JR	Z,J.505A
+	CP	40H
+	JR	Z,J$5058
+	CP	0C0H
+	JR	Z,J$5054
+	SET	1,L
+J$5054:	SET	2,L
+	JR	J.505A
+J$5058:	SET	1,L
+J.505A:	IN	A,(23H)
+	CPL
+	AND	0C0H			; line polarity
+	RRA
+	RRA
+	RRA
+	OR	L
+	LD	L,A
+	CALL	C.508A			; dail tone detected ?
+	JR	Z,J$506B
+	SET	6,L
+J$506B:	IN	A,(23H)
+	BIT	5,A
+	JR	NZ,J$5073
+	SET	7,L
+J$5073:	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$5075:	PUSH	BC
+	IN	A,(23H)
+	RLCA
+	RLCA
+	AND	83H
+	LD	B,A
+	LD	A,(D.605D)
+	RRA
+	RRA
+	AND	08H	; 8 
+	OR	B
+	CPL
+	AND	8FH
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.508A:	CALL	C.4FAA
+;
+	BIT	1,A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$5090:	PUSH	AF
+	PUSH	BC
+	XOR	03H	; 3 
+	LD	C,0FFH
+	JR	Z,J$509D
+;
+	LD	B,A
+J$5099:	SRL	C
+	DJNZ	J$5099
+;
+J$509D:	LD	A,C
+	LD	(D.603D),A
+	POP	BC
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.50A4:	PUSH	HL
+	LD	HL,D.6040
+	LD	(HL),00H
+	JR	C,J$50B2
+;
+	JR	NZ,J.50B4
+;
+	SET	6,(HL)
+	JR	J.50B4
+;
+;	-----------------
+J$50B2:	SET	2,(HL)
+J.50B4:	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.50B6:	CALL	C.426C
+;
+J$50B9:	CALL	C.4DDF
+;
+	RET	Z
+;
+	CALL	C.41D0
+;
+	EI
+	RET	C
+;
+	CALL	C.50CA
+;
+	JR	NC,J$50B9
+;
+	XOR	A
+	INC	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.50CA:	LD	A,(D.605A)
+	RLCA
+	RET
+;
+;	-----------------
+?.50CF:	DI
+	XOR	A
+	LD	(D.61CB),A
+	LD	HL,I.606A
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	INC	HL
+	DEC	A
+	LD	(HL),A
+	RET
+;
+;	-----------------
+?.50E2:	LD	A,(D.606B)
+	INC	A
+	RET	Z
+;
+	LD	A,0FFH
+	LD	(D.606B),A
+	RET
+;
+;	-----------------
+?.50ED:	XOR	A
+	LD	(X.606E),A
+	RET
+;
+;	-----------------
+?.50F2:	LD	A,(D.606B)
+	RET
+;
+;	-----------------
+?.50F6:	SCF
+	RET
+
+;	  Subroutine MODEM.CONFIG
+;	     Inputs  ________________________
+;	     Outputs ________________________
+J$50F8:	LD	H,00H
+	LD	L,0CH	; 12 
+	OR	A
+	RET	Z
+;
+	LD	L,0FFH
+	DEC	A
+	RET	Z
+;
+	LD	L,03H	; 3 
+	DEC	A
+	RET	Z
+;
+	LD	HL,I$11A7
+	DEC	A
+	RET	Z
+;
+	SCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C$510D:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	L,(IY+8)
+	LD	H,(IY+9)                ; receiver baudrate
+	CALL	C.5143			; convert baudrate to baudrate id
+	OR	A			; not specified ?
+	JR	Z,J.513C		; yep, modem mode 0
+	LD	C,A			; store baudrate id
+	LD	L,(IY+10)
+	LD	H,(IY+11)               ; transmitter baudrate
+	CALL	C.5143			; convert baudrate to baudrate id
+	OR	A			; not specified ?
+	JR	Z,J.513C		; yep, modem mode 0
+	LD	HL,I$5158
+	LD	D,0
+	RLCA
+	RLCA				; transmitter baudrate id to b3-b2
+	LD	E,A
+	ADD	HL,DE
+	LD	E,C			; receiver baudrate id
+	ADD	HL,DE
+	LD	A,(HL)
+	LD	E,A
+	INC	A
+	LD	A,00H
+	JR	Z,J.513C
+	LD	A,E
+J.513C:	LD	(D.6070),A		; update modem mode
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+
+;	  Subroutine convert baudrate to baudrate id
+;	     Inputs  ________________________
+;	     Outputs ________________________
+C.5143:	LD	A,H
+	OR	L
+	RET	Z
+	LD	A,1
+	LD	DE,300
+	SBC	HL,DE
+	RET	Z
+	INC	A
+	LD	DE,1200
+	OR	A
+	SBC	HL,DE
+	RET	Z
+	INC	A
+	RET
+I$5158:
+; default transmitter speed
+
+	DEFB	0FFH                    ; default receiver speed
+        DEFB	0FFH                    ; 300 bps receiver speed
+        DEFB	0FFH                    ; 1200 bps receiver speed
+        DEFB	0FFH                    ; other receiver speed
+
+; 300 bps transmitter speed
+
+        DEFB	0FFH                    ; default receiver speed
+        DEFB	0                       ; 300 bps receiver speed
+        DEFB	0                       ; 1200 bps receiver speed
+        DEFB	0                       ; other receiver speed
+
+; 1200 bps transmitter speed
+
+        DEFB	0FFH                    ; default receiver speed
+        DEFB	0                       ; 300 bps receiver speed
+        DEFB	1                       ; 1200 bps receiver speed
+        DEFB	1                       ; other receiver speed
+
+; other transmitter speed
+
+        DEFB	0FFH                    ; default receiver speed
+        DEFB	0                       ; 300 bps receiver speed
+        DEFB	1                       ; 1200 bps receiver speed
+        DEFB	0FFH                    ; other receiver speed
+
+	END

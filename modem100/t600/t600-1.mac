@@ -90,7 +90,7 @@ J$4064:	PUSH	HL
 	AND	A			; function 0, set transmitter power ?
 	JP	Z,J$407F		; yep,
 	DEC	A			; function 1 ?
-	JP	Z,J$40C8		; quit with error
+	JP	Z,J$40C8		; yep, quit with error
 	DEC	A			; function 2, set equalizer mode ?
 	JP	Z,J$40CB		; yep,
 J.407A:	SCF
@@ -122,20 +122,20 @@ J.409D:	LD	A,H
 	DI
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40A0
+	DEFW	C.40A0			; initialize NCU registers 0-2, save NCU registers 0/1
 	LD	A,(D.6098)		; NCU register 3 backup (b6=0,b7=1)
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.409D			; write NCU register 3
 	LD	A,(D.6097)		; NCU register 3 backup (b6=0,b7=0)
-	AND	0CFH
-	OR	H
+	AND	0CFH			; clear b5,b4
+	OR	H			; update transmit power
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.409D			; write NCU register 3
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40A3
+	DEFW	C.40A3			; setup NCU registers 0-2 from saved NCU register 0/1
 	EI
 J$40C4:	OR	A			; no error
 	JP	J.407B			; quit
@@ -168,10 +168,10 @@ J.40E9:	LD	A,H
 	DI
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40A0
+	DEFW	C.40A0			; initialize NCU registers 0-2, save NCU registers 0/1
 	LD	A,(D.6098)		; NCU register 3 backup (b6=0,b7=1)
-	AND	0FCH
-	OR	H
+	AND	0FCH			; clear b1,b0
+	OR	H			; update equalizer mode
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.409D			; write NCU register 3
@@ -181,7 +181,7 @@ J.40E9:	LD	A,H
 	DEFW	C.409D			; write NCU register 3
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40A3
+	DEFW	C.40A3			; setup NCU registers 0-2 from saved NCU register 0/1
 	EI
 J$4113:	OR	A			; no error
 	JP	J.407B			; quit
@@ -190,7 +190,7 @@ J$4113:	OR	A			; no error
 	LD	B,A
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40A0
+	DEFW	C.40A0			; initialize NCU registers 0-2, save NCU registers 0/1
 	LD	A,(D.6098)		; NCU register 3 backup (b6=0,b7=1)
 	OR	B
 	CALL	C.6000
@@ -202,7 +202,7 @@ J$4113:	OR	A			; no error
 	DEFW	C.409D			; write NCU register 3
 	CALL	C.6000
 	DEFB	0
-	DEFW	C.40A3
+	DEFW	C.40A3			; setup NCU registers 0-2 from saved NCU register 0/1
 	XOR	A
 	LD	(D.60A5),A		; manual equalizer
 	POP	BC
@@ -593,6 +593,9 @@ J$431A:	XOR	A
 	LD	(D.616E),A		; reset output to printer flag
 	RET
 
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
 J$4325:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
@@ -622,9 +625,9 @@ C$432F:	OR	A
 	DEFB	0
 	DEFW	C.4052                  ; wait for received byte
 	EI
-	RET	C
-	RET	Z
-	RET	M
+	RET	C			; ?
+	RET	Z			; zero byte, quit
+	RET	M			; abort, quit
 	LD	B,A
 	LD	A,(D$6072)
 	OR	A			; literal mode ?
@@ -676,7 +679,7 @@ J$4393:	LD	A,(D.6171)
 	JR	NZ,J$43E4		; yep,
 	BIT	1,(HL)
 	JR	NZ,J$43C6
-	CP	20H	; " "
+	CP	" "
 	JR	Z,J$43A6
 	CP	0A0H
 	JR	C,J$43AA

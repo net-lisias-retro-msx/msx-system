@@ -208,10 +208,10 @@ I$40A5:	JP	C.42D7			; handle option
 ?.40AE:	JP	C.5A7A
 
 ;	  Subroutine BTELCOM application
-;	     Inputs  ________________________
+;	     Inputs  HL = operand
 ;	     Outputs ________________________
 
-J$40B1:	PUSH	HL
+J$40B1:	PUSH	HL			; store operand
 	JR	J$40B8
 
 ;	  Subroutine TELCOM application
@@ -228,7 +228,7 @@ J$40BE:	LD	A,(D.63A0)		; selected option
 	CP	8
 	JR	C,J$40CE
 J$40C9:	CALL	C$4641			; restore current screen colors, vdp register 1
-	POP	HL
+	POP	HL			; restore operand
 	RET
 
 J$40CE:	LD	HL,I$40E2
@@ -513,14 +513,14 @@ J.42A6:	CALL	C.6000
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.42AD:	LD	A,2
+C.42AD:	LD	A,2			; screenmode = 2
 	LD	IX,S.CHGMDP
-	CALL	EXTROM
+	CALL	EXTROM			; change screen mode
 	LD	A,(RG1SAV)
 	AND	0FCH
 	LD	B,A
 	LD	C,1
-	CALL	WRTVDP
+	CALL	WRTVDP			; clear SZ and MAG (8x8 sprites, not magnified)
 	LD	HL,FORCLR
 	LD	(HL),15
 	INC	HL
@@ -529,7 +529,7 @@ C.42AD:	LD	A,2
 	INC	HL
 	LD	(HL),A
 	DEC	A
-	JP	CHGCLR
+	JP	CHGCLR			; change colors
 
 ;	  Subroutine option 0, F8
 ;	     Inputs  ________________________
