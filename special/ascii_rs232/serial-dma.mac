@@ -133,9 +133,9 @@ D7FFF	EQU	7FFFH			; hardware port i8253 write mode
 ;		|
 ;		+------------ reserved
 
-A4010:	DEFB	034H		; +00 MSX serial features (no TxReady INT, Sync detect, No Timer INT, Have CD, Have RI)
-        DEFB	0		; +01 MSX serial version (version 1.0)
-        DEFB	0		; +02 reserved
+A4010:	DEFB	034H		; MSX serial features (no TxReady INT, Sync detect, No Timer INT, Have CD, Have RI)
+        DEFB	0		; MSX serial version (version 1.0)
+        DEFB	0		; reserved
         JP	J4046		; +03 RS232.INIT
 ?4016:	JP	C42CB		; +06 RS232.OPEN
 ?4019:	JP	C52B1		; +09 RS232.STAT

@@ -136,9 +136,9 @@ DBFFA	EQU	0BFFAH
 ;		|
 ;		+------------ reserved
 
-A4010:	DEFB	010H		; +00 MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, No RI)
-        DEFB	1		; +01 MSX serial version (version 2.0)
-        DEFB	0		; +02 reserved
+A4010:	DEFB	010H		; MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, No RI)
+        DEFB	1		; MSX serial version (version 2.0)
+        DEFB	0		; reserved
 J4013:	JP	J4040		; +03 RS232.INIT
         JP	C44B9		; +06 RS232.OPEN
         JP	C59C1		; +09 RS232.STAT

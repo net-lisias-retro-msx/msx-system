@@ -1,0 +1,260 @@
+;
+; Show EXTBIO device information
+;
+; by Arjen Zeilemaker
+
+; MSX system constants
+
+RDSLT   EQU     0000CH
+CALSLT  EQU     0001CH
+CHPUT	EQU	000A2H
+HOKVLD  EQU     0FB20H
+
+EXPTBL  EQU     0FCC1H
+EXTBIO  EQU     0FFCAH
+
+        ASEG
+        ORG     0E000H-7
+
+        DEFB    0FEH                    ; BSAVE
+        DEFW    BGADR                   ; start address
+        DEFW    STADR                   ; end address
+        DEFW    BGADR                   ; execute address
+BGADR:  LD      A,(HOKVLD)
+        AND     1
+        JP      Z,NOEXT
+        CALL    GETSLT
+        LD      (SLTPG3),A
+
+        LD      HL,SDEV0
+        CALL    PRTSTR
+        CALL    DOBRDC
+
+        LD      HL,EXTBUF
+NXTDEV: LD      A,(HL)
+        OR      A
+        JR      Z,GTSR
+        PUSH    AF
+        PUSH    HL
+        LD      HL,SDEV1
+        CALL    PRTSTR
+        POP     HL
+        POP     AF
+        CALL    PRTBYT
+        PUSH    HL
+        LD      HL,SDEV2
+        CALL    PRTSTR
+        POP     HL
+        INC     HL
+        INC     HL
+        JR      NXTDEV
+
+GTSR:
+        LD      HL,SSR0
+        CALL    PRTSTR
+        CALL    GETSRI
+
+        LD      HL,EXTBUF
+        LD      DE,JMPBUF
+NXTSR1:
+        LD      A,(HL)
+        OR      A
+        RET     Z
+        PUSH    AF
+        PUSH    HL
+        LD      HL,SSR1
+        CALL    PRTSTR
+        POP     HL
+        POP     AF
+
+        LD      (CLSLT+3),A
+        INC     HL
+        CALL    PRTBYT
+        LD      A,' '
+        CALL    CHPUT
+        LD      C,(HL)
+        INC     HL
+        LD      B,(HL)
+        INC     HL
+        LD      (CLENT+2),BC
+        INC     HL
+
+        LD      A,(DE)
+        INC     DE
+        CALL    PRTBYT
+        LD      A,' '
+        CALL    CHPUT
+        LD      A,(DE)
+        INC     DE
+        CALL    PRTBYT
+        LD      A,' '
+        CALL    CHPUT
+        PUSH    HL
+        LD      HL,SSR2
+        CALL    PRTSTR
+        POP     HL
+
+        PUSH    HL
+        LD      BC,9                    ; RS232.STAT offset
+        CALL    CLENT                   ; call RS232 entry
+        LD      A,L
+        POP     HL
+        AND     10H
+        JR      Z,NOMOD
+
+        PUSH    HL
+        LD      HL,SMD0
+        CALL    PRTSTR
+        POP     HL
+
+        PUSH    HL
+        LD      HL,SMD1
+        CALL    PRTSTR
+        POP     HL
+
+NOMOD:  INC     DE
+        INC     DE
+        JR      NXTSR1
+ 
+NOEXT:
+        LD      HL,SNOEXT
+        CALL    PRTSTR
+EXIT:   RET
+
+GETSRI: LD      A,(SLTPG3)
+        LD      B,A
+        LD      HL,EXTBUF
+        LD      DE,8*256+0                      ; MSX-serial, build device table
+        CALL    EXTBIO
+        XOR     A
+        LD      (HL),A                          ; end of table marker
+        LD      HL,EXTBUF
+        LD      IX,JMPBUF
+NXTSR:  LD      A,(HL)
+        OR      A
+        RET     Z
+        INC     HL
+        LD      E,(HL)
+        INC     HL
+        LD      D,(HL)
+        INC     HL
+        INC     HL
+        LD      B,4
+        CALL    CPYSLT
+        JR      NXTSR
+
+CPYSLT: EX      DE,HL
+        PUSH    AF
+        PUSH    BC
+        PUSH    DE
+        PUSH    HL
+        CALL    RDSLT
+        LD      (IX+0),A
+        INC     IX
+        POP     HL
+        POP     DE
+        POP     BC
+        POP     AF
+        EX      DE,HL
+        INC     DE
+        DJNZ    CPYSLT
+        RET
+DOBRDC: LD      A,(SLTPG3)
+        LD      B,A
+        LD      HL,EXTBUF
+        LD      DE,0*256+0                      ; broadcast, build device table
+        CALL    EXTBIO
+        XOR     A
+        LD      (HL),A                          ; end of table marker
+        RET
+
+AHLA:	LD	C,A
+	LD	B,0
+	ADD	HL,BC
+	RET
+GETSLT: IN	A,(0A8H)
+	AND	0C0H
+	RLCA
+	RLCA				; primairy slot on page 3
+	LD	HL,EXPTBL
+	CALL	AHLA
+        OR	(HL)
+	RET	P
+	LD	C,A
+	INC	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	A,(HL)
+	AND	0C0H
+        RRCA
+        RRCA
+        RRCA
+        RRCA
+	OR	C
+	RET
+
+
+PRTWRD:	LD	A,H
+	CALL	PRTBYT
+	LD	A,L
+
+PRTBYT:	PUSH	AF
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	CALL	PRTNIB
+	POP	AF
+
+PRTNIB:	AND	00Fh
+	ADD	A,090h
+	DAA
+	ADC	A,040h
+	DAA
+	JP	CHPUT
+PRTSTR:	LD	A,(HL)
+	OR	A
+	RET	Z
+	CALL	CHPUT
+	INC	HL
+	JR	PRTSTR
+
+CLENT:  LD      IX,0
+        ADD     IX,BC
+CLSLT:  LD      IY,0
+        CALL    CALSLT
+        RET
+
+SLTPG3: DEFB    0
+SNOEXT: DEFB    "EXTBIO is not enabled!"
+        DEFB    0
+
+SDEV0:  DEFB    "EXTBIO devices found via broadcast function:",13,10
+        DEFB    0
+SDEV1:  DEFB    "DeviceID: "
+        DEFB    0
+SDEV2:  DEFB    13,10
+        DEFB    0
+
+SSR0:   DEFB    "MSX-Serial device info:",13,10
+        DEFB    0
+SSR1:   DEFB    "MSX-Serial: "
+        DEFB    0
+
+SSR2:   DEFB    13,10
+        DEFB    0
+
+SMD0:   DEFB    "  MSX-Modem detected"
+        DEFB    0
+
+SMD1:   DEFB    13,10
+        DEFB    0
+
+STADR:
+
+EXTBUF: DEFS    16*4
+
+JMPBUF: DEFB    16*4
+
+        END

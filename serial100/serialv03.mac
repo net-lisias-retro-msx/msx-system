@@ -123,9 +123,9 @@ DISINT  EQU     0FFCFH
 ;               +------------ reserved
 
 
-?4010:  DEFB    010H                    ; RS232 has CD detect
-        DEFB    0                       ; RS232 version 1
-        DEFB    0                       ; RS232 reserved byte
+?4010:  DEFB    010H                    ; MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, No RI)
+        DEFB    0                       ; MSX serial version (version 1.0)
+        DEFB    0                       ; reserved
         JP      J4040                   ; RS232 init
 ?4016:  JP      C4270                   ; RS232 open
 ?4019:  JP      C515F                   ; RS232 stat

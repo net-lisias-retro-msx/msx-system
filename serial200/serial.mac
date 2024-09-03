@@ -172,9 +172,9 @@ YFFFF	equ	0FFFFH
 ;		|
 ;		+------------ reserved
 
-A4010:	db	0		        ; +00 MSX serial features (no TxReady INT, No Sync detect, No Timer INT, No CD, No RI)
-        db	1		        ; +01 MSX serial version (version 2.0)
-        db	0		        ; +02 reserved
+A4010:	db	0		        ; MSX serial features (no TxReady INT, No Sync detect, No Timer INT, No CD, No RI)
+        db	1		        ; MSX serial version (version 2.0)
+        db	0		        ; reserved
         jp	A4040		        ; +03 RS232.INIT
         jp	A44B9		        ; +06 RS232.OPEN
         jp	A59CA		        ; +09 RS232.STAT

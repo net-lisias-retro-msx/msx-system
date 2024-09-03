@@ -120,9 +120,9 @@ ENAINT  equ     0FFD4H
 ;               +------------ reserved
 
 
-T4010:  db      010H                    ; +00 MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, No RI)
-        db      0                       ; +01 MSX serial version (version 1.0)
-        db      0                       ; +02 reserved
+T4010:  db      010H                    ; MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, No RI)
+        db      0                       ; MSX serial version (version 1.0)
+        db      0                       ; reserved
         jp      A4040                   ; +03 INIT
         jp      A426A                   ; +06 OPEN
         jp      A515D                   ; +09 STAT

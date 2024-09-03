@@ -1,0 +1,1659 @@
+2.1 Hardware
+
+2.1.1 Basic Configuration
+
+The basic hardware configuration of the MSX MODEM is shown below. The basic premise is that the serial interface is equivalent to i8251, 32K bytes of ROM, 8K bytes of RAM (battery backup), and a parallel port equivalent to 58255 for NCU control. However, by using the BIOS described below, it can be ported to hardware with a different configuration from this basic hardware.
+
+Figure 7.8 Basic configuration of MSX MODEM
+
+The battery-backed CMOS RAM for storing speed dial and system settings is optional. The capacity is arbitrary because the software suspends data access as a file, but it is thought that at least 2K bytes is the practical limit because it requires directory area. If it is simply used as a memory switch to store the system configuration, it can operate with the minimum capacity required. Note that the memory for speed dial requires a capacity of about 100 bytes per item.
+
+2.2 NCU Configuration
+The NCU assumes the hardware shown in Figure 8.9. This figure shows all the assumed hardware functions, so this configuration is not necessarily practical.
+bell
+SW1 selects whether to connect the line to a modem dialer or an external telephone. SW2 selects whether to monitor the sound on the telephone line with the speaker attached to the device or the TV speaker through the MSX cartridge bus. The RI signal is a ring pulse that has been waveform-shaped by a one-shot or similar. Therefore, 1 is returned while the ring signal is present. The built-in handset and built-in hands-free phone can be replaced with other telephone functions, such as sending music to the line.
+
+
+2.3 Memory configuration
+In order for the MSX MODEM system software to run, the memory configuration shown in Figure 8.10 is required. The BANK mentioned here does not refer to the original MSX BANK, but to the BANK that has been expanded to the same slot.
+8000H
+6000H
+4000H
+2000H
+0000H
+Figure 7.10 Memory configuration
+
+2.4 I/O Configuration
+All I/O registers must be placed in the main memory space. Addresses 40H to FFH are for standard MSX system devices, so they cannot be used unless the device is recognized as a standard device.
+Addresses XX to 3F are not specified, so they can be used, but because they are not specified, if you assign them the same address as other devices, the system will not work.
+To avoid this, be sure to place them in the memory space.
+
+2.5 Extended BASIC
+
+2.5.1 Overview
+MSX MODEM provides MSX MODEM Extended BASIC to make it easier to use each function. The commands, statements, and functions are the same as MSX BASIC and MSX Disk BASIC, but the functions have been extended to allow communication by using different formats and specification methods.
+The usage is in the form of an extended statement, such as CALL COMMAND. CALL can be substituted with - (underscore).
+Device numbers are assigned starting from 0 in the order of the communication cartridge inserted in the slot with the smallest slot number. When used with a communication cartridge other than MSX MODEM, such as an MSX RS-232C cartridge, the device numbers are assigned starting from 0 in the order of the slots.
+Communication cartridges include RS-232C interface, MODEM cartridge, and "MSX-SERIAL232".
+
+2.5.2 Notation in this chapter
+Statement name—CALL NETINI
+The name of the command.
+Details are given on how to use the command and the meaning of the options.
+(*) is the default setting.
+H Function]
+
+2.5.3 List of Extended BASIC Commands 1• Extended Statements (used with CALL statements)
+Command Name Function Page
+COMBREAK* Sends a break signal to the telephone line 153
+COM GOSUB* Executes a specified subroutine when an interrupt occurs from the communication port 153
+COMHELP Displays the COMINI HELP message 154
+COMINI* Initializes the communication line 155
+COMOFF* Disables interrupts from the communication port 158
+COMON* Allows interrupts from the communication port 159
+COMPROTOCOL* Determines the protocol to be used for file transfer 159
+COMSTAT* Gets the status of the communication port 161
+COMSTOP* Holds interrupts from the communication port 163
+COMTERM* Switches to terminal mode 164
+DIAL Sends a telephone number 169
+DIALC Sends a one-digit telephone number 171
+DTMF Reads data from the DTMF decoder 172
+LINESEL* Switches the line 173
+NETCARRIER Controls the carrier during half-duplex communication 174
+NETCONFIG* Returns the hardware configuration 175
+NET GOSUB Executes a specified subroutine when a call is received on the telephone line or when DTMF data arrives 177
+NETHOOK Disconnects or connects the line 178
+NETINI* Initializes the NCU 179
+NETMODEM Specifies the modem's transmission power and ON/OFF of the equalizer 180
+NETOFF Disables interrupts when a call is received on the telephone line or when DTMF data arrives 181
+NETON Enables interrupts when a call is received on the telephone line or when DTMF data arrives 182
+NETSPK Turns the speaker ON/OFF 183
+NETSTAT* Returns the hardware status of the NCU 183
+NETSTOP Holds an interrupt when a call is received on the telephone line or when DTMF data arrives 185
+
+
+2. Commands
+Command name Function Page
+LOAD Loads a BASIC program from the communication port into memory 186
+MERGE* Loads a program from the communication port and merges it with the program in memory 187
+RUN* Loads a BASIC program from the communication port into memory and executes it 187
+SAVE* Sends a BASIC program to the communication port 188
+
+3. Statements
+Command name Function Page
+CLOSE* Closes a file opened with the OPEN statement 189
+INPUT r Reads data from a file opened with the OPEN statement in sequence and assigns it to a variable 190
+LINE INPUT #* Reads a string of up to 254 characters from a file and assigns it to a character variable 191
+OPEN* Opens a file for communication 191
+PRINT r Writes data to a file opened with the OPEN statement 192
+PRINT # USING* Writes data in the specified format to a file opened with the OPEN statement 193
+
+4. Functions
+Command name Function Page
+EOF* Returns whether the last data in the file has been read 196
+INPUTS* Inputs a specified number of characters from the file 1%
+LOC* Returns the number of characters in the file 197
+LOF* Returns the amount of free space in the file 198
+
+2.5.4 Explanation of Extended BASIC
+1. Extended statement
+CALL COMBREAK
+
+Outputs a break signal of the number of characters specified by the expression to the telephone line. While sending the break signal, all sent data is forcibly set to 0.
+If the file for COM is not opened with the OPEN statement before executing the CALL COMBREAK statement, "File not open" will be displayed.
+Device number
+Specifies the cartridge to be set with an integer value from 0 (*) to 9. When omitted, omit up to the colon (:).
+Expression
+Specify with a numeric constant, variable, array variable, or expression. The range of values ​​that can be specified is from 3 to 32767. If omitted, the default is 10.
+
+Example I
+CALL COMBREAK("0:",20)
+Outputs a 20-character break signal to the telephone line.
+
+
+CALL COM GOSUB Function
+
+Format
+CALL COM (["Device number:"], GOSUB line number)
+Explanation
+After using the CALL COMON statement to enable interrupts, when data is received, an interrupt is generated and execution moves to the subroutine specified by the line number. The subroutine ends with a RETURN statement. After execution of the subroutine ends, the program returns to the statement following the statement that was being executed when the interrupt occurred.
+The subroutine automatically goes into COMSTOP state during execution, and goes into COMON state by RETURN unless COMOFF is specified within the subroutine.
+Device number
+Specify the cartridge to be set with an integer value between 0 (*) and 9. The specification can be specified using a character type You can use variables, variables, array variables, and expressions. If you omit them, omit everything up to the colon (:).
+
+Line number
+Specify an integer constant between 0 and 65529.
+
+Example
+CALL COM ("0:",GOSUB 1000)
+When an interrupt occurs from device number 0, the subroutine starting at line number 1000 is executed.
+
+CALL COM(, GOSUB 2000)
+When an interrupt occurs from device number 0, the subroutine starting at line number 2000 is executed.
+
+CALL COMHELP
+
+Explanation
+Displays the following message.
+
+Initialize statement options
+CALL COMINI"
+
+<device #{0,1，2…9} > :
+<character length {5,6,7,8} >
+<parity {E,0,l,N} >
+<stop bits {1,2,3} >
+<XON/XOFF {X,N} >
+<1 dummy {any character} >
+<auto LF on receive {A,N} >
+<auto LF on transmit {A,N} >
+<SI/SO {S,N} >"
+<recieve speed (BPS) >
+<send speed (BPS) >
+<time out count >)
+
+Default:
+
+CALL COMINI("COM:8NIX NNN", 300, 300)
+
+Device number
+If omitted, the device number is assumed to be 0.
+
+Example
+
+CALL COMHELP ("COM")
+
+CALL COMHELP
+
+Displays the communication mode items that can be set with the COMI statement of the communication cable inserted into device number 0.
+
+CALL COMINI
+
+Explanation 1
+Sets the parameters required for communication. Even if COMINI is not executed, the default value will be set when the power is turned on or RESET is performed.
+Device number
+Specify an integer value from 0 (*) to 9. When omitted, omit up to the colon (:). If omitted, the device number will be 0:.
+Character length
+Specify the number of bits per character to be sent in the range of 5, 6, 7, or 8 according to the model to be connected. If omitted, the character length will be 8.
+5 5 bits
+6 6 bits
+7 7 bits
+8 (*) 8 bits
+Parity
+Specify the parity check method.
+E Even parity
+0 Odd parity
+1 Ignore parity. Valid when the character length is 5, 6, or 7 bits. Set the parity bit to 0 when sending (cannot be specified when the character length is 8 bits)
+N (*) Do not use parity
+Stop bit length
+Specify the number of stop bit bits.
+1 (*) 1 bit
+2 1.5 bits
+3 2 bits
+XON/OFF control
+Specify whether to perform flow control using XON/OFF. X (*) Perform XON/OFF control N Do not perform XON/OFF control
+XON code = &H11, XOFF code = &H13
+Dummy
+This is dummy data to provide compatibility with the RS-232C extended BASIC. Set a space.
+Insert Receive LF
+This is a control to convert CR (0DH) code to CR code and LF (0AH) code when it is received.
+A Convert to CR code and LF code
+N (*) Do not convert to CR code and LF code
+Delete Send LF
+This is a control to delete the LF code and send only the CR code when sending LF (0AH) code after CR (0DH) code.
+A Delete LF N (*) Do not delete LF
+SI/SO control
+When the character length is 7 bits, SI/SO control is specified for codes from 080H to 0FFH.
+S Perform SI/SO control
+N (*) Do not perform SI/SO control
+Send speed
+Sets the speed on the sending side. If the speed is not supported, it will be read as the system default or a modem speed that is slower than the specified speed.
+
+Receive Speed
+Sets the receiving speed. If the speed is not supported, it will be read as the system default or a modem speed that is slower than the specified speed.
+
+Timeout
+Specifies the waiting time for XON/XOFF control with an integer value between 0 (*) and 255. The unit is approximately 1 second. If omitted or 0 is specified, there will be no timeout.
+Example 1
+CALL COMINI ("0:8N1X"，）
+Device number 0
+Character length 8 bits
+Part 7 Optional peripherals: Access
+Parity None
+Stop bit length 1 bit
+XON/XOFF control Yes
+Receive LF insertion None
+Transmit LF insertion None
+SI/SO control None
+CALL COMINI("7E3N AAS")
+Device number 0
+Character length 7 bits
+Parity Even
+Stop bit length 2 bits
+XON./XOFF control No
+Receive LF insertion Yes
+Transmit LF deletion Yes
+SI/SO control Yes
+
+CALL COMOFF
+
+Disables interrupts from the communication port. No interrupt will occur even if communication port data arrives after CALL COMOFF.
+
+Device Number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used to specify. When omitted, omit the whole variable.
+
+Example
+CALL COMOFF ("O:")
+or
+CALL COMOFF
+Disables interrupts at device number 0.
+
+CALL COMON
+
+When data arrives at the communication port after CALL COMON is executed, an interrupt will occur and the subroutine specified in the CALL COM GOSUB statement will be executed.
+
+Denoise Number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used to specify. When omitted, omit the whole variable.
+Example |
+CALL COMON("0:")
+or
+CALL COMON
+When data arrives at device number 0, an interrupt occurs.
+
+CALL COMPROTOCOL
+Function
+Determines the protocol to be used for file transfer.
+Format
+CALL COMPROTOCOL[(["Device number:][Protocol]"][[，Timer 1][，Timer
+2]])]
+Explanation
+Determines the protocol to be used for file transfer. Even if the COMINI statement is not executed, the default value is set when the power is turned on or RESET is performed.
+
+Device Symbol
+Specify the cartridge to be set as an integer value between 0 (*) and 9. You can use character type variables, variables, array variables, and expressions to specify. When omitting, omit up to the colon (:).
+Protocol
+T Text transfer (EOF processing) (*)
+R Text transfer (flowing)
+X XMODEM (checksum)
+C XMODEM (CRC check)
+Timer 1
+When the protocol is T or R, this is the time between characters sent. This value is in 1/60 seconds. If omitted, it is set to 0.
+When the protocol is X or C, this is the timeout value of the XMODEM protocol, specified in seconds. If omitted, it is set to 10.
+It can be specified with a numeric variable, variable, array variable, or expression.
+Timer 2
+When the protocol is T or R, this is the time between lines sent. This value is in 1/60 seconds. If omitted, it is set to 0.
+When the protocol is X or C, this is the block monitoring timer value of the XMODEM protocol, specified in seconds. If omitted, it is set to 20.
+It can be specified with a numeric variable, variable, array variable, or expression.
+When loading/unloading files with COMTERM, set the XON/XOFF control as follows:
+
+T With XON/XOFF control
+R With XON/XOFF control
+X Without XON/XOFF control
+C Without XON/XOFF control
+
+Example
+
+Numeric variable
+
+Integer variable, the meaning of each bit is as follows.
+
+Bit 0
+Carrier signal detected
+0 No carrier detected
+1 Carrier detected
+Bit 1
+Ring indicator detected
+0 1 while ring signal is present
+1 Always returns 0 if not supported
+Bit 2
+Break signal detected
+0 No break signal detected
+1 Break signal detected
+Bit 3
+Data set ready Always 1
+Bit 4
+NCU function
+0 None
+1 Yes
+Bit 5
+Unused (always 0)
+Bit 6
+Unused (always 0)
+Bit 7
+Unused (always 0)
+Bit 8
+Unused (always 0)
+Bit 9
+Long loop detected
+0 No long loop occurred
+1 Long loop occurred
+Bit 10
+[CTRL + | STOP | key detected
+0 Not pressed
+1 Pressed
+Bit 11
+Parity error
+0 No error
+1 Error present
+Bit 12
+Overrun error
+0 No error
+1 Error present
+Bit 13
+Framing error
+0 No error
+1 Error present
+Bit 14
+Timeout error
+0 No error
+1 Error present
+Bit 15
+Overflow error
+0 No error
+1 Error present
+If the file for COM is not opened with the OPEN statement before executing the CALL COMSTAT statement, "File not open" will be displayed.
+Device number
+Specify the cartridge to be set with an integer value between 0 (*) and 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+Example statement 丨
+CALL COMSTAT("0:"，F):PRINT BIN$(F)
+or
+CALL COMSTAT(, F):PRINT BIN$(F)
+Assigns the status of communication port 0 to variable F in binary notation and displays it on the screen.
+For example, the screen will display 10000011000 (upper byte 00000100, lower byte 00011000).
+
+CALL COMSTOP
+Function 1
+Holds interrupts from the communication port.
+
+Format
+CALL COMSTOP[("Device number:")]
+Explanation
+Even if data arrives at the communication port after CALL COMSTOP is executed, the interrupt will be reserved until the next time CALL COMON is executed.
+Device number
+Specify the cartridge to be set with an integer value from 0 (*) to 9. Character variables, variables, array variables, and expressions can be used for specification. When omitted, omit the whole number.
+Example__
+CALL COMSTOP("0:，，)
+or
+CALL COMSTOP
+Reserves interrupts from device number 0.
+
+CALL COMTERM
+Function
+Switches to terminal mode.
+Format丨
+CALL COMTERM[("[Device number:][Character set[Interlace[Kanji code [DEL receive processing]]]]")]
+Explanation1
+Switches the computer to terminal mode0 At this time, the line is switched to the modem side. Also, HOOK is switched to OFF. If the line is not connected, "Device I/O Error j" will be displayed.
+Terminal mode ends with | CTRL | + | STOP1.
+If a file for COM is opened before entering terminal mode, "File already open" will be displayed
+Device number
+Specifies the cartridge to be set as an integer value from 0 (*) to 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+Character set
+Specifies the character font to be used for display.
+A ANK (*). Font size is 6X8.
+M MSX characters (including hiragana). Font size is 8X8.
+K Kanji. The font size is 16X16 for full-width characters and 8X16 for half-width characters. Only valid when a kanji ROM is installed, and ignored otherwise.
+G Grayscale kanji. The font size is 12X16 for full-width characters and 6X16 for half-width characters.
+Only valid when a grayscale kanji ROM is installed on MSX2 and MSX2+, and ignored otherwise.
+S 12-dot kanji. The font size is 12X12 for full-width characters and 6X12 for half-width characters.
+Only valid when a 12-dot kanji ROM is installed on MSX2 and MSX2+, and ignored otherwise.
+Interlace mode
+Specifies whether to use non-interlace or interlace. The interlace setting is valid when the character set is kanji, grayscale kanji, or 12-dot numbers on MSX2 and MSX2+, and ignored otherwise.
+N Non-interlace (*)
+I Interlace (valid for kanji on MSX2)
+Kanji code
+Specifies the kanji code. The kanji code specification is valid only when the character set is kanji, grayscale kanji, or 12-dot kanji, and the Japanese input front end (MSX-JE) is supported. It is ignored otherwise.
+0 Old JIS code
+J New JIS code
+S Shift JIS code (*)
+N NEC kanji code
+DEL reception processing
+B Backspace
+N NULL (*)
+
+1. How to use terminal mode
+In terminal mode, you can use the following keys to set optional functions.
+Table 7.14 Terminal mode options
+Key Function
+I SHIFT | + [F2l Toggle literal mode
+rSHIFT | + [F2l Toggle echo back
+| SHIFT | + [F5l Toggle printer echo back
+I STOP| Send break signal
+| SHIFT | + [F5l Download
+I SHIFT | + | SELECT |
+I GRAPHI + I SELECT L |CTRL]+|SPACE| Temporarily suspend terminal mode
+Execute/Exit Japanese input front end
+
+1. Literal mode
+| SHIFT | + [Fl] to switch ON/OFF.
+When ON, all control codes assigned below 1FH in ASCII code are displayed on the screen as characters represented by a hat mark and the code obtained by adding 40H to the control code. For example, the CR code (0DH) is displayed on the screen as follows (the code for M is 4DH).
+
+When the XON and XOFF codes are specified as the XON and XOFF codes, they are not displayed. Press [SHIFTj + [Fl] again to turn literal mode OFF.
+
+2. Local echo back
+Use | SHIFT丨十囘 to switch between ON and OFF.
+
+When it is ON, data entered from the keyboard is sent to the other computer and displayed on the screen.
+
+3. Printer echo back
+Use |_SHIFT | + _ to switch between ON and OFF.
+When it is ON, data displayed on the screen is output to the printer. If no output is sent to the printer for more than 10 seconds, this mode is canceled.
+Press I SHIFT j + [F3] again to turn printer echo back OFF.
+4. Sending a break signal
+1Pressing the STOP | key will output a break signal for 100 characters and reset the transmission data to 0.
+5. Uploading
+1Use SHIFT | + _ to switch ON/OFF.
+When ON, the file is sent to the other computer. Pressing this key again will interrupt the upload. However, if XMODEM is used, it cannot be interrupted.
+6. Downloading
+|SHIFT| + r^lSwitches TON/OFF.
+When ON, the file is received from the other computer. Pressing this key again will interrupt the download. However, if XMODEM is used, it cannot be interrupted.
+
+7. Temporarily suspending terminal mode
+| SHIFT 1 + | SELECT Switches TON/OFF.
+When ON, the terminal mode is suspended. The line is maintained at this time.
+8. Execute/Exit Japanese Input Front End
+Use GRAPH 1 + 1 SELECT | or | CTRL | + [ SPACE | to switch ON/OFF. When ON, it starts the execution of the Japanese Kanji input front end.
+
+3. MSX2, MSX2 + (VRAM128K)
+Table 7.17 Screen modes when VRAM128K
+Specify ffx Screen mode when COMTERM is manually input
+0 1 2 3 4 5 6 7 8
+AN, AI 1-40 AN2 AN2 AN2 AN2 AN2 AN5 AN6 AN7 AN5
+41-80 AN7 - AN2 AN2 AN2 AN5 AN6 AN7 AN5
+MN, MI 1-40 MN2 MN2 MN2 MN2 MN2 MN5 MN6 MN7 MN5
+41-80 MN7 - MN2 MN2 MN2 MN5 MN6 MN7 MN5
+KN 1-40 KN2 KN2 KN2 KN2 KN2 KN5 KN6 KN7 KN5
+41~80 KN7 - KN2 KN2 KN2 KN5 KN6 KN7 KN5 KI 1~40 KN2 KN2 KN2 KN2 KN2 KI5 KI6 KI7 KI5 41~80 KI7 - KN2 KN2 KN2 KI5 KI6 KI7 KI5 GN 1~40 KN2 KN2 KN2 KN2 KN2 GN6 GN 6 GN6 GN6 41~80 GN6 — KN2 KN2 KN2 GN6 GN6 GN6 GN6 GI 1~40 KN2 KN2 KN2 KN2 KN2 (;16 GI6 GI6 GI6 41~80 GI6 - KN2 KN2 KN2 GI6 GI6 GI6 GI6 SN 1~40 KN2 KN2 KN2 KN2 KN2 SN5 SN6 SN7 SN5
+41-80 SN7 - KN2 KN2 KN2 SN5 SN6 SN7 SN5
+SI 1-40 KN2 KN2 KN2 KN2 KN2 SI5 SI6 SI7 SI5
+41-80 SI7 - KN2 KN2 KN2 SI5 SI6 SI7 SI5
+
+3. Example of terminal mode CALL COMTERM ("0:KI")
+CALL COMTERM ("Kl")
+This example executes terminal mode with Kanji characters and interlace on the communication cartridge with device number 0.
+
+CALL DIAL
+
+CALL DIAL(["Device Number:"], Phone Number [, Mode])
+
+Explanation
+The line is connected to the dial according to the phone number string, and dial transmission begins approximately 3 seconds later (however, if the call progress tone detection function is available, it will start immediately after detecting the dial tone).
+If the line is in use or not connected, “Device I/0 Error" will be displayed. After dialing is completed, the line will remain on the modem side.
+Device Number
+Specify the cartridge to be set as an integer value from 0 (*) to 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+Phone Number
+The following half-width characters can be used as phone numbers. Integers from 0 to 9
+H
+A to D, #, *
+<
+ON HOOK for approximately 1 second.
+Only DTMF is valid.
+Make a 3-second pause.
+Wait for the second dial tone. Same as if there is no tone detection function.
+Switches to tone dialing.
+Mode
+Specify the type of telephone line with a numeric constant, variable, array variable, or expression.
+0 Push button (DTMF)
+1 Dial pulse (10pps)
+2 Dial pulse (20pps)
+3 Auto detection
+Omitted Default value (depends on modem hardware settings)
+If an unsupported function is selected, "Illegal function call" will occur.
+Example
+CALL DIAL("0:", "0:03-123-4567", 0)
+Make a call to 03-123-4567 from the cartridge with device number 0.
+A$="03123 4567,,:CALL DIAL(, A$)
+Call 03-123-4567 from the cartridge with device number 0.
+> 王_M
+If the hardware is not supported, it will be "Illegal function call". 0
+CALL DIALC
+
+Dial only one digit. Two or more digits will be "Illegal function call". Connect the line to the dialer.
+If the line is not connected, it will be "Device I/0 Error".
+Device number
+Specify the cartridge to be set with an integer value from 0 (*) to 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+Phone number
+The following half-width characters can be used as a phone number.
+Integers from 0 to 9
+H ON HOOK for about 1 second.
+A to D, #' * Only DTMF is valid.
+< Create a pause for 3 seconds.
+: Wait for the second dial tone. If the tone detection function is not available, it will be the same as .
+
+Characters other than the above will be ignored, but if an unsupported function (character) is specified, it will result in an "Illegal function call". However, a-d and h will be converted to uppercase.
+
+Mode
+Specify the type of telephone line with a numeric constant, variable, array variable, or expression.
+
+0 Push button (DTMF)
+1 Dial pulse (10pps)
+2 Dial pulse (20pps)
+
+Omitted Default value (depends on modem hardware settings)
+
+If an unsupported function is selected, it will result in an "Illegal function call".
+
+Example 丨
+CALL DIALC("0:", “3",0)
+
+Send the number ''3'' to the telephone line from the communication cartridge with device number 0. The telephone to be used is a push-button phone.
+/5E Note
+If the hardware does not support this, it will result in an "Illegal function call."
+
+CALL DTMF
+Function
+Reads data from the DTMF decoder.
+Format
+CALL DTMF (["Device number:"], character variable)
+Explanation
+Reads data from the DTMF decoder and assigns it to a character variable. If no data has arrived, it will wait until it arrives.
+The character variable can contain a maximum of 32 bytes of DTMF code, but any DTMF code longer than this will be ignored.
+Aborts if CTRL] + | STOP1 is entered.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character type variables, variables, array variables, and expressions can be used to specify this. When omitting, omit up to the colon (:).
+Example
+CALL DTMF("0:",D$):PRINT D$
+or
+CALL DTMF(,D$):PRINT D$
+Reads the DTMF signal from the communication cartridge with device number 0 and assigns it to D$. Then displays the value on the screen.
+Note
+If not supported by the hardware, it will result in an “Illegal function call".
+
+CALL LINESEL
+Function
+Switches the line. m-expression
+CALL LINESEL(["Device number:"], numeric variable)
+Explanation
+Selects whether to connect the telephone line to a telephone or to an internal modem.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+Numeric variable
+The meaning of each bit is as follows.
+Bit 0
+0
+1
+Bit 1 Connect to built-in modem
+Connect to telephone
+1
+Bit 2 Connect to built-in handset microphone
+1
+Bit 3 Connect to built-in handset speaker
+1
+Bit 4 Connect to built-in hands-free phone microphone
+1 Connect to built-in hands-free phone speaker
+
+
+If the bit of an unsupported function is set to 1, it will result in an "Illegal function call".
+If the numeric variable is omitted, it will result in a "Syntax error".
+Example
+CALL LINESEL("0:", 0)
+Switch the telephone line to the communication cartridge side with device number 0.
+A=&B11000:CALL LINESEL(, A)
+Switch the telephone line to the telephone side.
+a Note
+If the hardware does not support this, it will result in an "Illegal function call".
+CALL NETCARRIER
+Function
+Controls the carrier during half-duplex communication.
+Format
+CALL NETCARRIER(["Device number:"], Numeric variable [[, Timer 1] [, Timer 2]])
+rExplanation
+Controls the carrier ON/OFF during half-duplex communication (when using V23 and V27ter modems).
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+Numeric variable
+Can be specified with numeric variables, variables, array variables, and expressions.
+0 Turns the carrier OFF
+1 Turns the carrier ON Omission will result in a "Syntax error"
+Timer 1
+This is the time from when this command is called until the modem's RS signal is turned ON. This value is in 10 ms units.
+It can be specified with a numeric variable, variable, array variable, or expression.
+Timer 2
+This is the time from when the modem's CS signal turns ON until the NETCARRIER command returns. This value is in 10msec units.
+It can be specified with a numeric variable, variable, array variable, or expression.
+Example
+CALL NETCARRIER (，1，2,2)
+Turns ON the carrier of the communication cartridge of device number. At this time, the guard times T1 and T2 are set to 20mS.
+CALL NETCOMF1G
+Function
+Returns the hardware configuration.
+CALL NETCONFIG(["Device number:"]，mode，numeric variable)
+Explanation 1
+Returns the hardware configuration by assigning it to a numeric variable. For numeric variables, the corresponding bit is set to 1 for supported devices.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification. When omitting, omit up to the colon (:).
+
+Mode 0
+
+Bit 0 Bell 103 300bps Full duplex
+Bit 1 Bell 212A 1200bps Full duplex
+Bit 2 CCITT V21 300bps Full duplex
+Bit 3 CCITT V22 1200bps Full duplex
+
+Mode 1
+
+Bit 0 Push button (DTMF)
+Bit 1 Dial pulse (l0pps)
+Bit 2 Dial pulse (20pps)
+Bit 3 Auto detection
+Bit 4 Supports A to D.
+Bit 5 Supports H.
+Bit 6 DTMF-pulse switching can be done by software.
+Bit 7 Switching between lOpps and 20pps can be done by software.
+Bits 8 to 15 are fixed to 0.
+
+Mode 2
+Bit 0 External telephone
+Bit 1 Internal modem
+Bit 2 Internal handset
+Bit 3 Internal hands-free phone
+Bits 4 to 15 are fixed to 0.
+
+Mode 3
+Bit , 〇 Ring signal detection
+Bit , 1 Call progress detection
+Bit , 2 Line polarity detection
+Bit , 3 Charging pulse detection
+Bit f , 4 DTMF decoder
+Bit ■ 5 Speaker
+Bit ' 6 ONFF HOOK function
+Bit , 7 External telephone ONFF HOOK detection
+Bit , 8 MSX standard cartridge
+Bit , 9 RS-232C
+Bit 10 Transmission power switching function
+Bit f , 11 Carrier control function
+
+
+Bit 12 Long loop detection function Bits 13 to 15 are fixed to 0.
+
+Mode 〇 to ​​other than 3
+Numeric variable = 0 (fixed)
+
+Example
+CALL NETCONFIG(''0:''，1，F):PRINT BIN$(F)
+The status of mode 1 in the communication cartridge with device number 0 is assigned to variable F and displayed in binary.
+The returned value is
+High byte 00000000
+Low byte 11100111
+CALL NETC0NF1G(,3,F):PRINT BIN$(F)
+The status of mode 3 in the communication cartridge with device number 0 is assigned to variable F and displayed in binary.
+The returned value is
+High byte 00000010
+Low byte 00100001
+CALL MET GOSUB
+Function
+When a call is received on the telephone line or DTMF data is received, execution is transferred to the specified subroutine.
+r-
+CALL NET (["Device number:"],GOSUB line number)
+Explanation
+After using the CALL NETON statement to enable interrupts, if there is an incoming call on the telephone line or DTMF data is received, an interrupt is generated and execution passes to the subroutine specified by the line number. The subroutine ends with a RETURN statement. After execution of the subroutine ends, execution returns to the next statement that was being executed when the interrupt was generated.
+
+The distinction between an interrupt due to an incoming call and an interrupt due to DTMF data is made by executing the CALLNETSTAT statement and checking bits 8 and 0 of the return value.
+
+The NETSTOP statement automatically puts the interrupt on hold while the subroutine is being executed. Unless the NETOFF statement is specified in the subroutine, the RETURN statement puts the interrupt in an enabled state again.
+
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character type variables, variables, array variables, and expressions can be used to specify the device number. When omitting, omit everything up to the colon (:).
+
+Line number
+Specify an integer constant between 0 and 65529.
+
+Example
+CALL NET(''0:''，GOSUB 1000)
+If the communication cartridge with device number 0 receives an incoming call or DTMF input, execution moves to line number 1000.
+
+
+If neither the ring indicator nor the DTMF decoder is supported, it will result in an "Illegal function call".
+
+CALL NETHOOK
+Function
+Disconnects or connects the line.
+
+Format
+CALL NETHOOK (["Device number:"]，Numeric variable)
+Explanation
+Device number
+Specifies the cartridge to be set with an integer value between 0H and 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+
+Numeric variable
+0 ON HOOK (handset hung up, line disconnected)
+1 OFF HOOK (handset lifted, line connected)
+Omission will result in a "Syntax error"
+If any other value is specified, it will result in an "Illegal function call".
+Example:
+CALL NETHOOK(''0:''，0)
+or
+CALL NETHOOK('O)
+Turns on the hook for the communication cartridge with device number 0.
+
+, & [Note]
+If not supported by the hardware, this will result in an "Illegal function call."
+
+CALL NETINI
+I Function
+Initializes the NCU.
+g Expression
+CALL NETINI[(["[Device number:][Communication mode]",][:,Dialer mode][,Modem])]
+Explanation
+Initializes the NCU. Even if NETINI is not executed, the default value will be used when the power is turned on or RESET is performed.
+Device number
+Specifies the cartridge to be set with an integer value of 0 (*) to 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+Communication mode
+A Answer mode
+0 Originate mode (*)
+Dialer mode
+0 Push button (DTMF)
+1 Dial pulse (lOpps)
+2 Dial pulse (20;pps)
+3 Automatic detection
+Omitted Initial setting value (depends on the modem hardware settings)
+If an unsupported function is selected, it will result in "Illegal function call".
+Modem
+0 Bell 103 300bps Full duplex
+1 Bell 212A 1200bps Full duplex
+2 CCITT V21 300bps Full duplex
+3 CCITT V22 1200bps Full duplex
+4 CCITT V22bis 2400bps Full duplex
+5 CCITT V23 1200bps Half duplex
+6 CCITT V27ter 4800bps Half duplex
+7 CCITT V29 9600bps Half duplex
+8 CCITT V32 9600bps Full duplex
+Omitted Default value
+
+If an unsupported modem is selected, "Illegal function call" will be displayed.
+Example
+CALL NETINI("A", 0)
+Sets the communication cartridge with device number 0 to answer mode and the telephone line being used to push tone.
+CALL MET_0DEW3
+Function
+Specifies the modem's transmission power and ON/OFF of the equalizer.
+
+Format
+CALL NETMODEM[(["Device number:"][，Transmission power][，Equalizer])]
+
+Explanation
+Specifies the modem carrier's output power and equalizer control. The carrier's output value is the power when the line impedance is 60on.
+
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+
+Transmission power
+Sets the value of the transmission power x (-1). 15 is the default, and -15dBm is specified.
+
+Can be specified with a numeric constant, variable, array variable, or expression.
+
+Equalizer
+Can be specified with a numeric constant, variable, array variable, or expression.
+0 Do not use equalizer (default)
+1 Use equalizer
+2 Automatically control equalizer
+CALL NETMODEM(，5)
+Sets the transmission power to -5 dBm.
+
+CALL NETOFF
+Function
+Disables interrupts when a call is received on the telephone line or when DTMF data arrives.
+Format
+CALL NETOFF [("Device number:")
+Explanation 1
+After CALL NETOFF, no interrupts will occur even if a call is received on the telephone line or DTMF data arrives.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification. When omitted, omit the whole variable.
+
+CALL NETOFF("0:")
+CALL NETOFF
+
+If neither the ring indicator nor the DTMF decoder is supported, it will result in an “Illegal function call".
+
+CALL NETON
+Function
+Allows an interrupt when a call is received on the telephone line or when DTMF data arrives0
+! Format
+CALL NETON[("Device number:")]
+Explanation
+After executing CALL NETON, if a call is received on the telephone line or DTMF data arrives, an interrupt occurs and the subroutine specified in the CALL NET GOSUB statement is executed.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification. When omitted, omit the whole number.
+Example 1
+CALL NETON ("0:")
+CALL NETON
+
+If both the ring indicator and DTMF decoder are not supported, it becomes "Illegal function call"0
+
+CALL NETSPK
+Function
+Turns the speaker on/off
+Format 1
+CALL NETSPK (["Device number:"], Numeric variable)
+Explanation
+Connects/disconnects the telephone line to the SOUNDIN of the cartridge slot.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character type variables, variables, array variables, and expressions can be used to specify. When omitted, omit everything up to the colon (:).
+Numeric variable
+0 Speaker OFF
+1 Speaker ON
+If omitted, results in "Syntax error."
+If you want to specify any other value, it will be “Illegal function call."
+Example 1
+CALL NETSPK("0:", 0)
+A = 0:CALL NETSPK(, A)
+Turns off the sound from the communication cartridge with device number 0.
+
+If the hardware is not supported, it will be “Illegal function call."
+
+CALL NETSTAT
+Function
+Returns the hardware status of the NCU.
+
+
+Format
+CALL NETSTAT(["Device number:"], Numeric variable)
+Explanation
+Obtains the status of the NCU and assigns it to a variable.
+
+Device number
+Specifies the cartridge to be set with an integer value of 0 (*) to 9. Character variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
+
+Numeric variable
+Integer variable, the meaning of each bit is as follows.
+
+Bit 15 to bit 9 Unused (always 0)
+Bit 8
+DTMF data received
+0 DTMF data not received
+1 DTMF data received
+Bit 7
+External telephone HOOK status detected
+0 ON HOOK
+1 OFF HOOK
+Bit 6
+Call progress
+1 400Hz tone detected
+Bit 5
+Charging pulse detected
+Latches polarity reversal. Read reset. Valid when supported by modem hardware.
+Bit 4, Bit 3 Line polarity detection
+Bit 2, Bit 1 Dial mode
+Bit 0
+Ring indicator Latch the ring signal.
+0 Not supported
+1 Ring signal present. Read reset
+Example
+CALL NETSTAT(''0:''，F):PRINT BIN$(F)
+CALL NETSTAT(, F):PRINT BIN$(F)
+Assigns the NCU status of the communication cartridge with device number 0 to variable F and displays it in binary.
+
+CALL NETSTOP
+Function
+Holds the interrupt when a call is received on the telephone line or when DTMF data arrives.
+Format
+CALL NETSTOP [("Device number:")
+| Description _
+Even if a call is received on the telephone line or DTMF data arrives after CALL NETSTOP is executed, the interrupt is held until the next CALL NETON is executed.
+
+
+Device Number
+Specify the cartridge to be set with an integer value between 0 (*) and 9. You can use character variables, variables, array variables, and expressions to specify the number. When omitting a number, omit the whole number.
+
+Example
+CALL NETSTOP("0:")
+CALL NETSTOP
+
+Note
+If neither the ring indicator nor the DTMF decoder is supported, this will result in an "Illegal function call."
+
+2. Command
+
+LOAD
+Function 1
+Loads a BASIC program from the communication port into memory.
+Format
+LOAD "COM[device number]:"[，R]
+Explanation
+Erases the program before LOAD is executed, closes any open files, and then loads a BASIC program in ASCII format. Finishes loading when EOF code (1AH) is received. If the R option is specified, the program will be executed after loading is completed. In this case, open files will not be closed.
+No error correction is performed during program transfer.
+Example
+LOAD "COM0:"，R
+Loads an MSX BASIC program from the communication port into memory and executes it.
+
+MERGE
+Function
+Loads a program from the communication port and merges (mixes) it with the program in memory.
+Format
+MERGE "COM [device number]:"
+Loads an ASCII-formatted BASIC program from a communications device. At this time, the program already in memory remains as is and is merged with the program loaded with the MERGE statement. However, if the line numbers are the same, the lines loaded with MERGE remain and the lines of the previous program are deleted.
+No error correction is performed when transferring the program.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification.
+Example
+MERGE "COM0:"
+
+RUN
+Function
+Loads a BASIC program from a communications port into memory and executes it.
+Format
+RUN "COM [device number]:" [，:R]
+Explanation
+Loads and executes an ASCII-formatted BASIC program. Erases the program before the RUN statement is executed and closes all files. When EOF (1AH) is received, the program load ends and execution begins. If you specify the R option, all files will remain open.
+
+
+
+No error correction will be performed when transferring the program.
+
+Device Number
+Specify the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification.
+
+Example 1
+RUN "COM0:"，R
+
+Loads a BASIC program. Files will remain closed.
+
+SAVE
+Function
+Sends a BASIC program to the communication port.
+Format
+SAVE "COM [device number]:"
+Explanation
+Sends an ASCII-formatted BASIC program to the communication port.
+No error correction is performed when transferring the program.
+Device number
+Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used for specification.
+Example
+Sends a BASIC program to device number 0.
+SAVE "COM0:"
+
+3. Statement
+
+CLOSE
+Function
+Closes a file opened with the OPEN statement. Reads data sequentially from the file opened with the OPEN statement and assigns it to a variable.
+厂 Sf Expression
+CLOSE [[#] file number][, [#] file number]...
+Explanation
+Specify the number of the file opened with the OPEN statement. When the file is closed, that file number can be used when opening a new file.
+If the specified file is a file opened for sending, an EOF code (1AH) is sent to the other device.
+
+File number
+Specify the target file number with an integer value from 1 to (the number specified in the MAXFILES statement). If omitted, all files are closed. Integer constants, variables, array variables, and expressions can be used for specification.
+
+Carrier signal
+When the CLOSE statement is executed, the carrier signal on the line stops.
+
+Example statement
+CLOSE #1,2,3
+Closes files number 1, 2, and 3.
+
+CLOSE
+Closes all files.
+
+Part 7 Optional Peripheral Equipment Access
+_PUT #
+
+Reads data from the receive buffer file and assigns it to the variable. The file number specifies the file opened as the receive buffer with the OPEN statement. If the data is a numeric type, spaces, return codes, and line feed codes written before the data are ignored. If the data is character type, the data from the first character read to the space, comma, return code, or line feed code is read as one piece of data. If it is enclosed in '' '' '', only the characters within '' '' '' are read as data. When specifying a variable, specify a variable of the appropriate type for the data to be read.
+File Number
+Specify the target file number with an integer value from 1 to (the number specified in the MAXFILES statement). Integer constants, variables, array variables, and expressions can be used for specification.
+Variable
+Numeric or character type variables, and array variables thereof
+Example
+10 OPEN, "COM0:" FOR INPUT AS #1
+20 IF E0F(1)THEN GOTO 50
+30 INPUT #1, A$:PRINT A$
+40 GOTO 20
+50 CLOSE #1
+Open the receive buffer file with file number 1. The data is read in order until the last data is read, and assigned to the character variable A$. At the same time, the data is displayed on the screen. When the data reading is completed, the file is closed.
+
+LINE INPUT #1
+Function
+Reads a string of up to 254 characters from a file and assigns it to a character variable.
+厂Format
+LINE INPUT #File number, variable
+Explanation
+Reads character data from the receive buffer file, but unlike the INPUT# statement, spaces, commas, and line feed codes are assigned to the variable as character string data. Only the return code is considered to be a data separator. The file number specifies the file opened as the receive buffer with the OPEN statement.
+File number
+Specifies the target file number with an integer value from 1 to (the number specified by the MAXF1LES statement). Integer constants, variables, array variables, and expressions can be used for specification.
+Variable
+Character variable, array variable.
+10 OPEN"COM0:"FOR INPUT AS #1
+20 IF EOF(l)THEN GOTO 60
+30 LINE INPUT #1,A$
+40 PRINT A$
+50 GOTO 20
+60 CLOSE# 1
+Opens a file for the receive buffer with file number 1.
+Reads character-type data until the last data is read, assigns it to character-type variable A$, displays it, and closes the file.
+
+OPEN
+Function
+Opens a file for communication 0
+
+Window
+OPEN "COM[Device number]:" [FOR mode] AS [#] File number
+Explanation
+Reserves the send and receive buffer areas required for communication input and output as a file. The OPEN statement must be executed before using the following commands or functions.
+PRINT#, PRINT# USING, LINE INPUT#, INPUTS
+Device number
+Specifies the cartridge to be set as an integer value from 0 (*) to 9. You can use character variables, variables, array variables, and expressions to specify the file.
+
+Mode
+Specify the mode when opening.
+
+OUTPUT Sending mode
+
+INPUT Receiving mode
+
+Omitted: For both OUTPUT and INPUT (EOF is not sent when the file is closed)
+
+File number
+Specify the file number opened as a receiving buffer with the OPEN statement as an integer value between 1 and the number specified with the MAXFILES statement. You can use integer constants, variables, array variables, and expressions to specify the file.
+Example
+OPEN "COM0:"FOR OUTPUT AS #1
+Opens file 1 as a send buffer.
+
+PRINT #
+Function
+Writes data to a file opened with the OPEN statement.
+Format I
+PRINT#file number, [expression][separator][expression]
+Explanation
+Writes data specified by the expression to a file for send buffer.
+File number
+Specifies the file number opened as a receive buffer with the OPEN statement as an integer value between 1 and (the number specified with the MAXFILES statement). Integer constants, variables, array variables, and expressions can be used for specification.
+Expression
+Character and numeric constants, variables, array variables, and expressions can be used.
+Separator
+Comma U Data is written with a separator every 14 digits.
+The data following the semicolon (:) is written immediately after it.
+Also, when positive numeric data is written, a space indicating the data separator is inserted between the data.
+If a separator is not written at the end, a CR code (0DH) and an LF code (0AH) will be displayed after the data is sent. are written next.
+OPEN"COM0:"FOR OUTPUT AS # 1 A$="ABC":B$="DEP"
+PRINT # 1,A$,B$
+PRINT # 1,A$;B$
+PRINT # 1,+50,-50 CLOSE #1
+Writes data to file 1 of the send buffer in the following format in order.
+ABC DEF CR/LF ABCDEF CR/LF
+14 digits
+50 -50 CR/LF
+14 digits
+刚MT # USMQ
+Writes data in the format specified in the file opened with the OPEN statement. Format
+PRINT #file number, USING format symbol; expression [, expression]...,
+Part 7 Optional 丨S丨Access to peripheral core
+1 Explanation
+The value of the expression is written in the format specified by the format symbol.
+File number
+The file number opened as the receive buffer with the OPEN statement is 1 to (the number specified by the MAXFILES statement). Specify the number of characters (number of characters specified) as an integer. Integer constants, variables, array variables, and expressions can be used to specify the number.
+Expression
+Character and numeric constants, variables, array variables, and expressions can be used.
+Format symbols
+Symbol Expression format and execution example
+Outputs the first character.
+PRINT #1,USING " " United "，" Nation，，
+Send data—UN
+Outputs n + 2 characters. If the data is less than n + 2 characters, spaces are inserted to fill the remaining characters.
+PRINT #1.USING "& &" ; "ABCDEF", "GHI" /'JKL.VI"
+Sent data—ABCDGHI JKLM
+The entire string is output.
+10 OPEN "COM0:" FOR OUTPUT AS # 1 20 AS =，’NORTH":B$ = "SOUTH'*
+30 PRINT # 1,USING POLE" ; AS,B$
+40 CLOSE # 1
+Sent data—NORTH POLE SOUTH POLE
+Write “#" for each digit of the number you want to send. The decimal point is “.".
+PRINT # 1.USING " POINT:###. #";12 3.4 Sent data—POINT:123.4
+If the number of digits in the integer part is less than the number of #s specified, the data is displayed right-justified, and if it is more than that, a % is added before the data.
+10 OPEN "COM0:" FOR OUTPUT AS # 1 20 PRINT # 1,11SING"_#";12 30 PRINT # 1,USING"辟#";12345 40 CLOSE # 1 Send data—12
+%12345
+If the number of decimal places in the numeric data is less than the number of #s specified, 0s are added, and if it is more, it is rounded off.
+10 OPEN "COM0:",’ FOR OUTPUT AS # 1 20 PRINT # 1,USING"##. ##";25.3 30 PRINT # 1,USING"##.##";25.345 40 CLOSE # 1 Send data—25.30 25.35
+Expression format and execution example
++
+氺氺 The “+" sign in the numeric data is ignored, and the “一" sign is counted as one digit.
+10 OPEN "COM0:" FOR OUTPUT AS # 1
+20 PRINT # 1, USING "###"; +123
+30 PRINT # 1. USING "###’’; one 123
+40 CLOSE # 1 Send data — 123 %-123
+Add a “+" before or after the numeric data if it is positive, or an “_" if it is negative.
+10 OPEN, "COM0:" FOR OUTPUT AS # 1
+20 PRINT # 1, USING "+####"; 123, —123
+30 PRINT # 1, USING "###+"; 123, -123
+40 CLOSE # 1 Send data — + 123 -123
+123 + 123-
+Add a “one" after negative numeric data.
+PRINT # 1, USING "###-"; 123, one 123 Send data -- 123123-
+Fills spaces in numeric data with "*". Each "*" in the format counts as one digit.
+10 OPEN "COM0:" FOR OUTPUT AS # 1
+20 PRINT # 1. USING * 盗###"; 123
+30 PRINT # 1, USING "**#純###"; -234
+40 CLOSE # 1 Send data -- * * * * *123 氺氺氺氺-234
+¥¥ ​​Adds "¥" before numeric data. Each "¥" in the format counts as one digit.
+10 OPEN "COM0:" FOR OUTPUT AS # 1
+20 PRINT # 1,USING "¥¥###";1234
+30 PRINT # 1,USING "¥¥##"; —1234
+40 CLOSE # 1 Send data—¥1234 -¥1234
+氺氺¥ Adds a “¥" immediately before the numeric data, and fills the space before it with “*".
+PRINT # 1,USING *¥雨.#，，;12.34 Send data—** *¥12.34
+If you add a “," anywhere before the decimal point, the data will be output with a comma every three digits to the left of the decimal point.
+PRINT # 1,USING '% mm. 12345.67 Send data—12,345.67
+Outputs numeric data in floating point. corresponds to a space for the exponent.
+
+PRINT # 1, USING "##.## "-, 234.56
+Data to be sent - 2.35E + 02
+
+4. Functions
+EOF
+
+Specifies the number of the file opened as a receive buffer with the OPEN statement.
+This statement returns -1 when the last data in the receive buffer is read. Otherwise, it returns 0.
+
+File Number
+Specifies the target file number with an integer value between 1 and (the number specified in the MAXF1LES statement). Integer constants, variables, array variables, and expressions can be used for specification.
+Returned Value
+Integer value (-1 or 0)
+Example
+IF EOF(1) THEN CLOSE# 1
+When the last data in file 1 is read, the file is closed.
+1MPUT $
+Function
+Inputs the specified number of characters from the file.
+INPUT$ (number of characters, [#] file number)
+Explanation
+The specified number of characters (character type data) is input from the file for the receiving buffer. The file number specifies the file opened as the receiving buffer with the OPEN statement.
+Number of characters
+Specifies the number of characters to be input with an integer value between 1 and 255. A numeric constant, variable, array variable, or expression can be used to specify this.
+File number
+Specifies the target file number with an integer value between 1 and (the number specified by the MAXFILES statement). An integer constant, variable, array variable, or expression can be used to specify this.
+Returned value
+Character type.
+OPEN"COM0:"FOR INPUT AS # 1 X$=INPUT$(50,# 1)
+CLOSE
+Opens the file for the receiving buffer with file number 1, inputs 50 characters from the file, assigns them to the character variable X$, and closes the file.
+LOC
+Function
+Returns the number of characters in the file.
+Format
+LOC(file number)
+Explanation 1
+Returns the number of characters in the file for the receive buffer.
+File number
+Specifies the file number opened as the receive buffer with the OPEN statement as an integer value from 1 to (the number specified by the MAXFILES statement). Integer constants, variables, array variables, and expressions can be used for specification.
+Part 7 Options丨Sj Access to the peripheral core
+Returned value
+An integer between 0 and 128 is returned.
+LOF
+
+Returns the free space in the receive buffer as the number of characters.
+File number
+Specifies the file number opened as the receive buffer with the OPEN statement as an integer value from 1 to (the number specified by the MAXFILES statement). Integer constants, variables, array variables, and expressions can be used for specification.0 Returned value
+An integer between 0 and 128 is returned.
+
+2.6 Extended BIOS
+
+2.6.1 Overview
+The purpose of the MSX MODEM extended BIOS is to standardize the software interface of the MSX system modem device so that application software can be created independently of the hardware.
+Standardizing hardware such as modems and dialers is considered extremely difficult in the current situation where new hardware is being released one after another. However, this is an attempt to standardize the BIOS interface in order to achieve software compatibility, which is a feature of the MSX system.
+Software created by adhering to this BIOS interface can be used with compatibility even on systems with different hardware specifications.
+The MSX MODEM extended BIOS can be freely used by application software through extended BIOS calls. Each BIOS routine is called by an interslot call, etc., via the jump table of the MSX MODEM extended BIOS.
+If high-speed processing is required, the slot can be enabled in advance and called directly. This chapter explains the extended BIOS call method and each BIOS function required to use the MSX-RS232C extended BIOS.
+An application must first check the jump table entry using an extended BIOS call. The device number for the MSX MODEM extended BIOS is "8". This is the same device number as the RS-232C device, and maintains compatibility with RS-232C software.
+The extended BIOS calls required for the MSX MODEM extended BIOS are explained below.
+
+2.6.2 Calling the extended BIOS
+1. Obtaining the jump table address
+The application must first use the following extended BIOS call to find out the slot where the extended BIOS exists and the top address of the jump table.
+The slot where the extended BIOS exists and the top address of the jump table can be found as follows.
+Part 7 Optional Device Access
+1. Take a work area (64 bytes) for the RETURN information area.
+2. Set the following and call the OFFCAH address.
+Call procedure
+D Device number (8)
+The device number for the MSX MODEM extended BIOS is 8 E Function number (0)
+B Slot address of the RETURN information area
+The slot address is the top address of the RETURN1 information area stored in the system work area
+The RAM slot address is stored in the following work area. This work area is valid for systems with a disk connected. Table 7.18 Slot address of RAM
+Page Work area address
+0 F341H
+1 F342H
+2 F343H
+3 F344H
+Return value
+
+B Slot address of next RETURN information area
+HL First address of next RETURN information area
+Change register|
+F
+RETURN information is stored in the area specified by the application as follows0
+Slot address of jump table
+B:HL returned—>
+First address of jump table (lower)
+First address of jump table (upper)
+Reserved (always 0)
+
+Figure 7.11 RETURN information format
+
+When there is no MSX MODEM, the contents of the B and HL registers are returned unchanged. The slot address is expressed as follows for all MSX devices.
+7 6 5 4 3 2 1 0
+F 0 0 0 s S P P
+\ /\ /
+
+1 Base slot number (0-3)
+Expansion slot number (0-3)
+"1" to specify an expansion slot
+Figure 7.12 Slot address format
+When using an extended BIOS, the jump table obtained by this extended BIOS call is called by an interslot call or similar to use the desired BIOS.
+2. BIOS jump table
+The extended BIOS has the jump table shown below. Application software can use each function of the BIOS by calling each entry by an interslot call or similar.
+EXBTBL: DEFB DVINF ｛,DVTYPE，0 Device information and Device type
+JP INIT Initialize MODEM port
+JP OPEN Open MODEM port
+JP STAT Read status
+JP GETCHR Receive data
+JP SNDCHR Send data
+JP CLOSE Close MODEM port
+JP EOF EOF code received
+JP LOC Reports the number of characters in the receiver buffer
+JP LOF Reports the number of free spaces
+z left in the receiver buffer
+JP BACKUP Back up a character
+JP SNDBRK Send break character
+NOENT Reserved for RS-232C BIOS
+NOENT Reserved for MULTI RS-232C BIOS
+
+
+DVINFB
+The device information byte (DVINFB) indicates whether each option is present on the MODEM cartridge.
+Reserved
+Transmit interrupt BREAK character detection Timer interrupt Carrier de-tester (CD) Ring indicator (RI) Reserved Reserved
+Figure 7.13 DVINFB format
+Each bit is 1 to indicate that the function is present, and non-zero to indicate otherwise.
+□ DVTYPE
+The device type byte (DVTYPE) indicates whether this device is a multi-type or single-type. A multi-type is a device that can simultaneously insert multiple MSX modem cartridges into the slot and control them individually.
+If DVTYPE is other than 0, it is a multi-type modem cartridge.
+7 6 5 4 3 2 1 0
+0 0 0 0 0 0 0
+
+Multi-type Reserved
+Figure 7.14 DEVTYPE format
+
+3. Functions of the extended BIOS
+Each function of the extended BIOS is called by an inter-slot call. The call address for the inter-slot call (CALSLT) is 001CH0
+Call procedure
+IY Slot address in the upper 8 bits
+IX Call address
+Other registers vary depending on the function. Please refer to each section.
+
+Offset Meaning
++0 Character length 5-8
++1 Parity E, 0, 丨, N
++2 Stop bit 1, 2, 3
++3 XON/XOFF control X, N
++4 RS/CS control H, N
++5 Receive LF insertion A, N
++6 Transmit LF deletion A, N
++7 SI/SO control S. N
++8 Receive speed (Low)
+50-19200 (High)
++ 10 Transmit speed (Low)
+50-19200 (High)
++ 12 Transmit-timeout 〇-255
+
+Figure 7.15 INIT parameter table format
+Offsets +0 to +7 are ASCII characters, and +8 to +12 are binary. All ASCII characters must be in uppercase.
+
+Return value
+If the parameter is specified incorrectly, the carry flag is set to 1.
+
+Change register
+AF
+Explanation
+This entry must be called when calling other functions. The parameters are equivalent to COMINI in extended BASIC.
+
+The modem type is set in the A register, and the dialer mode is set in the C register.
+
+The relationship between the modem type and the transmission and reception speed is checked in the following order.
+
+If the modem type is correctly specified, the "Receiver Band Rate" and "Transmitter Band Rate" are not checked according to the transmission and reception speed. The "Receiver Band Rate" and "Transmitter Band Rate" are checked only if the modem type is the default. If this specification is correct, the corresponding modem is selected. If the specification is incorrect, the default modem is selected.
+
+If the initial setting value is specified, the one specified by the DIP switch or memory switch, or the one predefined by the system is used.
+
+The dialer's auto-detection mode uses the tone detection function and operates as follows.
+
+1. First, send the first dial tone with DTMF. If the tone on the line disappears, the line accepts DTMF and continues dialing.
+
+2. If the tone continues, switch to pulse dialing mode and dial with lOpps.
+
+OPEN
+
+HL FCB address (specify an address above 8000H) C Buffer length (32-254)
+
+E Open mode
+
+1 INPUT mode
+
+2 OUTPUT mode
+
+4 RAW and INPUT/OUTPUT mode
+
+How to obtain FCB
+
+9 bytes for File Control [C]X2 Bytes
+
+Receiver Buffer
+
+Figure 7.16 FCB format
+
+Return value |
+If the open mode is incorrect, the carry flag is set.
+
+厂Change register|
+AF
+
+Explanation |
+To open, you need to set the file control block (FCB). This function must be performed before any I/O processing of the modem.
+The FCB area requires a 9-byte work area and a buffer twice the size of the data to be received. Received data is stored in the buffer in two bytes: the received data itself and an error status. The buffer length is specified by the C register.
+
+STAT
+Function
+Returns the hardware status.
+Calling procedure
+None
+Return value
+H
+Bits 0 to 7 refer to the L register, and bits 8 to 15 refer to the H register. Bits for functions that are not supported return 0.
+
+
+Modification Register
+HL
+GETCHR
+Function
+Reads a character from the receive buffer.
+Calling procedure
+None
+Return value
+A Received character
+If there is an error, the sign flag is set.
+If the character is an EOF code, the carry flag is set.
+Modification Register
+SMDcye
+Function
+Sends a character to the modem.
+Calling procedure
+A Transmitted character
+Return value
+|
+If CTRL | + | STOP | is pressed, the carry flag is set. If a timeout occurs in the XON wait state, the zero flag is set.
+Modification Register
+F
+Explanation
+If XON/XOFF control is specified at initialization, this control is performed automatically. Also, if a timeout is specified, it is controlled in the same way.
+CLOSE
+Function
+Closes the MODEM port
+Calling sequence
+None
+Return value
+The carry flag is set when an error occurs
+Change register
+AF
+Explanation
+When the FCB is released and this port is specified for OUTPUT mode, the EOF code is sent.
+EOF
+Function
+Checks whether the next character is an EOF.
+Calling sequence
+None
+Return value
+HL - 1 If it is an EOF, the carry flag is set.
+0 If it is not an EOF, the carry flag is reset.
+
+Change register
+AF
+LOC
+The value returned by this function includes the BACKED-UP character. If the device is opened in INPUT mode, characters after the EOF are ignored. However, this character also requires buffer space.
+LOF
+Function
+Returns the free space in the receive buffer.
+Call sequence
+
+None
+Return value
+HL Free space in the receive buffer
+Change register
+
+AF
+BACKUP
+Function 1
+Returns a character to the receive buffer. Only one character can be returned.
+Call sequence
+
+C Character to back up
+Return value i
+
+None
+Change register
+
+AF
+SMDBRK
+Function 1
+Sends a specified number of break characters.
+Call sequence
+
+DE Number of break characters to send
+Return value 丨
+When I CTRL J + I STOP I are pressed, the carry flag is set.
+Change register |
+AF, DE
+
+Explanation 1
+When | CTRL1 + | STOP | are pressed while a break is being sent, the carry flag is set and an abort return is performed.
+
+
+MCUSTA [Function
+Returns the hardware status of the NCU.
+Call procedure
+None
+Return value
+loop off
+DC loop
+Reserved
+Charge pulse detection (latch polarity reversal. Lead set) Call progress tone detection (1 when 400Hz tone is detected) HOOK state detection of external telephone
+0 ​​ON HOOK
+1 OFF HOOK
+Bits of unsupported features return 0 or unknown.
+Change register]
+HL SPKCNT
+Other than 0 Speaker ON
+Return value
+If not supported, the carry flag is set.
+Change register|
+None
+UMSEL
+Call procedure
+AF Bit 0 Connect the line to an external telephone
+1 Telephone
+0 ​​Modem
+Bits 1-2 Connect the built-in modem to the line.
+Bits 1 Microphone
+Bits 2 Speaker
+Bits 3-4 Connect the built-in hands-free phone to the line.
+Bits 3 Microphone
+Bits 4 Speaker
+Bits 5-7 Reserved
+Return value]
+The carry flag is set if there is an error in the parameters.
+Part 7 Optional Questions Access to peripherals
+
+Change registers |
+
+None
+
+DIALST
+Function 1
+Sends a telephone number.
+Call procedure
+B Slot address of dial parameter string
+HL Address of dial parameter string Dial data
+O-9, A-D, H, #, *, く, :, T End of data (terminator) is OOH H ON HOOK for about 1 second.
+< Creates a 3-second pause.
+: Waits for the second dial tone. If the function does not have tone detection, it will be read as ".
+
+.
+T Switches to tone dialing.
+If any of the above parameters are specified that are not supported, an error will be returned (the carry flag will be set). Data other than the above will be ignored.
+
+C 0 Push button (DTMF)
+
+1 Reserved by the system
+
+2 Dial pulse (20pps)
+
+3 Dial pulse (10pps)
+
+4 Automatic detection
+
+5-254 Reserved by the system 255 Initial setting
+
+For the initial setting, see INIT.
+
+厂 Return value
+If there is an error in the parameters, the carry flag will be set.
+
+Connects the telephone line to the dialer and starts dialing after 3 seconds (but if the function has call progress detection, starts dialing immediately after the first dial tone is detected). After dialing is completed, the line will remain connected to the modem.
+
+D5ALCH
+
+Function
+Sends a dial signal for only one digit. Does not switch telephone lines.
+
+Dial character
+Dial data is handled in accordance with DIALST.
+
+0 Push button (DTMF)
+
+1 Reserved by the system
+2 Dial pulse (20pps)
+3 Dial pulse (10pps)
+4-254 Reserved by the system
+255 Initial setting
+For the initial setting, see INIT.
+厂 Return value
+If there is an error in the parameters, the carry flag is set.
+r Change register 1
+None
+DT_FST
+Function
+Checks the status of the DTMF decoder.
+Part 7 Optional 丨S丨Access to peripherals
+Call procedure
+None
+Return value
+If a DTMF code is input, the zero flag is set. If this function is not supported, the carry flag is set.
+Change register
+AF
+RDDT6¥iF
+Function
+Reads data from the DTMF decoder. If there is no DTMF signal, it waits until a new signal is present.
+Call procedure
+None
+Return value
+DTMF code (ASCII code)
+1CTRL | + | If STOP1 is pressed or this function is not supported, the carry flag is set. Sets the carry flag.
+Change register
+AF
+HOKCNT
+Function 1
+Disconnects and connects the line.
+
+Call sequence
+AF 1 OFF HOOK
+0 ON HOOK
+Return value
+If this function is not supported, sets the carry flag.
+Change register
+None
+
+
+CONFIG
+Function
+Returns the system hardware configuration. If supported, the corresponding bit is set to 1.
+Call procedure
+0 MODEM function
+Return value
+HL
+
+Call procedure
+A 1 DIALER function
+
+Return value
+HL Bit 0 Push button (DTMF)
+Bit 1 Dial pulse (20pps)
+Bit 2 Dial pulse (10pps)
+Bit 3 Automatic detection
+Bit 4 Supports A to D.
+Bit 5 Supports H.
+Bit 6 Push button (DTMF) and dial pulse can be switched by software.
+Bit 7 Switching between 10pps and 20pps can be done by software.
+Bits 8 to 15 System reserved
+
+Call procedure
+A 2 LINE function
+Return value
+HL
+Bit 0 External telephone
+Bit 1 Built-in modem
+Bit 2 Built-in handset
+Bit 3 Built-in hands-free phone
+Bit 4 External AUX input
+Bits 5-15 Reserved by the system
+
+Call procedure
+A 3 Other functions
+Return value
+HL
+Bit 0 RI 1
+Bit 1 Call progress detection 1
+Bit 2 Line polarity detection 1
+Bit 3 Charging pulse detection 0
+Bit 4 DTMF decoder 0
+Bit 5 Speaker (sound in) 1
+Bit 6 ON/OFF HOOK function 1
+Bit 7 External telephone ON/OFF HOOK detection function 0
+Bit 8 MSX standard cartridge 1
+Bit 9 RS-232C (*) 0
+Bit 10 Transmission power switching function
+Bit 11 Carrier control function
+Bit 12 Quality detection function
+Bit 13 Equalizer control function
+Bits 14-15 Reserved by the system
+
+(*) Set to 1 if the cartridge can be switched between RS-232C and modem functions (for example, when the same UART is used for switching).
+
+SPOAL 厂Function
+Performs special processing for each manufacturer and model.
+
+Call procedure 1
+A 0 Modem transmission power switching function
+C — Transmission power value (dBm)
+255 (initial setting)
+
+Return value
+If this function is not supported, set the carry flag.
+
+1 Carrier control
+0 Carrier OFF
+1 Carrier ON
+H Delay time until RS ON (nX10mS)
+L Initial setting from CS ON to return (nX10mS)
+
+
+
+Return value
+If this function is not supported, set the carry flag (carrier ON for full-duplex modems, carrier OFF or initial setting for half-duplex modems).
+T1
+RS
+CS
+T1 Delay time until RS ON
+T2 Delay time from CS ON to RETURN
+Figure 7.17 Carrier ON control
+Do not use equalizer Use equalizer Automatically adjust equalizer Initial setting value
+Return value
+If this function is not supported, the carrier
+

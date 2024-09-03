@@ -44,7 +44,7 @@ D.6090	EQU	6090H                   ; number of bytes in receive buffer
 D.6092	EQU	6092H                   ; number of bytes in receive buffer (printer echo)
 D$6094	EQU	6094H                   ; number of bytes in receive buffer (download text/log)
 D$60A9	EQU	60A9H                   ; modem type
-D.60B0	EQU	60B0H                   ; automatic dialer detection
+D.60B0	EQU	60B0H                   ; fixed/automatic dial method
 D.60B6	EQU	60B6H                   ; saved comterm exit code
 I.60B8	EQU	60B8H                   ; saved F1-F10 defintion
 D.6158	EQU	6158H                   ; saved FORCLR
@@ -3903,25 +3903,25 @@ C.5881:	LD	DE,0FFFFH               ; default mode = -1, default parameter2 = -1
         JR	NZ,J.585D               ; yep, illegal function call
         LD	A,E
         INC	A
-        CP	17
+        CP	17                      ; valid transmission power ?
         JR	NC,J.585D               ; illegal function call
         LD	A,D
         INC	A
-        CP	4
+        CP	4                       ; valid equalizer ?
         JR	NC,J.585D               ; illegal function call
         PUSH	DE
-        LD	A,0
-        LD	C,E                     ; bit number
+        LD	A,0                     ; function = set transmission power
+        LD	C,E                     ; transmission power
         CALL	C.6000
         DEFB	0
-        DEFW	C.4120
+        DEFW	C.4120                  ; netmodem functions
         POP	DE
         JR	C,J.585D                ; error, illegal function call
-        LD	A,2
+        LD	A,2                     ; function = set equalizer mode
         LD	C,D                     ; mode
         CALL	C.6000
         DEFB	0
-        DEFW	C.4120
+        DEFW	C.4120                  ; netmodem functions
         JR	C,J.585D                ; error, illegal function call
         RET
 
@@ -4115,7 +4115,7 @@ J$59DE:	LD	A,B
         JR	NZ,J.59F3               ; nope, skip
         LD	A,(D.60B0)              ; ??
         LD	A,2
-        LD	(D.60B0),A              ; automatic dialer detection
+        LD	(D.60B0),A		; automatic dial method from _DIAL/_DIALC
 J.59F3:	CALL	C.6000
         DEFB    0
         DEFW    C$40F6                  ; STOP pressed ?
@@ -4131,11 +4131,11 @@ J$5A03:	LD	A,(HL)
         DEFB    0
         DEFW    C$40FF
         LD	A,(D.60B0)
-        CP	2                       ; automatic dialer detection
-        JR	NZ,J$5A17
-        INC	B
+        CP	2			; automatic dial method from _DIAL/_DIALC ?
+        JR	NZ,J$5A17               ; nope,
+        INC	B			; update count for character redial
         XOR	A
-        LD	(D.60B0),A              ; automatic dialer detection = disabled
+        LD	(D.60B0),A              ; fixed dial method
 J$5A17:	DJNZ	J.59F3
 J.5A19:	CALL	C.6000
         DEFB    0

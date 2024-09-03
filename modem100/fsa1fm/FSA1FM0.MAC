@@ -57,29 +57,30 @@ D.608E	EQU	608EH                   ; get offset in receive buffer (download text
 D.6090	EQU	6090H                   ; number of bytes in receive buffer
 D.6092	EQU	6092H                   ; number of bytes in receive buffer (printer echo)
 D.6094	EQU	6094H                   ; number of bytes in receive buffer (download text/log)
-D.6096	EQU	6096H	                ; pointer to FCB
-D.6098	EQU	6098H                   ; buffer size
-D.609B	EQU	609BH                   ; ring detected
-D.609C	EQU	609CH	; --SL-
-I$609D	EQU	609DH	; ----I
-D$609E	EQU	609EH	; ---L-
-I$609F	EQU	609FH	; ----I
-I$60A0	EQU	60A0H	; ----I
-D.60A1	EQU	60A1H                   ; carrier status
+D.6096	EQU	6096H	                ; pointer to I/O channel
+D.6098	EQU	6098H                   ; receive buffer size
+D.609B	EQU	609BH			; ring active flag
+D.609C	EQU	609CH                   ; ring detect flag
+I$609D	EQU	609DH			; polarity b6 counter
+D$609E	EQU	609EH			; polarity b6 flag
+I$609F	EQU	609FH			; polarity b7 counter
+I$60A0	EQU	60A0H			; polarity b7 flag
+D.60A1	EQU	60A1H			; carrier flag, detection phase
 D.60A3	EQU	60A3H	                ; i8255 port A register backup
 D.60A4	EQU	60A4H	                ; i8255 port B register backup
-D.60A5	EQU	60A5H	; --SL-
-D.60A6	EQU	60A6H	                ; 7FCC register backup (0)
-D.60A7	EQU	60A7H	                ; 7FCC register backup (1)
-D.60A8	EQU	60A8H	                ; 7FCC register backup (3)
+D.60A5	EQU	60A5H	                ; speaker status before DIALC
+D.60A6	EQU	60A6H	                ; NCU register 0 read back
+D.60A7	EQU	60A7H	                ; NCU register 1 read back
+D.60A8	EQU	60A8H	                ; NCU register 3 read back
 D.60A9	EQU	60A9H	                ; modem type
-I$60AF	EQU	60AFH                   ; dial counter ?
-D.60B0	EQU	60B0H	                ; automatic dialer detection
-I.60B1	EQU	60B1H	; ----I
-D.60B2	EQU	60B2H	; --SL-
-D.60B4	EQU	60B4H                   ; dialtone ?? counter
-D.60B5	EQU	60B5H                   ; dail tone handler
-D.60B6	EQU	60B6H	; --SL-
+I$60AF	EQU	60AFH			; dial tone counter
+D.60B0	EQU	60B0H                   ; fixed/automatic dial method
+I.60B1	EQU	60B1H                   ; dail tone on counter
+D.60B2	EQU	60B2H                   ; dial tone on after detect counter
+                                        ; dial tone off counter
+D.60B4	EQU	60B4H                   ; carrier after dial tone counter
+D.60B5	EQU	60B5H                   ; call progess state
+D.60B6	EQU	60B6H                   ; COMTERM exit code
 D.60B7	EQU	60B7H                   ; modem mode
 D$615D	EQU	615DH                   ; comterm mode (b0 = interlace, b1 = full, b2 = chinese, b3/b4 = srceen mode, b5/b6 = kanji code, b7 = DEL operation)
 D.615F	EQU	615FH                   ; flags before interrupt disable
@@ -94,11 +95,11 @@ D$61A5	EQU	61A5H	; --S--
 D$634E	EQU	634EH	; ---L-
 D.6351	EQU	6351H                   ; download text/log enabled
 D$6354	EQU	6354H	; --S--
-D.635C	EQU	635CH	; --SL-
+D.635C	EQU	635CH                   ; do not close connection flag
 D$635E	EQU	635EH                   ; not CALL TELCOM
 D.635F	EQU	635FH	; --SL-
 D.6360	EQU	6360H                   ; current slot id page 2
-D.6363	EQU	6363H	; --S-I
+D.6363	EQU	6363H                   ; dail tone off detect timer
 D$6372	EQU	6372H	; --S--
 D$6373	EQU	6373H	; ---L-
 D$6374	EQU	6374H			; BTELCOM operand
@@ -112,9 +113,23 @@ D$7EED	EQU	7EEDH                   ; auto CR on receive
 D.7FC0	EQU	7FC0H	; i8251 dataport
 D.7FC1	EQU	7FC1H	; i8251 cmd/status
 D.7FC4	EQU	7FC4H	; i8255 port A, bank select register
+; write
+; b7
+; b6
+; b3-b0         bank select (4000H-5FFFH)
 D$7FC5	EQU	7FC5H	; i8255 port B
+; write
+; b6            speaker
+; b4
+; b3
+; b2
 D.7FC6	EQU	7FC6H	; i8255 port C
+; read
+; b7,b6         line polarity
+; b5            on/of hook
+; b0
 D$7FC7	EQU	7FC7H	; i8255 mode register
+
 D.7FC8	EQU	7FC8H	; NCU register select
 D.7FCC	EQU	7FCCH	; NCU register data
 I$7FFF	EQU	7FFFH	; ----I
@@ -238,8 +253,8 @@ J$4078:	CALL	C.6000			; interbank call (EI)
 J.407F:	DI
         LD	A,89H
         LD	(D$7FC7),A              ; i8255 mode, I/O mode, mode 1, port A = output, port C = input, mode 0, port B = output
-        LD	A,0C0H
-        LD	(D.7FC4),A              ; segment = 0
+        LD	A,0C0H                  ; set b7, set b6, segment = 0
+        LD	(D.7FC4),A
         JP	J$4207                  ; firmware init
 
 	DEFS	4090H-$,0
@@ -248,14 +263,14 @@ J.407F:	DI
 
 I.4090:	JP	C.4437                  ; CTRL-STOP pressed (clear STOP flag) ?
 ?.4093:	JP	J$46CD                  ; clear receive buffer
-?.4096:	JP	C.55D2			; get carrier detect status
+?.4096:	JP	C.55D2			; get carrier status
 ?.4099:	JP	C.49A6			; RS232.LOC
 ?.409C:	JP	C.4921			; RS232.GETCHR
 ?.409F:	JP	C.51CF			; RS232.SNDCHR
 ?.40A2:	JP	C.509D                  ; wait for received byte
 ?.40A5:	JP	J$41C9                  ; echo to screen/printer (literal)
-?.40A8:	JP	J$55D7			; initialize dial tone detect
-?.40AB:	JP	J$55EA			; finish dial tone detect
+?.40A8:	JP	J$55D7			; initialize call progress
+?.40AB:	JP	J$55EA			; finish call progress
 ?.40AE:	JP	C.44DC                  ; counter #1, clear
 ?.40B1:	JP	J$44EF			; counter #1, get number of seconds
 ?.40B4:	JP	C.4466			; get my slotid
@@ -276,13 +291,13 @@ I.4090:	JP	C.4437                  ; CTRL-STOP pressed (clear STOP flag) ?
 ?.40E1:	JP	J$41D7			; read byte from file
 ?.40E4:	JP	J$41DE                  ; close file
 ?.40E7:	JP	J$41E5			; get usable screen size
-?.40EA:	JP	J$52E2			; dialtone ?? counter > 70 ?
+?.40EA:	JP	J$52E2			; carrier after dial tone long enough ?
 ?.40ED:	JP	J$55FA                  ; get dial tone dectect flag
 ?.40F0:	JP	J$52E8                  ; send 300ms break
 ?.40F3:	JP	C.5077                  ; set communication mode
 ?.40F6:	JP	C.4449                  ; STOP pressed ?
 ?.40F9:	JP	C.4457			; port open ?
-?.40FC:	JP	J$4F34                  ; get ring status
+?.40FC:	JP	J$4F34                  ; get ring detect status
 ?.40FF:	JP	J$4A55			; dial character (without dial mode)
 ?.4102:	JP	J.4A4C			; dial end
 ?.4105:	JP	C.4BDC                  ; set dial mode
@@ -294,16 +309,16 @@ I.4090:	JP	C.4437                  ; CTRL-STOP pressed (clear STOP flag) ?
 ?.4117:	JP	C.538D			; disable i8251 receiver
 ?.411A:	JP	C.4739			; initialize serial
 ?.411D:	JP	C.55AC                  ; update error flags
-?.4120:	JP	J$5610			; set transmitter, equalizer
+?.4120:	JP	J$5610			; modem functions, error
 ?.4123:	JP	C.4A76			; error
 ?.4126:	JP	C.4B77                  ; wait for dial tone
 ?.4129:	JP	J$53B8                  ; on/off hook
 ?.412C:	JP	J$50DA                  ; signal sender to resume if buffer almost empty, get received byte (download text/log)
 ?.412F:	JP	J$50F0                  ; signal sender to resume if buffer almost empty, get received byte (printer echo)
 ?.4132:	JP	J$4203                  ; set extended printer mode
-?.4135:	JP	J$52C3                  ; open for random mode
-?.4138:	JP	J$52D4                  ; close special
-?.413B:	JP	J$52DF                  ; close
+?.4135:	JP	J$52C3                  ; open for COMTERM
+?.4138:	JP	J$52D4                  ; suspend COMTERM
+?.413B:	JP	J$52DF                  ; close COMTERM
 ?.413E:	JP	J$502D                  ; receive buffer full ?
 ?.4141:	JP	C.5037                  ; determine number of bytes in receive buffer (version)
 ?.4144:	JP	J$55F5                  ; disable dail tone handler
@@ -331,9 +346,9 @@ I.4090:	JP	C.4437                  ; CTRL-STOP pressed (clear STOP flag) ?
 ;		|
 ;		+------------ reserved
 
-?.4147:	DEFB	030H			; +00 MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, Have RI)
-        DEFB	0			; +01 MSX serial version (version 1.0)
-        DEFB	0			; +02 reserved
+?.4147:	DEFB	030H			; MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, Have RI)
+        DEFB	0			; MSX serial version (version 1.0)
+        DEFB	0			; reserved
 ?.414A: JP	J$46E9			; RS232.INIT
 ?.414D:	JP	J.47F1			; RS232.OPEN
 ?.4150:	JP	J$5508			; RS232.STAT
@@ -971,7 +986,7 @@ C.44AB:	PUSH	AF
         CALL	C.44C2                  ; increase interrupt counter
         LD	HL,D.607D               ; counter set #2
         CALL	C.44C2                  ; increase interrupt counter
-        CALL	C$5682
+        CALL	C$5682                  ; printer buffer
         POP	AF
         JP	J$4C8A			; modem interrupt handler
 
@@ -1278,7 +1293,7 @@ I$464B:	DEFB	"8N1XONNN"
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$4658:	LD	A,0C0H
+C$4658:	LD	A,0C0H                  ; set b7, set b6, segment = 0
         CALL	C.540C			; update i8255 port A register (bank)
         LD	A,7BH
         CALL	C.5414			; update i8255 port B register
@@ -1294,7 +1309,7 @@ C$4658:	LD	A,0C0H
         LD	(D$6372),A
         LD	(D.7EE7),HL             ; reset printer not ready counter
         LD	(D$6374),HL             ; BTELCOM operand = 0
-        LD	A,0C0H
+        LD	A,0C0H                  ; set b7, set b6, segment = 0
         CALL	C.540C			; update i8255 port A register (bank)
         LD	A,7BH
         CALL	C.5414			; update i8255 port B register
@@ -1559,41 +1574,41 @@ J$4811:	LD	(D.6098),HL             ; buffer size
         CALL	C$46C5                  ; clear flags and receive buffer
         LD	HL,D.60A1
         LD	A,(D.635C)
-        OR	A                       ; ??? flag set ?
+        OR	A                       ; COMTERM with port already open ?
         LD	A,0
-        LD	(D.635C),A              ; clear ??? flag
+        LD	(D.635C),A              ; clear COMTERM with port already open flag
         JR	Z,J$4843                ; nope, skip
         LD	A,(D.6085)
         BIT	1,A                     ; answer mode ?
-        LD	A,10
+        LD	A,10                    ; 3rd answer detection phase, no carrier
         JR	NZ,J$483F               ; yep,
-        LD	A,3
-J$483F:	LD	(HL),A
+        LD	A,3                     ; 3rd orginate detection phase, no carrier
+J$483F:	LD	(HL),A                  ; update detection phase
         JP	J.489F
 
 J$4843:	LD	A,(D.6085)
         BIT	1,A                     ; answer mode ?
         JR	NZ,J$4863               ; yep,
         DI
-        CALL	C$5340                  ; NCU register 0 b0=1
+        CALL	C$5340                  ; switch to orginate mode
         LD	A,(D.60B6)
-        CP	3                       ; ???? flag set ?
-        CALL	NZ,C.5352               ; NCU register 0 b1=0
-        LD	A,(HL)
-        CP	84H
-        JR	NZ,J$485F
-        LD	(HL),4
+        CP	3                       ; COMTERM suspended ?
+        CALL	NZ,C.5352               ; nope, NCU register 0 b1=0
+        LD	A,(HL)                  ; detection phase
+        CP	128+4                   ; last orginate detection phase, carrier ?
+        JR	NZ,J$485F               ; nope, start orginate
+        LD	(HL),4                  ; last orginate detection phase, no carrier
         JR	J.489F
 
-J$485F:	LD	(HL),1
+J$485F:	LD	(HL),1                  ; first orginate detection phase 1, no carrier
         JR	J.489F
 
 J$4863:	LD	A,(D.60B6)
-        CP	3                       ; ???? flag set ?
+        CP	3                       ; COMTERM suspended ?
         JR	Z,J.489A                ; yep, skip
         CALL	C.537B                  ; NCU register 3 = 00000000B
         CALL	C.5352                  ; NCU register 0 b1=0
-        CALL	C$5337                  ; NCU register 0 b0=0
+        CALL	C$5337                  ; switch to answer mode
         LD	A,(D.60B7)
         OR	A                       ; modem mode CCITT V21 ?
         JR	Z,J.489A                ; yep, skip
@@ -1610,10 +1625,10 @@ J$4863:	LD	A,(D.60B6)
         CALL	C.4BCA                  ; wait
         CALL	C$5380                  ; NCU register 3 = 01000000B
 J.489A:	CALL	C.5349                  ; NCU register 0 b1=1
-        LD	(HL),8
+        LD	(HL),8                  ; first answer detection phase, no carrier
 J.489F:	EI
         LD	A,(D.60B6)
-        CP	3                       ; ???? flag set ?
+        CP	3                       ; COMTERM suspended ?
         JR	Z,J$48BD                ; yep, skip
         XOR	A
         LD	(D$61A3),A
@@ -1624,24 +1639,24 @@ J.489F:	EI
         LD	HL,600
         LD	(D$61A1),HL             ; timer value = 600
 J$48BD:	XOR	A
-        LD	(D.60B6),A              ; clear ???? flag
+        LD	(D.60B6),A              ; clear COMTERM exit code
         LD	HL,D.6086
         SET	3,(HL)                  ; RS232 port open
         EI
         LD	HL,(FILTAB)
         LD	E,(HL)
         INC	HL
-        LD	D,(HL)                  ; pointer to FCB of I/O channel 0
-        POP	HL                      ; restore pointer to FCB
-        PUSH	HL                      ; store pointer to FCB
-        SBC	HL,DE                   ; same as this FCB ?
-        POP	HL                      ; restore pointer to FCB
-        PUSH	HL                      ; store pointer to FCB
+        LD	D,(HL)                  ; pointer to system I/O channel
+        POP	HL                      ; restore pointer to I/O channel
+        PUSH	HL                      ; store pointer to I/O channel
+        SBC	HL,DE                   ; system I/O channel ?
+        POP	HL                      ; restore pointer to I/O channel
+        PUSH	HL                      ; store pointer to I/O channel
         JR	NZ,J.48E0               ; nope, quit
-        LD	A,(HL)                  ; device mode
+        LD	A,(HL)                  ; channel mode
         CP	2                       ; mode = sequential output ?
         JR	NZ,J.48E0               ; nope, skip
-        CALL	C.55BE                  ; wait for CD
+        CALL	C.55BE                  ; wait for carrier
         CALL	C$4BC8                  ; wait 3 seconds
 J.48E0:	OR	A
         POP	HL                      ; restore pointer to FCB
@@ -1653,7 +1668,7 @@ J.48E0:	OR	A
 
 J.48E5:	PUSH	HL
         LD	A,(D.635C)
-        OR	A                       ; ??? flag set ?
+        OR	A                       ; COMTERM with port already open ?
         JR	NZ,J.490C               ; yep, skip
         LD	HL,(D.6096)             ; pointer to FCB
         LD	A,(HL)                  ; device mode
@@ -1664,12 +1679,12 @@ J.48E5:	PUSH	HL
         LD	C,30
         CALL	C.4BCA                  ; wait
         LD	A,(D.60B6)
-        CP	3                       ; ???? flag set ?
+        CP	3                       ; COMTERM suspended ?
         JR	Z,J.490C                ; yep, skip
         CALL	C.5352                  ; NCU register 0 b1=0
         CALL	C.537B                  ; NCU register 3 = 00000000B
 J.490C:	XOR	A
-        LD	(D.60A1),A              ; clear carrier status
+        LD	(D.60A1),A              ; detection phase = init, no carrier
         CALL	C.538D			; disable i8251 receiver
         EI
         LD	HL,D.6086
@@ -1884,14 +1899,14 @@ J$4A09:	LD	A,H
 
 J$4A0C:	CALL	C$4A1C                  ; dial string
 
-;	  Subroutine update speaker status
+;	  Subroutine restore speaker status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.4A0F:	PUSH	AF
         LD	A,(D.60A5)
-        XOR	40H
-        AND	40H
+        XOR	40H                     ; flip b6
+        AND	40H                     ; b6
         CALL	C.55FE                  ; MODEM.SPKCNT
         POP	AF
         RET
@@ -1937,12 +1952,12 @@ J$4A4E:	PUSH	AF
         POP	AF
 J$4A55:	PUSH	AF
         LD	A,(D.60A4)              ; i8255 port B register backup
-        LD	(D.60A5),A              ; store current port B register value (current speaker status)
+        LD	(D.60A5),A              ; store speaker status
         POP	AF
         CALL	C$4A63                  ; dial character
-        JP	C.4A0F                  ; update speaker status
+        JP	C.4A0F                  ; restore speaker status
 
-;	  Subroutine __________________________
+;	  Subroutine dial character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1978,7 +1993,7 @@ C.4A78:	CALL	NZ,C$4A94               ; valid character, dial character
         EI
         LD	C,55                    ; 55 ms
         CALL	C.4B62                  ; wait number of ms
-        JP	J$4B2E                  ; handle automatic dail detection
+        JP	J$4B2E                  ; handle automatic dail method
 
 
 ;	  Subroutine to upper, translate dail character
@@ -2060,8 +2075,8 @@ C$4AF2:	PUSH	DE
         LD	A,(D.60A4)              ; i8255 port B register backup
         RES	1,A
         CALL	C.5414			; update i8255 port B register
-        LD	A,(D.60A6)
-        PUSH	AF
+        LD	A,(D.60A6)              ; NCU register 0 read back
+        PUSH	AF                      ; store NCU register 0 read back
         LD	A,19H
         CALL	C.5480                  ; write NCU register 0
         EI
@@ -2072,10 +2087,10 @@ C$4AF2:	PUSH	DE
         LD	C,5
         CALL	C.4BCA                  ; wait
         CALL	C.5352                  ; NCU register 0 b1=0
-        LD	A,00H
+        LD	A,0
         CALL	C.5491                  ; write NCU register 3
         DI
-        POP	AF
+        POP	AF                      ; restore NCU register 0 read back
         CALL	C.5480                  ; write NCU register 0
         LD	A,(D.60A4)              ; i8255 port B register backup
         SET	1,A
@@ -2085,7 +2100,7 @@ C$4AF2:	PUSH	DE
         POP	DE
         RET
 
-;	  Subroutine handle automatic dail detection
+;	  Subroutine handle automatic dail method
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2095,19 +2110,19 @@ J$4B2E:	PUSH	BC
         BIT	6,A                     ; tone dial ?
         JR	NZ,J.4B5F               ; nope, quit
         LD	A,(D.60B0)
-        AND	A                       ; automatic dialer detection ?
-        JR	Z,J.4B5F                ; nope, quit
+        AND	A                       ; fixed dial method ?
+        JR	Z,J.4B5F                ; yep, quit
         DI
         CALL	C.5592                  ; detected dial tone ?
         EI
         JR	Z,J.4B58                ; nope,
         LD	A,(D.6086)
         SET	6,A
-        LD	(D.6086),A              ; pulse dial
-        DEC	HL                      ; retry previous dial character
+        LD	(D.6086),A		; switch to pulse dial
+        DEC	HL			; redail character with pulse
         LD	A,(D.60B0)
-        CP	2
-        JR	NZ,J.4B58
+        CP	2                       ; automatic dial mode detect from _DIAL/_DIALC ?
+        JR	NZ,J.4B58		; nope, switch to fixed dial method
         INC	A
         LD	(D.60B0),A
 J.4B58:	LD	A,(D.60B0)
@@ -2145,7 +2160,7 @@ J$4B6C:	CALL	C.53AA			; on hook
 C.4B77:	PUSH	HL
         PUSH	BC
         PUSH	AF
-        CALL	C.4A0F                  ; update speaker status
+        CALL	C.4A0F                  ; restore speaker status
         LD	A,(D.6086)
         BIT	6,A                     ; tone dial ?
         LD	C,200
@@ -2153,7 +2168,7 @@ C.4B77:	PUSH	HL
         LD	C,250
 J$4B88:	LD	HL,I$60AF
         XOR	A
-        LD	(HL),A
+        LD	(HL),A                  ; clear dial tone counter
         CALL	C.44DC                  ; clear counter set #1
 J$4B90:	LD	A,(D.6078)
         CP	20                      ; 1/3 second passed ?
@@ -2184,14 +2199,14 @@ J$4BB6:	POP	AF
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$4BBA:	CALL	C.4A0F                  ; update speaker status
+J$4BBA:	CALL	C.4A0F                  ; restore speaker status
         PUSH	HL
         LD	HL,D.6086
         RES	6,(HL)                  ; tone dial
         POP	HL
         RET
 
-J$4BC5:	CALL	C.4A0F                  ; update speaker status
+J$4BC5:	CALL	C.4A0F                  ; restore speaker status
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -2245,11 +2260,11 @@ C.4BDC:	PUSH	BC
         SCF
         RET
 
-J$4BFB:	LD	A,1                     ; automatic detection
+J$4BFB:	LD	A,1                     ; automatic dial method
         JR	J$4C00
 
-J.4BFF:	XOR	A                       ; no automatic detection
-J$4C00:	LD	(D.60B0),A              ; automatic dialer detection flag
+J.4BFF:	XOR	A                       ; fixed dial method
+J$4C00:	LD	(D.60B0),A              ; update dial method
         LD	A,(D.6085)
         AND	3FH
         OR	B
@@ -2312,7 +2327,7 @@ S4C6E   EQU     ($-I$4C6E)/2
 J$4C8A: PUSH    AF
         CALL    C.4C96                  ; update carrier status
         CALL	C$4E28                  ; update incoming call/data status
-        CALL	C$4E83			; update dial tone status
+        CALL	C$4E83			; update call progress status
         POP	AF
         RET
 
@@ -2320,45 +2335,46 @@ J$4C8A: PUSH    AF
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.4C96:	CALL	C$4CA2
-        CALL	C.55D2                  ; get carrier detect status
+C.4C96:	CALL	C$4CA2                  ; update carrier status
+        CALL	C.55D2                  ; get carrier status
         JP	NC,J$53BD		; no carrier, set b4 7FC5
         JP	J$53C6			; carrier, reset b4 7FC5
 
-;	  Subroutine __________________________
+;	  Subroutine update carrier status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$4CA2:	LD	HL,D.60A1
-        LD	A,(HL)
-        OR	A                       ; carrier status cleared ?
-        JR	Z,J$4CB6                ; yep,
-        JP	P,J$4CD0                ; no carrier,
-        CALL	C$52B5
+        LD	A,(HL)			; detection phase
+        OR	A                       ; init ?
+        JR	Z,J$4CB6                ; yep, clear counter #2 and quit
+        JP	P,J$4CD0                ; no carrier, execute detection phase
+        CALL	C$52B5                  ; get carrier status
         INC	HL
-J$4CB0:	LD	A,(HL)
-        JR	C,J$4CB9
-J$4CB3:	XOR	A
-J$4CB4:	LD	(HL),A
+J$4CB0:	LD	A,(HL)                  ; carrier lost counter
+        JR	C,J$4CB9                ; no carrier,
+J$4CB3:	XOR	A			; clear carrier lost counter
+J$4CB4:	LD	(HL),A                  ; update carrier lost counter
         RET
 
 J$4CB6:	JP	C.44D6                  ; clear counter set #2
 
-J$4CB9:	CP	0FH
-        JR	Z,J$4CC0
+J$4CB9:	CP	15			; carrier lost too long ?
+        JR	Z,J$4CC0                ; yep,
         INC	A
-        JR	J$4CB4
+        JR	J$4CB4			; update carrier lost counter and quit
 
-J$4CC0:	LD	(HL),0
+J$4CC0:	LD	(HL),0			; clear carrier lost counter
         DEC	HL
         LD	A,(HL)
         AND	7FH
-        LD	(HL),A                  ; no carrier
+        LD	(HL),A			; no carrier
         CALL	C.538D			; disable i8251 receiver
-        BIT	6,A
-        RET	NZ
+        BIT	6,A                     ; b6 set (unused) ?
+        RET	NZ                      ; yep, quit
         JP	C.5352                  ; NCU register 0 b1=0
 
+; execute detection phase
 J$4CD0:	PUSH	HL
         DEC	A
         LD	C,A
@@ -2377,59 +2393,63 @@ J$4CE1:	ADD	HL,BC
         PUSH	DE
 C.4CE8: RET
 
-I$4CE9: DEFW    C.4D11
-        DEFW    C.4D37
-        DEFW    C.4D54
-        DEFW    C.4D62
-        DEFW    C.4CE8
-        DEFW    C.4CE8
-        DEFW    C.4CE8
-        DEFW    C.4D7B
-        DEFW    C.4D86
-        DEFW    C.4D9D
+; modem mode 1
 
-I$4CFD: DEFW    C.4DB0
-        DEFW    C.4DBB
-        DEFW    C.4DD2
-        DEFW    C.4DD7
-        DEFW    C.4CE8
-        DEFW    C.4CE8
-        DEFW    C.4CE8
-        DEFW    C.4DF0
-        DEFW    C.4DFD
-        DEFW    C.4E13
+I$4CE9: DEFW    C.4D11                  ; phase 1
+        DEFW    C.4D37                  ; phase 2
+        DEFW    C.4D54                  ; phase 3
+        DEFW    C.4D62                  ; phase 4
+        DEFW    C.4CE8                  ; phase 5, nothing
+        DEFW    C.4CE8                  ; phase 6, nothing
+        DEFW    C.4CE8                  ; phase 7, nothing
+        DEFW    C.4D7B                  ; phase 8
+        DEFW    C.4D86                  ; phase 9
+        DEFW    C.4D9D                  ; phase 10
+
+; modem mode 0
+
+I$4CFD: DEFW    C.4DB0                  ; phase 1
+        DEFW    C.4DBB                  ; phase 2
+        DEFW    C.4DD2                  ; phase 3
+        DEFW    C.4DD7                  ; phase 4
+        DEFW    C.4CE8                  ; phase 5, nothing
+        DEFW    C.4CE8                  ; phase 6, nothing
+        DEFW    C.4CE8                  ; phase 7, nothing
+        DEFW    C.4DF0                  ; phase 8
+        DEFW    C.4DFD                  ; phase 9
+        DEFW    C.4E13                  ; phase 10
 
 C.4D11: CALL	C.54A3                  ; read NCU register 2
         BIT	4,A
         JR	Z,J$4D20
-        BIT	3,A
-        RET	Z
+        BIT	3,A                     ; carrier detected ?
+        RET	Z                       ; nope, quit
         CALL	C.44D6                  ; clear counter set #2
-        INC	(HL)
+        INC	(HL)                    ; phase 2
         RET
 
-J$4D20:	AND	0EH
-        CP	08H
-        RET	NZ
+J$4D20:	AND	0EH                     ; b3-b1
+        CP	08H                     ; carrier detected + ?
+        RET	NZ                      ; nope, quit
         LD	A,(D.607D)
         CP	26+1                    ; time passed ?
         RET	C                       ; nope, quit
         CALL	C.537B                  ; NCU register 3 = 00000000B
         CALL	C.535E                  ; NCU register 1 b4=0
         CALL	C.5349                  ; NCU register 0 b1=1
-        LD	(HL),3
+        LD	(HL),3                  ; phase 3
         RET
 
 C.4D37:	CALL	C.54A3                  ; read NCU register 2
         BIT	4,A
-        JR	Z,J$4D4F
+        JR	Z,J$4D4F                ; ? phase 1
         LD	A,(D.607D)
         CP	26+1                    ; time passed ?
         RET	C                       ; nope, quit
         CALL	C.537B                  ; NCU register 3 = 00000000B
         CALL	C.535E                  ; NCU register 1 b4=0
         CALL	C.5349                  ; NCU register 0 b1=1
-        INC	(HL)
+        INC	(HL)                    ; phase 3
         RET
 
 J$4D4F:	CALL	C.5352                  ; NCU register 0 b1=0
@@ -2439,19 +2459,19 @@ J$4D4F:	CALL	C.5352                  ; NCU register 0 b1=0
 C.4D54:	CALL	C.54A3                  ; read NCU register 2
         BIT	4,A
         RET	NZ
-        BIT	3,A
-        RET	Z
+        BIT	3,A                     ; carrier detected ?
+        RET	Z                       ; nope, quit
         CALL	C.44D6                  ; clear counter set #2
-        INC	(HL)
+        INC	(HL)                    ; phase 4
         RET
 
 C.4D62:	CALL	C.54A3                  ; read NCU register 2
-        BIT	3,A
-        JR	Z,J$4D75
+        BIT	3,A                     ; carrier detected ?
+        JR	Z,J$4D75                ; nope, ? phase 1
         LD	A,(D.607D)
         CP	59+1                    ; time passed ?
         RET	C                       ; nope, quit
-        LD	(HL),84H
+        LD	(HL),128+4              ; phase 4 with carrier detect
         CALL	C.5385			; enable i8251 receiver
         RET
 
@@ -2460,51 +2480,51 @@ J$4D75:	CALL	C.5352                  ; NCU register 0 b1=0
         RET
 
 C.4D7B:	CALL	C.54A3                  ; read NCU register 2
-        BIT	3,A
-        RET	Z
+        BIT	3,A                     ; carrier detected ?
+        RET	Z                       ; nope, quit
         CALL	C.44D6                  ; clear counter set #2
-        INC	(HL)
+        INC	(HL)                    ; phase 9
         RET
 
 C.4D86:	CALL	C.54A3                  ; read NCU register 2
-        BIT	3,A
-        JR	Z,J.4D9B
+        BIT	3,A                     ; carrier detected ?
+        JR	Z,J.4D9B                ; nope, phase 8
         LD	A,(D.607D)
         CP	9+1                     ; time passed ?
         RET	C                       ; nope, quit
         CALL	C.44D6                  ; clear counter set #2
         CALL	C.535E                  ; NCU register 1 b4=0
-        INC	(HL)
+        INC	(HL)                    ; phase 10
         RET
 
 J.4D9B:	DEC	(HL)
         RET
 
 C.4D9D:	CALL	C.54A3                  ; read NCU register 2
-        BIT	3,A
-        JR	Z,J.4D9B
+        BIT	3,A                     ; carrier detected ?
+        JR	Z,J.4D9B                ; nope, phase 9
         LD	A,(D.607D)
         CP	45+1                    ; timme passed ?
         RET	C                       ; nope, quit
-        LD	(HL),8AH
+        LD	(HL),128+10             ; phase 10 with carrier detect
         CALL	C.5385			; enable i8251 receiver
         RET
 
 C.4DB0:	CALL	C.54A3                  ; read NCU register 2
-        BIT	3,A
-        RET	Z
+        BIT	3,A                     ; carrier detected ?
+        RET	Z                       ; nope, quit
         CALL	C.44D6                  ; clear counter set #2
-        INC	(HL)
+        INC	(HL)                    ; phase 2
         RET
 
 C.4DBB:	CALL	C.54A3                  ; read NCU register 2
-        BIT	3,A
-        JR	Z,J$4DCD
+        BIT	3,A                     ; carrier detected ?
+        JR	Z,J$4DCD                ; nope, ? phase 1
         LD	A,(D.607D)
         CP	26+1                    ; time passed ?
         RET	C                       ; nope, quit
         CALL	C.5349                  ; NCU register 0 b1=1
-        INC	(HL)
+        INC	(HL)                    ; phase 3
         RET
 
 J$4DCD:	CALL	C.5352                  ; NCU register 0 b1=0
@@ -2512,53 +2532,53 @@ J$4DCD:	CALL	C.5352                  ; NCU register 0 b1=0
         RET
 
 C.4DD2:	CALL	C.44D6                  ; clear counter set #2
-        INC	(HL)
+        INC	(HL)                    ; phase 4
         RET
 
 C.4DD7:	CALL	C.54A3                  ; read NCU register 2
-        BIT	3,A
-        JR	Z,J$4DEA
+        BIT	3,A                     ; carrier detected ?
+        JR	Z,J$4DEA                ; nope, ? phase 1
         LD	A,(D.607D)
         CP	59+1                    ; time passed ?
         RET	C                       ; nope, quit
-        LD	(HL),84H
+        LD	(HL),128+4              ; phase 4 with carrier detect
         CALL	C.5385			; enable i8251 receiver
         RET
 
 J$4DEA:	CALL	C.5352                  ; NCU register 0 b1=0
-        LD	(HL),1
+        LD	(HL),1                  ; phase 1
         RET
 
 C.4DF0:	CALL	C.54A3                  ; read NCU register 2
-        AND	0EH	; 14 
-        CP	08H	; 8 
-        RET	NZ
+        AND	0EH                     ; b3-b1
+        CP	08H                     ; carrier detected + ?
+        RET	NZ                      ; nope, quit
         CALL	C.44D6                  ; clear counter set #2
-        INC	(HL)
+        INC	(HL)                    ; phase 9
         RET
 
 C.4DFD:	CALL	C.54A3                  ; read NCU register 2
-        AND	0EH	; 14 
-        CP	08H	; 8 
-        JR	NZ,J.4E11
+        AND	0EH                     ; b3-b1
+        CP	08H                     ; carrier detected + ?
+        JR	NZ,J.4E11               ; nope, phase 8
         LD	A,(D.607D)
         CP	9+1                     ; time passed ?
         RET	C                       ; nope, quit
         CALL	C.44D6                  ; clear counter set #2
-        INC	(HL)
+        INC	(HL)                    ; phase 10
         RET
 
 J.4E11:	DEC	(HL)
         RET
 
 C.4E13:	CALL	C.54A3                  ; read NCU register 2
-        AND	0EH
-        CP	08H
-        JR	NZ,J.4E11
+        AND	0EH                     ; b3-b1
+        CP	08H                     ; carrier detected + ?
+        JR	NZ,J.4E11               ; nope, phase 9
         LD	A,(D.607D)
         CP	45+1                    ; time passed ?
         RET	C                       ; nope, quit
-        LD	(HL),8AH
+        LD	(HL),128+10             ; phase 10 with carrier detect
         CALL	C.5385			; enable i8251 receiver
         RET
 
@@ -2569,30 +2589,30 @@ C.4E13:	CALL	C.54A3                  ; read NCU register 2
 C$4E28:	LD	A,(D.60A4)              ; i8255 port B register backup
         BIT	0,A                     ; off hook ?
         LD	A,0
-        JR	Z,J.4E5B                ; yep, ring not detected
-        LD	IX,I$609D
+        JR	Z,J.4E5B                ; yep, ring not active
+        LD	IX,I$609D		; polarity b6
         LD	A,(D.7FC6)              ; i8255 port C
-        BIT	6,A                     ; b6 set ?
-        CALL	C.4E5F
-        LD	IX,I$609F
+        BIT	6,A			; polarity b6 set ?
+        CALL	C.4E5F                  ; update polarity counter and flag
+        LD	IX,I$609F		; polarity b7
         LD	A,(D.7FC6)              ; i8255 port C
-        BIT	7,A                     ; b7 set ?
-        CALL	C.4E5F
-        LD	HL,I$60A0
-        LD	A,(D$609E)
-        AND	(HL)
-        JR	Z,J.4E5B                ; ring not detected
+        BIT	7,A			; polarity b7 set ?
+        CALL	C.4E5F                  ; update polarity counter and flag
+        LD	HL,I$609F+1
+        LD	A,(I$609D+1)
+        AND	(HL)			; polarity b6 flag or polarity b7 flag set ?
+        JR	Z,J.4E5B                ; nope, ring not active
         LD	A,(D.609B)
-        OR	A                       ; ring detected ?
+        OR	A                       ; ring active ?
         RET	NZ                      ; yep, quit
         CPL
-        LD	(D.609C),A
-                                        ; ring detected
+        LD	(D.609C),A              ; ring detected
+                                        ; ring active
 
-J.4E5B:	LD	(D.609B),A
+J.4E5B:	LD	(D.609B),A              ; update ring active flag
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine update polarity counter and flag
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2617,7 +2637,7 @@ J$4E7C:	DEC	A
         XOR	A
         JR	J.4E6C
 
-;	  Subroutine update dial tone status
+;	  Subroutine update call progress status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2625,52 +2645,52 @@ C$4E83:	LD	A,(D.60A4)              ; i8255 port B register backup
         BIT	0,A                     ; off hook ?
         RET	NZ                      ; nope, quit
         LD	A,(D.60B5)
-        OR	A			; dail tone handler = disabled ?
+        OR	A			; call progess state = disabled ?
         RET	Z                       ; yep, quit
         LD	IY,I.60B1
         LD	A,(IY+1)
-        OR	A
-        JP	M,J$4F24
+        OR	A			; dial tone detect stopped ?
+        JP	M,J$4F24		; yep, update carrier detect counter and quit
         CALL	C.557C                  ; get line status
         AND	03H                     ; b1-b0
-        LD	L,A
+        LD	L,A                     ; line polarity
         LD	A,(D$6373)
         AND	03H
-        CP	L                       ; changed ?
-        JP	NZ,J.4F1E               ; yep,
+        CP	L                       ; line polarity changed ?
+        JP	NZ,J.4F1E               ; yep, stop dial tone detect
         LD	A,(D.607C)
         CP	9+1                     ; >9 seconds passed ?
-        JP	NC,J.4F1E               ; yep,
+        JP	NC,J.4F1E               ; yep, stop dial tone detect
         DI
         CALL	C.5592                  ; detected dial tone ?
         LD	HL,D.6363
         JR	NZ,J$4EC0               ; yep,
-        DEC	(HL)                    ; update dial tone timer
-        JP	P,J.4EC2                ; timer not finished,
-        INC	(HL)
-        JR	J.4EC2                  ; timer finished
+        DEC	(HL)			; update dail tone off detect timer
+        JP	P,J.4EC2		; dial tone off detect timer not finished, continue
+        INC	(HL)                    ; dail tone off detect timer = 0
+        JR	J.4EC2                  ; continue
 
-J$4EC0:	LD	(HL),3                  ; initialize dial tone timer
+J$4EC0:	LD	(HL),3			; dail tone off detect timer = 3
 J.4EC2:	LD	A,(HL)
-        OR	A                       ; timer finished ?
+        OR	A			; dial tone off detect timer finished ?
         JR	NZ,J$4EF0               ; nope,
-        INC	(IY+2)
+        INC	(IY+2)			; increase dial tone off counter
         LD	A,(IY+2)
-        CP	36
-        JR	C,J$4EDB
+        CP	36			; maximium reached ?
+        JR	C,J$4EDB                ; nope,
         DEC	(IY+2)
-        LD	(IY+1),0
-        LD	A,0FFH
-        JR	J$4EE8
+        LD	(IY+1),0		; clear dial tone on after detect counter
+        LD	A,-1			; state = initialize
+        JR	J$4EE8			; update dial handler state
 
 J$4EDB:	LD	A,(IY+0)
-        CP	42
-        JR	NC,J.4F1E
-        CP	24
-        JR	C,J$4EEB
-        LD	A,0FEH                  ; dail tone handler = enabled, fase 1
-J$4EE8:	LD	(D.60B5),A
-J$4EEB:	LD	(IY+0),0
+        CP	42			; dial tone on counter >= 42 ?
+        JR	NC,J.4F1E               ; yep, stop dial tone detect
+        CP	24			; dial tone on counter <24 ?
+        JR	C,J$4EEB                ; yep, clear dail tone on counter
+        LD	A,-2			; state = dial tone detected
+J$4EE8:	LD	(D.60B5),A              ; update call progess state
+J$4EEB:	LD	(IY+0),0                ; clear dail tone on counter
         RET
 
 J$4EF0:	LD	A,(IY+2)
@@ -2680,36 +2700,36 @@ J$4EF0:	LD	A,(IY+2)
         CP	24
         JR	C,J.4F10
         LD	A,(D.60B5)
-        CP	0FEH                    ; dail tone handler = enabled, fase 1 ?
+        CP	-2                      ; call progess state = detected ?
         JR	NZ,J.4F10               ; nope,
         LD	A,(IY+1)
         INC	A
         JP	M,J.4F10
         LD	(IY+1),A
-J.4F10:	LD	A,0FFH                  ; dail tone handler = enabled, fase 2
-        LD	(D.60B5),A
+J.4F10:	LD	A,-1                    ; state = detected
+        LD	(D.60B5),A              ; update call progess state
         INC	(IY+0)
         LD	A,(IY+0)
         CP	100
         RET	C
-J.4F1E:	LD	A,0FEH
-        LD	(IY+1),A
+J.4F1E:	LD	A,-2
+        LD	(IY+1),A                ; stop dial tone detect
         RET
 
 J$4F24:	CALL	C.54A3                  ; read NCU register 2
-        AND	08H
-        JR	Z,J$4F30
-        LD	A,(D.60B4)
-        INC	A
-        RET	Z
-J$4F30:	LD	(D.60B4),A
+        AND	08H                     ; carrier dectected ?
+        JR	Z,J$4F30                ; nope, clear carrier after dial tone counter
+        LD	A,(D.60B4)              ; carrier after dial tone counter
+        INC	A                       ; maximum reached ?
+        RET	Z                       ; yep, quit
+J$4F30:	LD	(D.60B4),A              ; update carrier after dial tone counter
         RET
 
 J$4F34:	DI
         LD	A,(D.609C)
-        OR	A
+        OR	A                       ; ring detected ?
         LD	A,0
-        LD	(D.609C),A
+        LD	(D.609C),A              ; clear ring detect flag
         EI
         RET
 
@@ -3227,11 +3247,11 @@ C.5216:	PUSH	HL
 J.5235:	PUSH	BC
         LD	C,A
         PUSH	DE
-        CALL	C$527F                  ; wait for CD (when XON/XOFF)
+        CALL	C$527F                  ; wait for carrier (when XON/XOFF)
         POP	DE
         JR	C,J.5264                ; aborted by CTRL-STOP,
         JR	Z,J.5264                ; timeout,
-        CALL	C.55BE                  ; wait for CD
+        CALL	C.55BE                  ; wait for carrier
         JR	C,J.5264                ; aborted by CTRL-STOP,
         JR	Z,J.5264                ; timeout,
         DI
@@ -3267,7 +3287,7 @@ J$527C:	LD	A,C
         RET
 
 
-;	  Subroutine wait for CD (when XON/XOFF)
+;	  Subroutine wait for carrier (when XON/XOFF)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3282,7 +3302,7 @@ J$5289:	EI
         LD	A,(D.6086)
         BIT	2,A                     ; in XOFF mode ?
         JR	Z,J.52A1                ; nope, quit
-        CALL	C.55D2                  ; get carrier detect status
+        CALL	C.55D2                  ; get carrier status
         CCF
         RET	C                       ; carrier, quit
         CALL	C.52A4                  ; timeout occured ?
@@ -3310,7 +3330,7 @@ J$52AF:	LD	A,(D$6081)
 J$52B3:	POP	HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine get carrier status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3318,30 +3338,30 @@ C$52B5:	PUSH	BC
         LD	B,A
         CALL	C.54A3                  ; read NCU register 2
         OR	A                       ; clear Cx
-        BIT	3,A
-        JR	NZ,J$52C0
+        BIT	3,A                     ; carrier detected ?
+        JR	NZ,J$52C0               ; yep, quit
         SCF                             ; set Cx
 J$52C0:	LD	A,B
         POP	BC
         RET
 
 J$52C3:	XOR	A
-        LD	(D.60B6),A              ; clear ???? flag
-        LD	(D.635C),A              ; clear ??? flag
+        LD	(D.60B6),A              ; clear COMTERM exit code
+        LD	(D.635C),A              ; clear COMTERM with port already open flag
         LD	HL,RSTMP
         LD	E,4                     ; file mode = random
         LD	C,120                   ; buffer size = 120
         JP	J.47F1			; RS232.OPEN
 
-J$52D4:	LD	A,3
-J$52D6:	LD	(D.60B6),A              ; update ???? flag
-        LD	(D.635C),A              ; update ??? flag
+J$52D4:	LD	A,3                     ; keep current connection
+J$52D6:	LD	(D.60B6),A              ; update COMTERM exit code
+        LD	(D.635C),A              ; update COMTERM with port already open flag
         JP	J.48E5			; RS232.CLOSE
 
-J$52DF:	XOR	A
+J$52DF:	XOR	A                       ; close current connection
         JR	J$52D6
 
-;	  Subroutine dialtone ?? counter > 70 ?
+;	  Subroutine carrier after dial tone long enough ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3393,7 +3413,7 @@ J$530E:	CALL	C.4437                  ; CTRL-STOP pressed (clear STOP flag) ?
 C.531B:	DI
         CALL	C.53FA			; set b7 7FC4
         PUSH	AF
-        LD	A,(D.60A7)
+        LD	A,(D.60A7)              ; NCU register 1 read back
         AND	3FH                     ; reset b7,b6
 J$5325:	CALL	C.5488                  ; write NCU register 1
         EI
@@ -3407,27 +3427,27 @@ J$5325:	CALL	C.5488                  ; write NCU register 1
 C.532B:	DI
         CALL	C.5403			; reset b7 7FC4
         PUSH	AF
-        LD	A,(D.60A7)
+        LD	A,(D.60A7)              ; NCU register 1 read back
         OR	0C0H                    ; set b7,b6
         JR	J$5325
 
-;	  Subroutine NCU register 0 b0=0
+;	  Subroutine switch to answer mode
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$5337:	PUSH	AF
         DI
-        LD	A,(D.60A6)
+        LD	A,(D.60A6)              ; NCU register 0 read back
         RES	0,A
         JR	J.5359
 
-;	  Subroutine NCU register 0 b0=1
+;	  Subroutine switch to orginate mode
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$5340:	PUSH	AF
         DI
-        LD	A,(D.60A6)
+        LD	A,(D.60A6)              ; NCU register 0 read back
         SET	0,A
         JR	J.5359
 
@@ -3437,7 +3457,7 @@ C$5340:	PUSH	AF
 
 C.5349:	PUSH	AF
         DI
-        LD	A,(D.60A6)
+        LD	A,(D.60A6)              ; NCU register 0 read back
         SET	1,A                     ; set b1
         JR	J.5359
 
@@ -3447,7 +3467,7 @@ C.5349:	PUSH	AF
 
 C.5352:	PUSH	AF
         DI
-        LD	A,(D.60A6)
+        LD	A,(D.60A6)              ; NCU register 0 read back
         RES	1,A                     ; reset b1
 J.5359:	CALL	C.5480                  ; write NCU register 0
         POP	AF
@@ -3459,7 +3479,7 @@ J.5359:	CALL	C.5480                  ; write NCU register 0
 
 C.535E:	PUSH	AF
         DI
-        LD	A,(D.60A7)
+        LD	A,(D.60A7)              ; NCU register 1 read back
         RES	4,A                     ; reset b4
         JR	J$536E
 
@@ -3469,7 +3489,7 @@ C.535E:	PUSH	AF
 
 C$5367:	PUSH	AF
         DI
-        LD	A,(D.60A7)
+        LD	A,(D.60A7)              ; NCU register 1 read back
         SET	4,A                     ; set b4
 J$536E:	CALL	C.5488                  ; write NCU register 1
         POP	AF
@@ -3527,9 +3547,12 @@ J$5393:	CALL	C.54BC                  ; write i8251 command byte
 
 J$5398:	OR	A                       ; <> 0 ?
         JR	NZ,C.53AA               ; yep, on hook
+
+        IF OPTM EQ 0
         CPL
         AND	A
         JR	Z,C.53AA                ; ??
+        ENDIF
 
 ;	  Subroutine off hook
 ;	     Inputs  ________________________
@@ -3579,7 +3602,7 @@ C$53CF:	DI
         PUSH	AF
         LD	A,(D.60A4)              ; i8255 port B register backup
         RES	2,A
-        SET	3,A
+        SET	3,A                     ; connect to modem
         JR	J.53B3
 
 ;	  Subroutine __________________________
@@ -3665,9 +3688,9 @@ C.541C:	PUSH	HL
         JR	NZ,J$5457               ; nope,
         CALL	C$53CF			; reset b2,set b3 7FC5
         DI
-        LD	A,(D.60A6)
+        LD	A,(D.60A6)              ; NCU register 0 read back
         AND	02H                     ; keep b1
-        OR	0B1H
+        OR	0B1H                    ; 10110001
 J$5430:	LD	B,A
         LD	A,(D.6085)
         BIT	1,A                     ; answer mode ?
@@ -3675,12 +3698,12 @@ J$5430:	LD	B,A
         RES	0,B
 J$543A:	LD	A,B
         CALL	C.5480                  ; write NCU register 0
-        LD	A,(D.60A7)
+        LD	A,(D.60A7)              ; NCU register 1 read back
         AND	0F0H                    ; reset b3-b0
         OR	08H                     ; set b3
         CALL	C.5488                  ; write NCU register 1
-        LD	A,(D.60A8)              ; 7FCC register backup
-        AND	6FH                     ; clear b7,b3
+        LD	A,(D.60A8)              ; NCU register 3 read back
+        AND	6FH                     ; clear b7,b4
         OR	00H
         CALL	C.5491                  ; write NCU register 3
         POP	BC
@@ -3694,17 +3717,31 @@ J$5457:	CALL	C$53DA			; set b2,reset b3 7FC5
         LD	A,(D.6082)              ; last i8251 mode byte
         RRCA
         RRCA
-        AND	0FH
+        AND	0FH                     ; even/odd parity, parity, character length
         LD	D,0
         LD	E,A
         ADD	HL,DE
-        LD	A,(D.60A6)
-        AND	02H
+        LD	A,(D.60A6)              ; NCU register 0 read back
+        AND	02H                     ; keep b1
         OR	(HL)
         JR	J$5430
 
-I$5470: DEFB    11H,11H,15H,19H,11H,15H,19H,1DH
-        DEFB    11H,11H,15H,19H,11H,15H,19H,1DH
+I$5470: DEFB    11H                     ; no parity, 5 bit
+        DEFB    11H                     ; no parity, 6 bit
+        DEFB    15H                     ; no parity, 7 bit
+        DEFB    19H                     ; no parity, 8 bit
+        DEFB    11H                     ; odd parity, 5 bit
+        DEFB    15H                     ; odd parity, 6 bit
+        DEFB    19H                     ; odd parity, 7 bit
+        DEFB    1DH                     ; odd parity, 8 bit
+        DEFB    11H                     ; no parity, 5 bit
+        DEFB    11H                     ; no parity, 6 bit
+        DEFB    15H                     ; no parity, 7 bit
+        DEFB    19H                     ; no parity, 8 bit
+        DEFB    11H                     ; even parity, 5 bit
+        DEFB    15H                     ; even parity, 6 bit
+        DEFB    19H                     ; even parity, 7 bit
+        DEFB    1DH                     ; even parity, 8 bit
 
 ;	  Subroutine write NCU register 0
 ;	     Inputs  ________________________
@@ -3712,7 +3749,7 @@ I$5470: DEFB    11H,11H,15H,19H,11H,15H,19H,1DH
 
 C.5480:	PUSH	HL
         PUSH	AF
-        LD	HL,D.60A6
+        LD	HL,D.60A6               ; NCU register 0 read back
         XOR	A
         JR	J.5498
 
@@ -3722,7 +3759,7 @@ C.5480:	PUSH	HL
 
 C.5488:	PUSH	HL
         PUSH	AF
-        LD	HL,D.60A7
+        LD	HL,D.60A7               ; NCU register 1 read back
         LD	A,1
         JR	J.5498
 
@@ -3732,7 +3769,7 @@ C.5488:	PUSH	HL
 
 C.5491:	PUSH	HL
         PUSH	AF
-        LD	HL,D.60A8
+        LD	HL,D.60A8               ; NCU register 3 read back
         LD	A,3
 J.5498:	DI
         LD	(D.7FC8),A
@@ -3823,9 +3860,9 @@ C.54F3:	LD	A,(D.7FC1)
 ; RS232.STAT
 
 J$5508:	PUSH	AF
-        LD	L,18H			; b4 set, DSR=1, RI=0
+        LD	L,18H			; has NCU, DSR=1, RI=0
         LD	A,(D.609B)
-        OR	A                       ; ring detected ?
+        OR	A                       ; ring active ?
         JR	Z,J$5513                ; nope,
         LD	L,1AH			; b4 set, DSR=1, RI=1
 J$5513:	DI
@@ -3835,15 +3872,15 @@ J$5513:	DI
         SET	2,L	                ; Break detected
         RES	4,A			; reset break detected
         LD	(D.6086),A
-J$5522:	CALL	C.55D2                  ; get carrier detect status
+J$5522:	CALL	C.55D2                  ; get carrier status
         JR	NC,J$5529               ; no carrier, CD=0
         SET	0,L			; yep, CD=1
 J$5529:	CALL	C.54A3                  ; read NCU register 2
         EI
-        BIT	0,A
-        LD	H,0			; b9 reset
+        BIT	0,A                     ; long loop detected ?
+        LD	H,0
         JR	Z,J$5535
-        LD	H,2			; b9 set
+        LD	H,2			; long loop detected
 J$5535:	LD	A,(D.6087)              ; receive byte error status
         OR	H
         LD	H,A
@@ -3857,7 +3894,7 @@ J$5535:	LD	A,(D.6087)              ; receive byte error status
 J$553C:	PUSH	AF
         LD	HL,0
         LD	A,(D.609B)
-        OR	A                       ; ring detected ?
+        OR	A                       ; ring active ?
         JR	Z,J$5548                ; nope,
         SET	0,L                     ; ring signal
 J$5548:	LD	A,(D.6085)
@@ -3877,13 +3914,13 @@ J$5559:	SET	2,L
 J$555D:	SET	1,L
 J.555F:	LD	A,(D.7FC6)              ; i8255 port C
         CPL
-        AND	0C0H                    ; b7/b6
+        AND	0C0H                    ; line polarity
         RRA
         RRA
         RRA                             ; b7/b6 -> b4/b3
         OR	L                       ; combine
         LD	L,A
-        CALL	C.5592                  ; detected disl tone ?
+        CALL	C.5592                  ; detected dial tone ?
         JR	Z,J$5571                ; nope,
         SET	6,L                     ; detected dial tone
 J$5571:	LD	A,(D.7FC6)              ; i8255 port C
@@ -3895,7 +3932,7 @@ J$557A:	POP	AF
 
 ;	  Subroutine get line status
 ;	     Inputs  ________________________
-;	     Outputs ________________________
+;	     Outputs b7 = ?, b3 = connect to modem, b2 = tone/puls dial, b1-b0 = line polarity
 
 C.557C:	PUSH	BC
         LD	A,(D.7FC6)              ; i8255 port C
@@ -3956,7 +3993,7 @@ J$55BA:	SET	2,(HL)
 J.55BC:	POP	HL
         RET
 
-;	  Subroutine wait for CD
+;	  Subroutine wait for carrier
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3966,13 +4003,13 @@ J$55C1:	CALL	C.52A4                  ; timeout occured ?
         CALL	C.4437                  ; CTRL-STOP pressed (clear STOP flag) ?
         EI
         RET	C                       ; yep, quit
-        CALL	C.55D2                  ; get carrier detect status
+        CALL	C.55D2                  ; get carrier status
         JR	NC,J$55C1               ; no carrier, wait
         XOR	A
         INC	A                       ; clear Cx, clear Zx
         RET
 
-;	  Subroutine get carrier detect status
+;	  Subroutine get carrier status
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3981,34 +4018,34 @@ C.55D2:	LD	A,(D.60A1)
         RET
 
 
-;	  Subroutine initialize dial tone detect
+;	  Subroutine initialize call progress
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 J$55D7:	DI
         XOR	A
-        LD	(D.6363),A
+        LD	(D.6363),A              ; clear dail tone off detect timer
         LD	HL,I.60B1
-        LD	(HL),A
+        LD	(HL),A                  ; clear dail tone on counter
         INC	HL
-        LD	(HL),A
+        LD	(HL),A                  ; clear dial tone on after detect counter
         INC	HL
-        LD	(HL),A
+        LD	(HL),A                  ; clear dial tone off counter
         INC	HL
-        LD	(HL),A
+        LD	(HL),A                  ; clear carrier after dial tone counter
         INC	HL
         DEC	A
-        LD	(HL),A                  ; dail tone handler = enabled, fase 2
+        LD	(HL),A                  ; call progress = initialize
         RET
 
-;	  Subroutine finish dial tone detect
+;	  Subroutine finish call progress
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$55EA:	LD	A,(D.60B2)
+J$55EA:	LD	A,(D.60B2)              ; dial tone on after detect counter
         INC	A
         RET	Z
-        LD	A,0FFH
+        LD	A,-1
         LD	(D.60B2),A
         RET
 
@@ -4016,15 +4053,15 @@ J$55EA:	LD	A,(D.60B2)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$55F5:	XOR	A                       ; dail tone handler = disabled
-        LD	(D.60B5),A
+J$55F5:	XOR	A                       ; state = disabled
+        LD	(D.60B5),A              ; update call progess state
         RET
 
-;	  Subroutine get dial tone dectect flag
+;	  Subroutine get dial tone on after detect counter
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$55FA:	LD	A,(D.60B2)
+J$55FA:	LD	A,(D.60B2)              ; dial tone on after detect counter
         RET
 
 ;	  Subroutine MODEM.SPKCNT
@@ -4060,7 +4097,7 @@ J$5612:	LD	H,00H
         LD	L,03H                   ; external phone, internal modem
         DEC	A                       ; mode = 2 (line function)
         RET	Z                       ; yep, quit
-        LD	HL,011A7H               ; Ring signal detection, Call progress detection, line polarity detection, speakers, External phone ONFF HOOK detection, MSX standard cartridge, Long loop detection
+        LD	HL,011A7H               ; Ring signal detection, Call progress detection, line polarity detection, speakers, External phone ON/OFF HOOK detection, MSX standard cartridge, Long loop detection
         DEC	A                       ; mode = 3 (other functions) ?
         RET	Z                       ; yep, quit
         SCF

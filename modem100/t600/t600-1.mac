@@ -85,11 +85,11 @@ J$4064:	PUSH	HL
 	PUSH	BC
 	LD	B,A
 	LD	HL,I$6083
-	BIT	3,(HL)
-	JR	NZ,J.407A		; quit with error
+	BIT	3,(HL)			; port open ?
+	JR	NZ,J.407A		; yep, quit with error
 	AND	A			; function 0, set transmitter power ?
 	JP	Z,J$407F		; yep,
-	DEC	A			; function 1 ?
+	DEC	A			; function 1 carrier on/off ?
 	JP	Z,J$40C8		; yep, quit with error
 	DEC	A			; function 2, set equalizer mode ?
 	JP	Z,J$40CB		; yep,

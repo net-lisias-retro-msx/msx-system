@@ -80,7 +80,7 @@ D.6096	EQU	6096H			; b7,b6 = dailer mode, b1 = originate/answer
 D$6097	EQU	6097H			; flags
 D$60A1	EQU	60A1H	; ---L-
 D$60BE	EQU	60BEH			; modem type
-D.60C6	EQU	60C6H	; --SL-
+D.60C6	EQU	60C6H                   ; fixed/automatic dial method
 D.60CE	EQU	60CEH	; --SL-
 I.60D0	EQU	60D0H	; ----I
 D.6170	EQU	6170H	; --SL-
@@ -4079,7 +4079,7 @@ C.555C:	LD	DE,0FFH*256+0FFH	; defaults parameter1 = -1, parameter2 = -1
 	CP	3+1			; valid equalizer ?
 	JR	NC,J.5538		; illegal function call error
 	PUSH	DE
-	LD	A,0			; function = transmitter power
+	LD	A,0			; function = set transmitter power
 	LD	C,E			; value
 	CALL	C.6000
 	DEFB	0
@@ -4087,7 +4087,7 @@ C.555C:	LD	DE,0FFH*256+0FFH	; defaults parameter1 = -1, parameter2 = -1
 	POP	DE
 	JR	C,J.5538		; error, illegal function call error
 	LD	A,2			; function = set equalizer mode
-	LD	C,D
+	LD	C,D			; value
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.40F9			; netmodem functions
@@ -4275,11 +4275,11 @@ J$56B5:	LD	A,B
 	JR	Z,J$56F0
 	LD	A,(D.6096)
 	AND	0C0H			; dailer mode
-	CP	80H
-	JR	NZ,J.56CA
-	LD	A,(D.60C6)
+	CP	80H			; automatic detect ?
+	JR	NZ,J.56CA		; nope,
+	LD	A,(D.60C6)		; ??
 	LD	A,2
-	LD	(D.60C6),A
+	LD	(D.60C6),A		; automatic dial method from _DIAL/_DIALC
 J.56CA:	CALL	C.6000
 	DEFB	0
 	DEFW	C.40CF			; STOP pressed ?
@@ -4295,11 +4295,11 @@ J$56DA:	LD	A,(HL)			; dial character
 	DEFB	0
 	DEFW	C.40D8			; dial character (without dial mode)
 	LD	A,(D.60C6)
-	CP	2
-	JR	NZ,J$56EE
-	INC	B
+	CP	2			; automatic dial method from _DIAL/_DIALC and switched to pulse dial ?
+	JR	NZ,J$56EE		; nope,
+	INC	B			; update count for character redial
 	XOR	A
-	LD	(D.60C6),A
+	LD	(D.60C6),A		; fixed dial method
 J$56EE:	DJNZ	J.56CA
 J$56F0:	CALL	C.6000
 	DEFB	0
