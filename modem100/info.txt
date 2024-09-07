@@ -37,11 +37,11 @@ Device numbers are assigned starting from 0 in the order of the communication ca
 Communication cartridges include RS-232C interface, MODEM cartridge, and "MSX-SERIAL232".
 
 2.5.2 Notation in this chapter
-Statement name—CALL NETINI
+Statement name CALL NETINI
 The name of the command.
 Details are given on how to use the command and the meaning of the options.
 (*) is the default setting.
-H Function]
+Function
 
 2.5.3 List of Extended BASIC Commands 1• Extended Statements (used with CALL statements)
 Command Name Function Page
@@ -243,7 +243,7 @@ Device Number
 Specifies the cartridge to be set with an integer value between 0 (*) and 9. Character variables, variables, array variables, and expressions can be used to specify. When omitted, omit the whole variable.
 
 Example
-CALL COMOFF ("O:")
+CALL COMOFF ("0:")
 or
 CALL COMOFF
 Disables interrupts at device number 0.
@@ -264,8 +264,7 @@ CALL COMPROTOCOL
 Function
 Determines the protocol to be used for file transfer.
 Format
-CALL COMPROTOCOL[(["Device number:][Protocol]"][[，Timer 1][，Timer
-2]])]
+CALL COMPROTOCOL[(["Device number:][Protocol]"][[，Timer 1][，Timer2]])]
 Explanation
 Determines the protocol to be used for file transfer. Even if the COMINI statement is not executed, the default value is set when the power is turned on or RESET is performed.
 
@@ -297,64 +296,50 @@ Numeric variable
 
 Integer variable, the meaning of each bit is as follows.
 
-Bit 0
-Carrier signal detected
+Bit 0 Carrier signal detected
 0 No carrier detected
 1 Carrier detected
-Bit 1
-Ring indicator detected
+Bit 1 Ring indicator detected
 0 1 while ring signal is present
 1 Always returns 0 if not supported
-Bit 2
-Break signal detected
+Bit 2 Break signal detected
 0 No break signal detected
 1 Break signal detected
-Bit 3
-Data set ready Always 1
-Bit 4
-NCU function
+Bit 3 Data set ready
+Always 1
+Bit 4 NCU function
 0 None
 1 Yes
-Bit 5
-Unused (always 0)
-Bit 6
-Unused (always 0)
-Bit 7
-Unused (always 0)
-Bit 8
-Unused (always 0)
-Bit 9
-Long loop detected
+Bit 5 Unused (always 0)
+Bit 6 Unused (always 0)
+Bit 7 Unused (always 0)
+Bit 8 Unused (always 0)
+Bit 9 Long loop detected
 0 No long loop occurred
 1 Long loop occurred
-Bit 10
-[CTRL + | STOP | key detected
+Bit 10 CTRL + STOP key detected
 0 Not pressed
 1 Pressed
-Bit 11
-Parity error
+Bit 11 Parity error
 0 No error
 1 Error present
-Bit 12
-Overrun error
+Bit 12 Overrun error
 0 No error
 1 Error present
-Bit 13
-Framing error
+Bit 13 Framing error
 0 No error
 1 Error present
-Bit 14
-Timeout error
+Bit 14 Timeout error
 0 No error
 1 Error present
-Bit 15
-Overflow error
+Bit 15 Overflow error
 0 No error
 1 Error present
+
 If the file for COM is not opened with the OPEN statement before executing the CALL COMSTAT statement, "File not open" will be displayed.
 Device number
 Specify the cartridge to be set with an integer value between 0 (*) and 9. Character type variables, variables, array variables, and expressions can be used for specification. When omitted, omit up to the colon (:).
-Example statement 丨
+Example statement
 CALL COMSTAT("0:"，F):PRINT BIN$(F)
 or
 CALL COMSTAT(, F):PRINT BIN$(F)
@@ -362,7 +347,7 @@ Assigns the status of communication port 0 to variable F in binary notation and 
 For example, the screen will display 10000011000 (upper byte 00000100, lower byte 00011000).
 
 CALL COMSTOP
-Function 1
+Function
 Holds interrupts from the communication port.
 
 Format
@@ -504,7 +489,7 @@ CALL DIAL("0:", "0:03-123-4567", 0)
 Make a call to 03-123-4567 from the cartridge with device number 0.
 A$="03123 4567,,:CALL DIAL(, A$)
 Call 03-123-4567 from the cartridge with device number 0.
-> 王_M
+
 If the hardware is not supported, it will be "Illegal function call". 0
 CALL DIALC
 
@@ -650,27 +635,26 @@ Bit 3 Internal hands-free phone
 Bits 4 to 15 are fixed to 0.
 
 Mode 3
-Bit , 〇 Ring signal detection
-Bit , 1 Call progress detection
-Bit , 2 Line polarity detection
-Bit , 3 Charging pulse detection
-Bit f , 4 DTMF decoder
-Bit ■ 5 Speaker
-Bit ' 6 ONFF HOOK function
-Bit , 7 External telephone ONFF HOOK detection
-Bit , 8 MSX standard cartridge
-Bit , 9 RS-232C
+Bit 0 Ring signal detection
+Bit 1 Call progress detection
+Bit 2 Line polarity detection
+Bit 3 Charging pulse detection
+Bit 4 DTMF decoder
+Bit 5 Speaker
+Bit 6 ON/OFF HOOK function
+Bit 7 External telephone ON/OFF HOOK detection
+Bit 8 MSX standard cartridge
+Bit 9 RS-232C
 Bit 10 Transmission power switching function
-Bit f , 11 Carrier control function
+Bit 11 Carrier control function
+Bit 12 Long loop detection function
+Bits 13 to 15 are fixed to 0.
 
-
-Bit 12 Long loop detection function Bits 13 to 15 are fixed to 0.
-
-Mode 〇 to ​​other than 3
+Mode 0 to ​​other than 3
 Numeric variable = 0 (fixed)
 
 Example
-CALL NETCONFIG(''0:''，1，F):PRINT BIN$(F)
+CALL NETCONFIG("0:"，1，F):PRINT BIN$(F)
 The status of mode 1 in the communication cartridge with device number 0 is assigned to variable F and displayed in binary.
 The returned value is
 High byte 00000000
@@ -683,7 +667,7 @@ Low byte 00100001
 CALL MET GOSUB
 Function
 When a call is received on the telephone line or DTMF data is received, execution is transferred to the specified subroutine.
-r-
+
 CALL NET (["Device number:"],GOSUB line number)
 Explanation
 After using the CALL NETON statement to enable interrupts, if there is an incoming call on the telephone line or DTMF data is received, an interrupt is generated and execution passes to the subroutine specified by the line number. The subroutine ends with a RETURN statement. After execution of the subroutine ends, execution returns to the next statement that was being executed when the interrupt was generated.
@@ -730,9 +714,9 @@ Turns on the hook for the communication cartridge with device number 0.
 If not supported by the hardware, this will result in an "Illegal function call."
 
 CALL NETINI
-I Function
+Function
 Initializes the NCU.
-g Expression
+Expression
 CALL NETINI[(["[Device number:][Communication mode]",][:,Dialer mode][,Modem])]
 Explanation
 Initializes the NCU. Even if NETINI is not executed, the default value will be used when the power is turned on or RESET is performed.
@@ -764,7 +748,8 @@ If an unsupported modem is selected, "Illegal function call" will be displayed.
 Example
 CALL NETINI("A", 0)
 Sets the communication cartridge with device number 0 to answer mode and the telephone line being used to push tone.
-CALL MET_0DEW3
+
+CALL NETMODEM
 Function
 Specifies the modem's transmission power and ON/OFF of the equalizer.
 
@@ -787,6 +772,7 @@ Can be specified with a numeric constant, variable, array variable, or expressio
 0 Do not use equalizer (default)
 1 Use equalizer
 2 Automatically control equalizer
+
 CALL NETMODEM(，5)
 Sets the transmission power to -5 dBm.
 
@@ -905,7 +891,7 @@ If neither the ring indicator nor the DTMF decoder is supported, this will resul
 2. Command
 
 LOAD
-Function 1
+Function
 Loads a BASIC program from the communication port into memory.
 Format
 LOAD "COM[device number]:"[，R]
@@ -1052,7 +1038,7 @@ Opens file 1 as a send buffer.
 PRINT #
 Function
 Writes data to a file opened with the OPEN statement.
-Format I
+Format
 PRINT#file number, [expression][separator][expression]
 Explanation
 Writes data specified by the expression to a file for send buffer.
@@ -1151,7 +1137,8 @@ Integer value (-1 or 0)
 Example
 IF EOF(1) THEN CLOSE# 1
 When the last data in file 1 is read, the file is closed.
-1MPUT $
+
+INPUT$
 Function
 Inputs the specified number of characters from the file.
 INPUT$ (number of characters, [#] file number)
@@ -1166,18 +1153,20 @@ Character type.
 OPEN"COM0:"FOR INPUT AS # 1 X$=INPUT$(50,# 1)
 CLOSE
 Opens the file for the receiving buffer with file number 1, inputs 50 characters from the file, assigns them to the character variable X$, and closes the file.
+
 LOC
 Function
 Returns the number of characters in the file.
 Format
 LOC(file number)
-Explanation 1
+Explanation
 Returns the number of characters in the file for the receive buffer.
 File number
 Specifies the file number opened as the receive buffer with the OPEN statement as an integer value from 1 to (the number specified by the MAXFILES statement). Integer constants, variables, array variables, and expressions can be used for specification.
 Part 7 Options丨Sj Access to the peripheral core
 Returned value
 An integer between 0 and 128 is returned.
+
 LOF
 
 Returns the free space in the receive buffer as the number of characters.
@@ -1340,13 +1329,13 @@ Receiver Buffer
 
 Figure 7.16 FCB format
 
-Return value |
+Return value
 If the open mode is incorrect, the carry flag is set.
 
-厂Change register|
+Change register
 AF
 
-Explanation |
+Explanation
 To open, you need to set the file control block (FCB). This function must be performed before any I/O processing of the modem.
 The FCB area requires a 9-byte work area and a buffer twice the size of the data to be received. Received data is stored in the buffer in two bytes: the received data itself and an error status. The buffer length is specified by the C register.
 
@@ -1359,9 +1348,9 @@ Return value
 H
 Bits 0 to 7 refer to the L register, and bits 8 to 15 refer to the H register. Bits for functions that are not supported return 0.
 
-
 Modification Register
 HL
+
 GETCHR
 Function
 Reads a character from the receive buffer.
@@ -1372,7 +1361,8 @@ A Received character
 If there is an error, the sign flag is set.
 If the character is an EOF code, the carry flag is set.
 Modification Register
-SMDcye
+
+SNDCHR
 Function
 Sends a character to the modem.
 Calling procedure
@@ -1384,6 +1374,7 @@ Modification Register
 F
 Explanation
 If XON/XOFF control is specified at initialization, this control is performed automatically. Also, if a timeout is specified, it is controlled in the same way.
+
 CLOSE
 Function
 Closes the MODEM port
@@ -1395,6 +1386,7 @@ Change register
 AF
 Explanation
 When the FCB is released and this port is specified for OUTPUT mode, the EOF code is sent.
+
 EOF
 Function
 Checks whether the next character is an EOF.
@@ -1408,6 +1400,7 @@ Change register
 AF
 LOC
 The value returned by this function includes the BACKED-UP character. If the device is opened in INPUT mode, characters after the EOF are ignored. However, this character also requires buffer space.
+
 LOF
 Function
 Returns the free space in the receive buffer.
@@ -1417,10 +1410,10 @@ None
 Return value
 HL Free space in the receive buffer
 Change register
-
 AF
+
 BACKUP
-Function 1
+Function
 Returns a character to the receive buffer. Only one character can be returned.
 Call sequence
 
@@ -1429,24 +1422,25 @@ Return value i
 
 None
 Change register
-
 AF
-SMDBRK
-Function 1
+
+SNDBRK
+Function
 Sends a specified number of break characters.
 Call sequence
 
 DE Number of break characters to send
-Return value 丨
+Return value
 When I CTRL J + I STOP I are pressed, the carry flag is set.
 Change register |
 AF, DE
 
-Explanation 1
+Explanation
 When | CTRL1 + | STOP | are pressed while a break is being sent, the carry flag is set and an abort return is performed.
 
 
-MCUSTA [Function
+NCUSTA
+Function
 Returns the hardware status of the NCU.
 Call procedure
 None
@@ -1458,13 +1452,16 @@ Charge pulse detection (latch polarity reversal. Lead set) Call progress tone de
 0 ​​ON HOOK
 1 OFF HOOK
 Bits of unsupported features return 0 or unknown.
-Change register]
-HL SPKCNT
+Change register
+HL
+
+SPKCNT
 Other than 0 Speaker ON
 Return value
 If not supported, the carry flag is set.
 Change register|
 None
+
 UMSEL
 Call procedure
 AF Bit 0 Connect the line to an external telephone
@@ -1486,7 +1483,7 @@ Change registers |
 None
 
 DIALST
-Function 1
+Function
 Sends a telephone number.
 Call procedure
 B Slot address of dial parameter string
@@ -1518,7 +1515,7 @@ If there is an error in the parameters, the carry flag will be set.
 
 Connects the telephone line to the dialer and starts dialing after 3 seconds (but if the function has call progress detection, starts dialing immediately after the first dial tone is detected). After dialing is completed, the line will remain connected to the modem.
 
-D5ALCH
+DIALCH
 
 Function
 Sends a dial signal for only one digit. Does not switch telephone lines.
@@ -1527,7 +1524,6 @@ Dial character
 Dial data is handled in accordance with DIALST.
 
 0 Push button (DTMF)
-
 1 Reserved by the system
 2 Dial pulse (20pps)
 3 Dial pulse (10pps)
@@ -1538,6 +1534,7 @@ For the initial setting, see INIT.
 If there is an error in the parameters, the carry flag is set.
 r Change register 1
 None
+
 DT_FST
 Function
 Checks the status of the DTMF decoder.
@@ -1548,6 +1545,7 @@ Return value
 If a DTMF code is input, the zero flag is set. If this function is not supported, the carry flag is set.
 Change register
 AF
+
 RDDT6¥iF
 Function
 Reads data from the DTMF decoder. If there is no DTMF signal, it waits until a new signal is present.
@@ -1558,8 +1556,9 @@ DTMF code (ASCII code)
 1CTRL | + | If STOP1 is pressed or this function is not supported, the carry flag is set. Sets the carry flag.
 Change register
 AF
+
 HOKCNT
-Function 1
+Function
 Disconnects and connects the line.
 
 Call sequence
@@ -1569,7 +1568,6 @@ Return value
 If this function is not supported, sets the carry flag.
 Change register
 None
-
 
 CONFIG
 Function
@@ -1583,7 +1581,8 @@ Call procedure
 A 1 DIALER function
 
 Return value
-HL Bit 0 Push button (DTMF)
+HL
+Bit 0 Push button (DTMF)
 Bit 1 Dial pulse (20pps)
 Bit 2 Dial pulse (10pps)
 Bit 3 Automatic detection

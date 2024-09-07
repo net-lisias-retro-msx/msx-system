@@ -8,13 +8,14 @@
 RDSLT   EQU     0000CH
 CALSLT  EQU     0001CH
 CHPUT	EQU	000A2H
+RSLREG  EQU     00138H
 HOKVLD  EQU     0FB20H
 
 EXPTBL  EQU     0FCC1H
 EXTBIO  EQU     0FFCAH
 
         ASEG
-        ORG     0E000H-7
+        ORG     0C000H-7
 
         DEFB    0FEH                    ; BSAVE
         DEFW    BGADR                   ; start address
@@ -42,7 +43,7 @@ NXTDEV: LD      A,(HL)
         POP     AF
         CALL    PRTBYT
         PUSH    HL
-        LD      HL,SDEV2
+        LD      HL,SCRLF
         CALL    PRTSTR
         POP     HL
         INC     HL
@@ -56,7 +57,8 @@ GTSR:
 
         LD      HL,EXTBUF
         LD      DE,JMPBUF
-NXTSR1:
+
+NXTSR1:        
         LD      A,(HL)
         OR      A
         RET     Z
@@ -66,12 +68,9 @@ NXTSR1:
         CALL    PRTSTR
         POP     HL
         POP     AF
-
         LD      (CLSLT+3),A
         INC     HL
-        CALL    PRTBYT
-        LD      A,' '
-        CALL    CHPUT
+        CALL    PRTSLT
         LD      C,(HL)
         INC     HL
         LD      B,(HL)
@@ -79,18 +78,27 @@ NXTSR1:
         LD      (CLENT+2),BC
         INC     HL
 
-        LD      A,(DE)
+        LD      A,(DE)                  ; capabilities
         INC     DE
-        CALL    PRTBYT
-        LD      A,' '
-        CALL    CHPUT
-        LD      A,(DE)
-        INC     DE
-        CALL    PRTBYT
-        LD      A,' '
-        CALL    CHPUT
+        PUSH    AF
         PUSH    HL
         LD      HL,SSR2
+        CALL    PRTSTR
+        POP     HL
+        LD      A,(DE)                  ; version
+        INC     DE
+        CALL    PRTBYT
+        PUSH    HL
+        LD      HL,SSR3
+        CALL    PRTSTR
+        POP     HL
+        POP     AF
+        LD      C,A
+        LD      B,0
+        LD      IY,DRVITB
+        CALL    PRTBTM
+        PUSH    HL
+        LD      HL,SCRLF
         CALL    PRTSTR
         POP     HL
 
@@ -111,15 +119,55 @@ NXTSR1:
         LD      HL,SMD1
         CALL    PRTSTR
         POP     HL
+        XOR     A                       ; function = modem
+        CALL    GETMDI
+        LD      IY,MDMDTB
+        CALL    PRTBTM
+        PUSH    HL
+        LD      HL,SMD2
+        CALL    PRTSTR
+        POP     HL
+        LD      A,1                     ; function = dialer
+        CALL    GETMDI
+        LD      IY,MDDLTB
+        CALL    PRTBTM
+        PUSH    HL
+        LD      HL,SMD3
+        CALL    PRTSTR
+        POP     HL
+        LD      A,2                     ; function = line
+        CALL    GETMDI
+        LD      IY,MDLNTB
+        CALL    PRTBTM
+        PUSH    HL
+        LD      HL,SMD4
+        CALL    PRTSTR
+        POP     HL
+        LD      A,3                     ; function = other
+        CALL    GETMDI
+        LD      IY,MDOTTB
+        CALL    PRTBTM
+        PUSH    HL
+        LD      HL,SCRLF
+        CALL    PRTSTR
+        POP     HL
 
 NOMOD:  INC     DE
         INC     DE
-        JR      NXTSR1
+        JP      NXTSR1
  
 NOEXT:
         LD      HL,SNOEXT
         CALL    PRTSTR
 EXIT:   RET
+
+GETMDI: PUSH    HL
+        LD      BC,66                   ; MODEM.CONFIG offset
+        CALL    CLENT                   ; call MODEM entry
+        PUSH    HL
+        POP     BC
+        POP     HL
+        RET
 
 GETSRI: LD      A,(SLTPG3)
         LD      B,A
@@ -172,7 +220,8 @@ AHLA:	LD	C,A
 	LD	B,0
 	ADD	HL,BC
 	RET
-GETSLT: IN	A,(0A8H)
+
+GETSLT: CALL    RSLREG
 	AND	0C0H
 	RLCA
 	RLCA				; primairy slot on page 3
@@ -194,6 +243,57 @@ GETSLT: IN	A,(0A8H)
 	OR	C
 	RET
 
+PRTBTM: PUSH    HL
+        PUSH    BC
+        LD      A,16
+BTMN:   RR      B
+        RR      C
+        JR      NC,BTM0
+        LD      L,(IY+0)
+        LD      H,(IY+1)
+        PUSH    AF
+        CALL    PRTSTR
+        LD      A,','
+        CALL    CHPUT
+        POP     AF
+BTM0:   INC     IY
+        INC     IY
+        DEC     A
+        JR      NZ,BTMN
+        POP     BC
+        POP     HL
+        RET
+
+CLENT:  LD      IX,0
+        ADD     IX,BC
+CLSLT:  LD      IY,0
+        JP      CALSLT
+
+PRTSLT: PUSH    AF
+        PUSH    HL
+        LD      HL,SSLT
+        CALL    PRTSTR
+        POP     HL
+        POP     AF
+        PUSH    AF
+        AND     11B
+        ADD     A,'0'
+        CALL    CHPUT
+        POP     AF
+        BIT     7,A
+        RET     Z
+        PUSH    AF
+        LD      A,'-'
+        CALL    CHPUT
+        POP     AF
+        PUSH    AF
+        AND     1100B
+        RRCA
+        RRCA
+        ADD     A,'0'
+        CALL    CHPUT
+        POP     AF
+        RET
 
 PRTWRD:	LD	A,H
 	CALL	PRTBYT
@@ -213,6 +313,7 @@ PRTNIB:	AND	00Fh
 	ADC	A,040h
 	DAA
 	JP	CHPUT
+
 PRTSTR:	LD	A,(HL)
 	OR	A
 	RET	Z
@@ -220,36 +321,191 @@ PRTSTR:	LD	A,(HL)
 	INC	HL
 	JR	PRTSTR
 
-CLENT:  LD      IX,0
-        ADD     IX,BC
-CLSLT:  LD      IY,0
-        CALL    CALSLT
-        RET
-
 SLTPG3: DEFB    0
 SNOEXT: DEFB    "EXTBIO is not enabled!"
         DEFB    0
 
 SDEV0:  DEFB    "EXTBIO devices found via broadcast function:",13,10
         DEFB    0
+
 SDEV1:  DEFB    "DeviceID: "
         DEFB    0
-SDEV2:  DEFB    13,10
+
+SCRLF:  DEFB    13,10
         DEFB    0
 
 SSR0:   DEFB    "MSX-Serial device info:",13,10
         DEFB    0
-SSR1:   DEFB    "MSX-Serial: "
+
+SSR1:   DEFB    "Found "
         DEFB    0
 
-SSR2:   DEFB    13,10
+SSR2:   DEFB    " version:"
         DEFB    0
 
-SMD0:   DEFB    "  MSX-Modem detected"
+SSR3:   DEFB    13,10,"  Capabilities: "
         DEFB    0
 
-SMD1:   DEFB    13,10
+SMD0:   DEFB    "  MSX-Modem BIOS detected",13,10
         DEFB    0
+
+SMD1:   DEFB    "  Modem capabilities: "
+        DEFB    0
+
+SMD2:   DEFB    13,10,"  Dial capabilities: "
+        DEFB    0
+
+SMD3:   DEFB    13,10,"  Line capabilities: "
+        DEFB    0
+
+SMD4:   DEFB    13,10,"  Other capabilities: "
+        DEFB    0
+
+SSLT:   DEFB    "slot "
+        DEFB    0
+
+DRVITB: DEFW    SUNDF0
+        DEFW    SDRVI1
+        DEFW    SDRVI2
+        DEFW    SDRVI3
+        DEFW    SDRVI4
+        DEFW    SDRVI5
+        DEFW    SUNDF6
+        DEFW    SUNDF7
+        DEFW    SUNDF8
+        DEFW    SUNDF9
+        DEFW    SUNDFA
+        DEFW    SUNDFB
+        DEFW    SUNDFC
+        DEFW    SUNDFD
+        DEFW    SUNDFE
+        DEFW    SUNDFF
+
+MDMDTB: DEFW    SMDMD0
+        DEFW    SMDMD1
+        DEFW    SMDMD2
+        DEFW    SMDMD3
+        DEFW    SMDMD4
+        DEFW    SMDMD5
+        DEFW    SMDMD6
+        DEFW    SMDMD7
+        DEFW    SMDMD8
+        DEFW    SUNDF9
+        DEFW    SUNDFA
+        DEFW    SUNDFB
+        DEFW    SUNDFC
+        DEFW    SUNDFD
+        DEFW    SUNDFE
+        DEFW    SUNDFF
+
+MDDLTB: DEFW    SMDDL0
+        DEFW    SMDDL1
+        DEFW    SMDDL2
+        DEFW    SMDDL3
+        DEFW    SMDDL4
+        DEFW    SMDDL5
+        DEFW    SMDDL6
+        DEFW    SMDDL7
+        DEFW    SUNDF8
+        DEFW    SUNDF9
+        DEFW    SUNDFA
+        DEFW    SUNDFB
+        DEFW    SUNDFC
+        DEFW    SUNDFD
+        DEFW    SUNDFE
+        DEFW    SUNDFF
+
+MDLNTB: DEFW    SMDLN0
+        DEFW    SMDLN1
+        DEFW    SMDLN2
+        DEFW    SMDLN3
+        DEFW    SUNDF4
+        DEFW    SUNDF5
+        DEFW    SUNDF6
+        DEFW    SUNDF7
+        DEFW    SUNDF8
+        DEFW    SUNDF9
+        DEFW    SUNDFA
+        DEFW    SUNDFB
+        DEFW    SUNDFC
+        DEFW    SUNDFD
+        DEFW    SUNDFE
+        DEFW    SUNDFF
+
+MDOTTB: DEFW    SMDOT0
+        DEFW    SMDOT1
+        DEFW    SMDOT2
+        DEFW    SMDOT3
+        DEFW    SMDOT4
+        DEFW    SMDOT5
+        DEFW    SMDOT6
+        DEFW    SMDOT7
+        DEFW    SMDOT8
+        DEFW    SMDOT9
+        DEFW    SMDOTA
+        DEFW    SMDOTB
+        DEFW    SMDOTC
+        DEFW    SUNDFD
+        DEFW    SUNDFE
+        DEFW    SUNDFF
+
+SDRVI1: DEFB    "TxReady Int",0
+SDRVI2: DEFB    "Sync/Break Detect",0
+SDRVI3: DEFB    "Timer Int",0
+SDRVI4: DEFB    "Carrier Detect",0
+SDRVI5: DEFB    "Ring Detect",0
+
+SMDMD0: DEFB    "Bell 103",0
+SMDMD1: DEFB    "Bell 212A",0
+SMDMD2: DEFB    "CCITT V21",0
+SMDMD3: DEFB    "CCITT V22",0
+SMDMD4: DEFB    "CCITT V22bis",0
+SMDMD5: DEFB    "CCITT V23",0
+SMDMD6: DEFB    "CCITT V27ter",0
+SMDMD7: DEFB    "CCITT V29",0
+SMDMD8: DEFB    "CCITT V32",0
+
+SMDDL0: DEFB    "DTMF",0
+SMDDL1: DEFB    "Pulse 10pps",0
+SMDDL2: DEFB    "Pulse 20pps",0
+SMDDL3: DEFB    "Auto Detect",0
+SMDDL4: DEFB    "A-D",0
+SMDDL5: DEFB    "H",0
+SMDDL6: DEFB    "Pulse-DTMF soft switching",0
+SMDDL7: DEFB    "10pps-20pps soft switching",0
+
+SMDLN0: DEFB    "External telephone",0
+SMDLN1: DEFB    "Internal modem",0
+SMDLN2: DEFB    "Internal handset",0
+SMDLN3: DEFB    "Internal hands-free phone",0
+
+SMDOT0: DEFB    "Ring detect",0
+SMDOT1: DEFB    "Call progress detect",0
+SMDOT2: DEFB    "Line polarity detect",0
+SMDOT3: DEFB    "Charging pulse detect",0
+SMDOT4: DEFB    "DTMF decoder",0
+SMDOT5: DEFB    "Speaker",0
+SMDOT6: DEFB    "ON/OFF HOOK",0
+SMDOT7: DEFB    "External telephone ON/OFF HOOK",0
+SMDOT8: DEFB    "MSX cartridge",0
+SMDOT9: DEFB    "RS-232C",0
+SMDOTA: DEFB    "Transmission power soft switching",0
+SMDOTB: DEFB    "Carrier control",0
+SMDOTC: DEFB    "Long loop detect",0
+
+SUNDF0:  DEFB    "?0",0
+SUNDF4:  DEFB    "?4",0
+SUNDF5:  DEFB    "?5",0
+SUNDF6:  DEFB    "?6",0
+SUNDF7:  DEFB    "?7",0
+SUNDF8:  DEFB    "?8",0
+SUNDF9:  DEFB    "?9",0
+SUNDFA:  DEFB    "?A",0
+SUNDFB:  DEFB    "?B",0
+SUNDFC:  DEFB    "?C",0
+SUNDFD:  DEFB    "?D",0
+SUNDFE:  DEFB    "?E",0
+SUNDFF:  DEFB    "?F",0
 
 STADR:
 
