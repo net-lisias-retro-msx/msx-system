@@ -9,42 +9,43 @@ RDSLT   EQU     0000CH
 CALSLT  EQU     0001CH
 CHPUT	EQU	000A2H
 RSLREG  EQU     00138H
-HOKVLD  EQU     0FB20H
 
+HOKVLD  EQU     0FB20H
 EXPTBL  EQU     0FCC1H
 EXTBIO  EQU     0FFCAH
 
         ASEG
         ORG     0C000H-7
 
-        DEFB    0FEH                    ; BSAVE
+        DEFB    0FEH                    ; BSAVE header
         DEFW    BGADR                   ; start address
         DEFW    STADR                   ; end address
         DEFW    BGADR                   ; execute address
+
 BGADR:  LD      A,(HOKVLD)
-        AND     1
-        JP      Z,NOEXT
-        CALL    GETSLT
+        AND     1                       ; EXTBIO valid ?
+        JP      Z,NOEXT                 ; nope, quit
+        CALL    GETSLT                  ; determine slot id page 3
         LD      (SLTPG3),A
 
         LD      HL,SDEV0
-        CALL    PRTSTR
-        CALL    DOBRDC
+        CALL    PRTSTR                  ; broadcast string
+        CALL    DOBRDC                  ; get broadcast info
 
         LD      HL,EXTBUF
-NXTDEV: LD      A,(HL)
-        OR      A
-        JR      Z,GTSR
+NXTDEV: LD      A,(HL)                  ; device id
+        OR      A                       ; end of table ?
+        JR      Z,GTSR                  ; yep, continue
         PUSH    AF
         PUSH    HL
         LD      HL,SDEV1
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; broadcast string
         POP     HL
         POP     AF
-        CALL    PRTBYT
+        CALL    PRTBYT                  ; print device id
         PUSH    HL
         LD      HL,SCRLF
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; new line
         POP     HL
         INC     HL
         INC     HL
@@ -52,144 +53,225 @@ NXTDEV: LD      A,(HL)
 
 GTSR:
         LD      HL,SSR0
-        CALL    PRTSTR
-        CALL    GETSRI
+        CALL    PRTSTR                  ; serial string
+        CALL    GETSRI                  ; get MSX-serial info
 
-        LD      HL,EXTBUF
-        LD      DE,JMPBUF
+        LD      HL,EXTBUF               ; buffer with MSX-serial slot and jump table
+        LD      DE,JMPBUF               ; buffer with MSX-serial device info
 
 NXTSR1:        
-        LD      A,(HL)
-        OR      A
-        RET     Z
+        LD      A,(HL)                  ; slot id
+        OR      A                       ; end of tabel ?
+        RET     Z                       ; yep, quit
         PUSH    AF
         PUSH    HL
         LD      HL,SSR1
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; MSX-serial string
         POP     HL
         POP     AF
-        LD      (CLSLT+3),A
+        LD      (CLSLT+3),A             ; store slot id MSX-serial
         INC     HL
-        CALL    PRTSLT
+        CALL    PRTSLT                  ; print slot
         LD      C,(HL)
         INC     HL
-        LD      B,(HL)
+        LD      B,(HL)                  ; start of MSX-serial jumptable
         INC     HL
-        LD      (CLENT+2),BC
+        LD      (CLENT+2),BC            ; store start of jumptable MSX-serial
         INC     HL
 
-        LD      A,(DE)                  ; capabilities
+        LD      A,(DE)                  ; MSX-serial capabilities
         INC     DE
         PUSH    AF
         PUSH    HL
         LD      HL,SSR2
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; MSX-serial string
         POP     HL
-        LD      A,(DE)                  ; version
+        LD      A,(DE)                  ; MSX-serial version
         INC     DE
+        PUSH    AF                      ; store version
         CALL    PRTBYT
+        POP     AF                      ; restore version
         PUSH    HL
+        LD      HL,SSICH
+        OR      A                       ; multi channel ?
+        JR      Z,NSICH                 ; nope,
+        LD      HL,SMLCH
+NSICH:  CALL    PRTSTR
         LD      HL,SSR3
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; MSX-serial string
         POP     HL
         POP     AF
         LD      C,A
-        LD      B,0
-        LD      IY,DRVITB
-        CALL    PRTBTM
-        PUSH    HL
-        LD      HL,SCRLF
-        CALL    PRTSTR
-        POP     HL
+        LD      B,0                     ; MSX-serial capabilties
+        LD      IY,DRVITB               ; table with bitmap string pointers
+        CALL    PRTBTM                  ; print bitmap strings
 
         PUSH    HL
         LD      BC,9                    ; RS232.STAT offset
         CALL    CLENT                   ; call RS232 entry
         LD      A,L
         POP     HL
-        AND     10H
-        JR      Z,NOMOD
+        AND     10H                     ; has NCU (MSX-Modem) ?
+        JR      Z,NOMOD                 ; nope,
+
+        PUSH    HL
+        LD      HL,SCRLF
+        CALL    PRTSTR                  ; new line
+        POP     HL
 
         PUSH    HL
         LD      HL,SMD0
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; MSX-modem string
         POP     HL
 
         PUSH    HL
         LD      HL,SMD1
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; MSX-modem string
         POP     HL
         XOR     A                       ; function = modem
-        CALL    GETMDI
-        LD      IY,MDMDTB
+        CALL    GETMDI                  ; get MSX-modem config
+        LD      IY,MDMDTB               ; table with bitmap string pointers
         CALL    PRTBTM
         PUSH    HL
         LD      HL,SMD2
         CALL    PRTSTR
         POP     HL
         LD      A,1                     ; function = dialer
-        CALL    GETMDI
-        LD      IY,MDDLTB
+        CALL    GETMDI                  ; get MSX-modem config
+        LD      IY,MDDLTB               ; table with bitmap string pointers
         CALL    PRTBTM
         PUSH    HL
         LD      HL,SMD3
         CALL    PRTSTR
         POP     HL
         LD      A,2                     ; function = line
-        CALL    GETMDI
-        LD      IY,MDLNTB
+        CALL    GETMDI                  ; get MSX-modem config
+        LD      IY,MDLNTB               ; table with bitmap string pointers
         CALL    PRTBTM
         PUSH    HL
         LD      HL,SMD4
         CALL    PRTSTR
         POP     HL
         LD      A,3                     ; function = other
-        CALL    GETMDI
-        LD      IY,MDOTTB
+        CALL    GETMDI                  ; get MSX-modem config
+        LD      IY,MDOTTB               ; table with bitmap string pointers
         CALL    PRTBTM
         PUSH    HL
         LD      HL,SCRLF
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; new line
+        POP     HL
+        JR      NXTSR2
+
+NOMOD:  PUSH    HL
+        PUSH    DE
+        LD      HL,(CLENT+2)            ; start jumptable MSX-serial
+        LD      DE,30H
+        ADD     HL,DE                   ; offset 30H
+        LD      DE,SDMA                 ; DMA identifier
+        LD      B,3                     ; size of DMA identifier
+        CALL    CMPSLT                  ; has DMA identifier ?
+        POP     DE
+        POP     HL
+        JR      NZ,NODMA                ; nope, no DMA capability
+        PUSH    HL
+        LD      HL,SDMA
+        CALL    PRTSTR                  ; DMA capability
         POP     HL
 
-NOMOD:  INC     DE
+NODMA:  PUSH    HL
+        LD      HL,SCRLF
+        CALL    PRTSTR                  ; new line
+        POP     HL
+
+NXTSR2: PUSH    HL
+        PUSH    DE
+        LD      A,(CLSLT+3)
+        LD      HL,4000H+4              ; STATEMENT entry
+        CALL    RDWSLT
+        LD      HL,SNSTA
+        LD      A,B
+        OR      C
+        JR      Z,NOBSTA
+        LD      HL,SBSTA
+NOBSTA: CALL    PRTSTR
+        LD      A,(CLSLT+3)
+        LD      HL,4000H+6              ; DEVICE entry
+        CALL    RDWSLT
+        LD      HL,SNDEV
+        LD      A,B
+        OR      C
+        JR      Z,NOBDEV
+        LD      HL,SBDEV
+NOBDEV: CALL    PRTSTR
+        POP     DE
+        POP     HL
         INC     DE
-        JP      NXTSR1
+        INC     DE
+        JP      NXTSR1                  ; next MSX-serial
  
 NOEXT:
         LD      HL,SNOEXT
-        CALL    PRTSTR
+        CALL    PRTSTR                  ; no EXTBIO string
 EXIT:   RET
 
 GETMDI: PUSH    HL
         LD      BC,66                   ; MODEM.CONFIG offset
         CALL    CLENT                   ; call MODEM entry
         PUSH    HL
-        POP     BC
+        POP     BC                      ; config bitmap
         POP     HL
         RET
 
 GETSRI: LD      A,(SLTPG3)
         LD      B,A
         LD      HL,EXTBUF
-        LD      DE,8*256+0                      ; MSX-serial, build device table
+        LD      DE,8*256+0              ; MSX-serial, build device table
         CALL    EXTBIO
         XOR     A
-        LD      (HL),A                          ; end of table marker
+        LD      (HL),A                  ; end of table marker
         LD      HL,EXTBUF
         LD      IX,JMPBUF
-NXTSR:  LD      A,(HL)
-        OR      A
-        RET     Z
+NXTSR:  LD      A,(HL)                  ; slot id MSX-serial
+        OR      A                       ; end of table ?
+        RET     Z                       ; yep, quit
         INC     HL
         LD      E,(HL)
         INC     HL
-        LD      D,(HL)
+        LD      D,(HL)                  ; start of jump table MSX-serial
         INC     HL
         INC     HL
         LD      B,4
-        CALL    CPYSLT
+        CALL    CPYSLT                  ; copy device info MSX-serial
         JR      NXTSR
+
+RDWSLT: PUSH    AF
+        CALL    RDSLT
+        LD      C,A
+        POP     AF
+        INC     HL
+        PUSH    AF
+        PUSH    BC
+        CALL    RDSLT
+        POP     BC
+        LD      B,A
+        POP     AF
+        INC     HL
+        RET
+
+CMPSLT: PUSH    BC
+        PUSH    DE
+        LD      A,(CLSLT+3)             ; slot id MSX-serial
+        CALL    RDSLT
+        POP     DE
+        POP     BC
+        LD      C,A
+        LD      A,(DE)
+        CP      C
+        RET     NZ
+        INC     DE
+        INC     HL
+        DJNZ    CMPSLT
+        RET
 
 CPYSLT: EX      DE,HL
         PUSH    AF
@@ -210,10 +292,10 @@ CPYSLT: EX      DE,HL
 DOBRDC: LD      A,(SLTPG3)
         LD      B,A
         LD      HL,EXTBUF
-        LD      DE,0*256+0                      ; broadcast, build device table
+        LD      DE,0*256+0              ; broadcast, build device table
         CALL    EXTBIO
         XOR     A
-        LD      (HL),A                          ; end of table marker
+        LD      (HL),A                  ; end of table marker
         RET
 
 AHLA:	LD	C,A
@@ -322,6 +404,7 @@ PRTSTR:	LD	A,(HL)
 	JR	PRTSTR
 
 SLTPG3: DEFB    0
+
 SNOEXT: DEFB    "EXTBIO is not enabled!"
         DEFB    0
 
@@ -341,6 +424,12 @@ SSR1:   DEFB    "Found "
         DEFB    0
 
 SSR2:   DEFB    " version:"
+        DEFB    0
+
+SSICH:  DEFB    " (single channel support)"
+        DEFB    0
+
+SMLCH:  DEFB    " (multi channel support)"
         DEFB    0
 
 SSR3:   DEFB    13,10,"  Capabilities: "
@@ -454,6 +543,20 @@ SDRVI2: DEFB    "Sync/Break Detect",0
 SDRVI3: DEFB    "Timer Int",0
 SDRVI4: DEFB    "Carrier Detect",0
 SDRVI5: DEFB    "Ring Detect",0
+
+SDMA:   DEFB    "DMA",0
+
+SBSTA:  DEFB    "  Has BASIC statement support",13,10
+        DEFB    0
+
+SNSTA:  DEFB    "  Has NO BASIC statement support",13,10
+        DEFB    0
+
+SBDEV:  DEFB    "  Has BASIC device support",13,10
+        DEFB    0
+
+SNDEV:  DEFB    "  Has NO BASIC device support",13,10
+        DEFB    0
 
 SMDMD0: DEFB    "Bell 103",0
 SMDMD1: DEFB    "Bell 212A",0
