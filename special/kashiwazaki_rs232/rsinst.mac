@@ -1534,9 +1534,9 @@ C.0A01:	CALL	C.0887			; check if argument specified
 	CALL	C.07F7			; parse on/off operand
 	JR	C,J$0A24		; nope, illegal interrupt
 	LD	IX,(D.12A4)		; pointer to selected channel mask table
-	RES	3,(IX+64+3)		; OUT2=0 (OR mask)
+	RES	3,(IX+64+3)		; OUT2=0 interrupts off (OR mask)
 	JR	Z,J$0A1C
-	SET	3,(IX+64+3)		; OUT2=1 (OR mask)
+	SET	3,(IX+64+3)		; OUT2=1 interrupts on (OR mask)
 J$0A1C:	RES	3,(IX+3)		; OUT2 (AND mask)
 	POP	HL
 	POP	HL

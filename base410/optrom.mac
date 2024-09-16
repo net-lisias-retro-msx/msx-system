@@ -24,81 +24,75 @@ BUF     EQU     0F55EH
 
 ?.7900: CALL    C790E                   ; R800 ROM
         DI
-        CALL    C7A7D
-        CALL    C7917
+        CALL    C7A7D                   ; draw msx logo
+        CALL    C7917                   ; animate msx logo
         CALL    C7912                   ; Z80
         RET
 
-
-;       Subroutine      __________________________
+;       Subroutine      select R800 ROM cpu mode
 ;       Inputs          ________________________
 ;       Outputs         ________________________
-
 
 C790E:  LD      A,1
         JR      J7913
 
-
-;       Subroutine      __________________________
+;       Subroutine      select Z80 cpu mode
 ;       Inputs          ________________________
 ;       Outputs         ________________________
-
 
 C7912:  XOR     A
 J7913:  CALL    CHGCPU
         RET
 
-
-;       Subroutine      __________________________
+;       Subroutine      animate msx logo
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-
 C7917:  LD      HL,00FFH
-        LD      (BUF),HL
-        LD      HL,BUF
+        LD      (BUF+0),HL
+        LD      HL,BUF+0
         LD      DE,BUF+2
         LD      BC,00A8H
         LDIR
         LD      HL,00FFH
-        CALL    C7A54
+        CALL    C7A54                   ; calculate scroll values
         LD      E,H
-        LD      D,26
-        CALL    C7B4C                   ; vdp(26)
+        LD      D,26                    ; register = 26
+        CALL    C7B4C                   ; write vdp register
         LD      E,L
-        LD      D,27
-        CALL    C7B4C                   ; vdp(27)
-        CALL    C7A38
-        LD      DE,0163H
-        CALL    C7B4C                   ; vdp(1)
+        LD      D,27                    ; register = 27
+        CALL    C7B4C                   ; write vdp register
+        CALL    C7A38                   ; wait for start of the vertical retrace
+        LD      DE,256*1+63H            ; register = 1
+        CALL    C7B4C                   ; write vdp register
         LD      B,15H
 J7945:  PUSH    BC
-        CALL    C79F8
-        LD      IX,BUF
+        CALL    C79F8                   ; scroll msx logo
+        LD      IX,BUF+0
         LD      IY,I79A2
-        LD      B,2BH   ; "+"
+        LD      B,2BH
         LD      D,00H
-J7955:  LD      L,(IX)
+J7955:  LD      L,(IX+0)
         LD      H,(IX+1)
-        LD      E,(IY)
+        LD      E,(IY+0)
         OR      A
         SBC     HL,DE
         JR      NC,J7966
         LD      HL,0
-J7966:  LD      (IX),L
+J7966:  LD      (IX+0),L
         LD      (IX+1),H
         INC     IX
         INC     IX
         INC     IY
-        LD      L,(IX)
+        LD      L,(IX+0)
         LD      H,(IX+1)
-        LD      E,(IY)
+        LD      E,(IY+0)
         ADD     HL,DE
         LD      A,H
-        CP      02H     ; 2 
+        CP      HIGH 0200H
         JR      C,J7984
         LD      HL,0200H
-J7984:  LD      (IX),L
+J7984:  LD      (IX+0),L
         LD      (IX+1),H
         INC     IX
         INC     IX
@@ -106,10 +100,10 @@ J7984:  LD      (IX),L
         DJNZ    J7955
         POP     BC
         DJNZ    J7945
-        LD      DE,1900H
-        CALL    C7B4C                   ; vdp (19)
-        LD      DE,021FH
-        CALL    C7B4C                   ; vdp (2)
+        LD      DE,256*25+0             ; register = 25
+        CALL    C7B4C                   ; write vdp register
+        LD      DE,256*2+1FH            ; register = 2
+        CALL    C7B4C                   ; write vdp register
         RET
 
 I79A2:  DEFB    13H,0DH,15H,12H,14H,0EH,10H,17H
@@ -124,14 +118,12 @@ I79A2:  DEFB    13H,0DH,15H,12H,14H,0EH,10H,17H
         DEFB    0FH,17H,0CH,0DH,16H,0CH,11H,0EH
         DEFB    12H,14H,0DH,11H,17H,0DH
 
-
-;       Subroutine      __________________________
+;       Subroutine      animate msx logo
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-
-C79F8:  LD      HL,BUF
-        LD      BC,559BH
+C79F8:  LD      HL,BUF+0
+        LD      BC,256*55H+9BH
 J79FE:  LD      E,(HL)
         INC     HL
         LD      D,(HL)
@@ -143,173 +135,178 @@ J79FE:  LD      E,(HL)
         RRCA
         RRCA
         INC     A
-        AND     3FH     ; "?"
+        AND     3FH
         LD      D,A
         INC     E
         LD      A,E
         NEG
-        AND     07H     ; 7 
+        AND     07H
         LD      E,A
-        LD      A,1AH
+        LD      A,26                    ; register 26, auto increment
         OUT     (99H),A
-        LD      A,91H
-        OUT     (99H),A
-        IN      A,(99H)
+        LD      A,128+17
+        OUT     (99H),A                 ; set VDP indirect register
+        IN      A,(99H)                 ; read vdp status register
 J7A1E:  IN      A,(99H)
-        AND     20H     ; " "
-        JP      Z,J7A1E
-        OUT     (C),D
-        OUT     (C),E
+        AND     20H                     ; sprite collision ?
+        JP      Z,J7A1E                 ; nope, wait
+        OUT     (C),D                   ; write vdp register 26
+        OUT     (C),E                   ; write vdp register 27
         DJNZ    J79FE
-        LD      DE,1A00H
-        CALL    C7B4C                   ; vdp (26)
-        LD      DE,1B00H
-        CALL    C7B4C                   ; vdp (27)
+        LD      DE,256*26+0             ; register = 26
+        CALL    C7B4C                   ; write vdp register
+        LD      DE,256*27+0             ; register = 27
+        CALL    C7B4C                   ; write vdp register
         RET
 
-
-;       Subroutine      __________________________
+;       Subroutine      wait for start of the vertical retrace
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-
-C7A38:  LD      A,02H   ; 2 
+C7A38:  LD      A,2
         OUT     (99H),A
-        LD      A,8FH
-        OUT     (99H),A
+        LD      A,128+15
+        OUT     (99H),A                 ; select vdp status register 2
 J7A40:  IN      A,(99H)
-        AND     40H     ; "@"
-        JR      Z,J7A40
+        AND     40H                     ; vertical retrace finished ?
+        JR      Z,J7A40                 ; nope, wait
 J7A46:  IN      A,(99H)
-        AND     40H     ; "@"
-        JR      NZ,J7A46
+        AND     40H                     ; vertical retrace started ?
+        JR      NZ,J7A46                ; nope, wait
         XOR     A
         OUT     (99H),A
-        LD      A,8FH
-        OUT     (99H),A
+        LD      A,128+15
+        OUT     (99H),A                 ; select vdp status register 0
         RET
-;       -----------------
 
-;       Subroutine      __________________________
+;       Subroutine      calcuate scroll values
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 C7A54:  RET
-;       -----------------
-I7A55:  DEFB    1CH,0E8H,00H,00H,1CH,0E8H,00H,00H
-        DEFB    3CH,0E8H,00H,00H,3CH,0E8H,00H,00H
-        DEFB    5CH,0E8H,00H,00H,5CH,0E8H,00H,00H
-        DEFB    1CH,00H,04H,00H,3CH,00H,04H,00H
-        DEFB    5CH,00H,04H,00H,0D8H,00H,00H,00H
 
-;       Subroutine      __________________________
+; sprite attribute data table
+
+I7A55:  DEFB    1CH,0E8H,00H,00H
+        DEFB    1CH,0E8H,00H,00H
+        DEFB    3CH,0E8H,00H,00H
+        DEFB    3CH,0E8H,00H,00H
+        DEFB    5CH,0E8H,00H,00H
+        DEFB    5CH,0E8H,00H,00H
+        DEFB    1CH,00H,04H,00H
+        DEFB    3CH,00H,04H,00H
+        DEFB    5CH,00H,04H,00H
+        DEFB    0D8H,00H,00H,00H
+
+;       Subroutine      draw msx logo
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C7A7D:  CALL    C7A38
-        LD      DE,0123H
-        CALL    C7B4C                   ; vdp(1)
-        CALL    C7C28
-        LD      A,55H   ; "U"
-        LD      HL,0
+C7A7D:  CALL    C7A38                   ; wait for start of the vertical retrace
+        LD      DE,256*1+23H            ; register = 1
+        CALL    C7B4C                   ; write vdp register
+        CALL    C7C28                   ; initialize vdp registers
+        LD      A,55H                   ; byte = pattern
+        LD      HL,0                    ; VRAM address = 0
         LD      C,L
-        LD      B,L
-        CALL    C7B75
-        CALL    C7BE1
-        LD      DE,0705H
-        CALL    C7B4C                   ; vdp(7)
-        LD      HL,7800H
-        LD      BC,0030H
+        LD      B,L                     ; size = 64 KB
+        CALL    C7B75                   ; fill VRAM
+        CALL    C7BE1                   ; initialize color palette with title settings
+        LD      DE,256*7+05H            ; register = 7
+        CALL    C7B4C                   ; write vdp register
+        LD      HL,7800H                ; sprite pattern table
+        LD      BC,3*16                 ; size = 3 16x16 sprites
         LD      A,0FFH
-        CALL    C7B75
-        LD      HL,7830H
-        LD      BC,0010H
+        CALL    C7B75                   ; fill VRAM
+        LD      HL,7800H+48             ; sprite pattern table
+        LD      BC,16                   ; size = 1 16x16 sprite
         LD      A,0F0H
-        CALL    C7B75
-        LD      HL,7400H
-        LD      A,05H   ; 5 
-        LD      BC,0200H
-        CALL    C7B75
-        LD      HL,I7A55
-        LD      DE,7600H
-        LD      BC,0028H
-        CALL    C7B88
-        LD      DE,1903H
-        CALL    C7B4C                   ; vdp(25)
-        LD      DE,023FH
-        CALL    C7B4C                   ; vdp(2)
-        LD      DE,2D00H
-        CALL    C7B4C                   ; vdp(45)
-        LD      D,2AH   ; "*"
-        CALL    C7B4C                   ; vdp(42)
-        INC     D
-        CALL    C7B4C                   ; vdp(43)
-        LD      D,27H   ; "'"
-        CALL    C7B4C                   ; vdp(39)
-        LD      E,20H   ; " "
-        LD      HL,I7CDE
+        CALL    C7B75                   ; fill VRAM
+        LD      HL,7400H                ; sprite color table
+        LD      A,05H                   ;
+        LD      BC,512                  ; size = 512
+        CALL    C7B75                   ; fill VRAM
+        LD      HL,I7A55                ; sprite attribute data table
+        LD      DE,7600H                ; sprite attribute table
+        LD      BC,40                   ; size = 40
+        CALL    C7B88                   ; copy RAM to VRAM
+        LD      DE,256*25+03H           ; register = 25
+        CALL    C7B4C                   ; write vdp register
+        LD      DE,256*2+3FH            ; register = 2
+        CALL    C7B4C                   ; write vdp register
+        LD      DE,256*45+0             ; register = 45
+        CALL    C7B4C                   ; write vdp register
+        LD      D,42                    ; register = 42 (NY LOW)
+        CALL    C7B4C                   ; write vdp register
+        INC     D                       ; register = 43 (NY HIGH)
+        CALL    C7B4C                   ; write vdp register
+        LD      D,39                    ; register = 39 (DY HIGH)
+        CALL    C7B4C                   ; write vdp register
+        LD      E,32                    ; DY = 32
+        LD      HL,I7CDE                ; MSX logo line data
         EXX
-        LD      HL,I7C57
+        LD      HL,I7C57                ; MSX logo pset data
         EXX
-J7AF3:  LD      A,03H   ; 3 
-        PUSH    AF
-        LD      BC,002DH
-        LD      D,26H   ; "&"
-        CALL    C7B4C                   ; vdp(38)=
+
+J7AF3:  LD      A,3                     ; color = 3
+        PUSH    AF                      ; store color
+        LD      BC,45                   ; DX = 45
+        LD      D,38                    ; register = 38 (DY LOW)
+        CALL    C7B4C                   ; write vdp register
         EXX
-        LD      B,08H   ; 8 
-        LD      C,(HL)
+        LD      B,8                     ; 8 bits
+        LD      C,(HL)                  ; bitmap
         INC     HL
         EXX
-J7B04:  CALL    C7BBB                           ; VDP(36)=C, VDP(37)=B
-        LD      A,(HL)
+
+J7B04:  CALL    C7BBB                   ; set vdp command DX
+        LD      A,(HL)                  ; value
         INC     HL
-        CP      0FEH
-        JR      Z,J7B44
-        PUSH    HL
-        PUSH    BC
-        LD      BC,01A6H
-        JR      NC,J7B17
-        LD      B,00H
-        LD      C,A
-J7B17:  CALL    C7BB7                           ; VDP(40)=C, VDP(41)=B
-        POP     HL
-        ADD     HL,BC
+        CP      0FEH                    ; 0FEH marker ?
+        JR      Z,J7B44                 ; yep, handle
+        PUSH    HL                      ; store pointer
+        PUSH    BC                      ; store DX
+        LD      BC,422
+        JR      NC,J7B17                ; 0FFH marker, handle
+        LD      B,0
+        LD      C,A                     ; NX = value
+J7B17:  CALL    C7BB7                   ; set vdp command NX
+        POP     HL                      ; restore DX
+        ADD     HL,BC                   ; DX+NX
         LD      C,L
-        LD      B,H
-        POP     HL
-        POP     AF
-        XOR     03H     ; 3 
-        CALL    C7BC6                           ; VDP(44)=A
-        PUSH    AF
-        CALL    C7BCF                           ; execute ??
+        LD      B,H                     ; update DX
+        POP     HL                      ; restore pointer
+        POP     AF                      ; restore color
+        XOR     03H                     ; flip color
+        CALL    C7BC6                   ; set vdp command color
+        PUSH    AF                      ; store color
+        CALL    C7BCF                   ; execute vdp LINE command
         EXX
-        SLA     C
-        DJNZ    J7B32
-        LD      B,08H   ; 8 
-        LD      C,(HL)
+        SLA     C                       ; shift bitmap
+        DJNZ    J7B32                   ; next bit
+        LD      B,8                     ; 8 bits
+        LD      C,(HL)                  ; bitmap
         INC     HL
 J7B32:  EXX
-        JR      NC,J7B04
-        DEC     BC
-        CALL    C7BBB                   ; VDP(36)=C, VDP(37)=B
-        INC     BC
-        LD      A,02H   ; 2 
-        CALL    C7BC6                   ; VDP(44)=A
-        CALL    C7BDC                   ; execute ??
-        JR      J7B04
-;       -----------------
-J7B44:  INC     E
-        POP     AF
+        JR      NC,J7B04                ; bit not set, next
+        DEC     BC                      ; DX-1
+        CALL    C7BBB                   ; set vdp command DX
+        INC     BC                      ; DX
+        LD      A,2                     ; color = 2
+        CALL    C7BC6                   ; set vdp command color
+        CALL    C7BDC                   ; execute vdp PSET command
+        JR      J7B04                   ; next
+
+J7B44:  INC     E                       ; update DY
+        POP     AF                      ; restore color
         LD      A,(HL)
-        CP      0FEH
-        JR      NZ,J7AF3
+        CP      0FEH                    ; end marker ?
+        JR      NZ,J7AF3                ; nope, continue with next line
         RET
 
 ;       Subroutine      write vdp register
 ;       Inputs          D = reg, E = data
 ;       Outputs         ________________________
-
 
 C7B4C:  PUSH    AF
         LD      A,E
@@ -320,46 +317,41 @@ C7B4C:  PUSH    AF
         POP     AF
         RET
 
-
-;       Subroutine      __________________________
+;       Subroutine      wait for vdp command to finish
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-
-C7B57:  LD      A,2
-        CALL    C7B61
-        RRCA
-        JR      C,C7B57
+C7B57:  LD      A,2                     ; status register = 2
+        CALL    C7B61                   ; read vdp status register
+        RRCA                            ; command = busy ?
+        JR      C,C7B57                 ; yep, wait
         RLCA
         RET
 
-
-;       Subroutine      __________________________
+;       Subroutine      read vdp status register
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-
 C7B61:  OUT     (99H),A
-        LD      A,8FH
-        OUT     (99H),A
+        LD      A,128+15
+        OUT     (99H),A                 ; select vdp status register
         PUSH    HL
-        POP     HL
-        IN      A,(99H)
-        PUSH    AF
+        POP     HL                      ; wait
+        IN      A,(99H)                 ; read vdp status register
+        PUSH    AF                      ; store status
         XOR     A
         OUT     (99H),A
-        LD      A,8FH
-        OUT     (99H),A
-        POP     AF
+        LD      A,128+15
+        OUT     (99H),A                 ; select vdp status register 0
+        POP     AF                      ; restore status
         RET
-;       -----------------
 
-;       Subroutine      __________________________
-;       Inputs          ________________________
+;       Subroutine      fill VRAM
+;       Inputs          HL = VRAM address, BC = size, A = byte
 ;       Outputs         ________________________
 
 C7B75:  PUSH    AF
-        CALL    C7B9D
+        CALL    C7B9D                   ; setup vdp VRAM address for write
         LD      A,C
         OR      A
         JR      Z,J7B7E
@@ -370,14 +362,13 @@ J7B7F:  OUT     (98H),A
         JP      NZ,J7B7F
         DJNZ    J7B7F
         RET
-;       -----------------
 
-;       Subroutine      __________________________
-;       Inputs          ________________________
+;       Subroutine      copy memory to VRAM
+;       Inputs          HL = memory address, DE = VRAM address
 ;       Outputs         ________________________
 
 C7B88:  EX      DE,HL
-        CALL    C7B9D
+        CALL    C7B9D                   ; setup vdp VRAM address for write
         EX      DE,HL
         LD      A,C
         OR      A
@@ -391,22 +382,21 @@ J7B96:  OTIR
         JR      NZ,J7B96
         EX      DE,HL
         RET
-;       -----------------
 
-;       Subroutine      __________________________
-;       Inputs          ________________________
+;       Subroutine      setup vdp VRAM address for write
+;       Inputs          HL = VRAM address
 ;       Outputs         ________________________
 
 C7B9D:  LD      A,H
-        AND     3FH     ; "?"
-        OR      40H     ; "@"
+        AND     3FH
+        OR      40H
         EX      AF,AF'
         LD      A,H
         AND     0C0H
         RLCA
         RLCA
         OUT     (99H),A
-        LD      A,8EH
+        LD      A,128+14
         OUT     (99H),A
         LD      A,L
         OUT     (99H),A
@@ -415,103 +405,97 @@ C7B9D:  LD      A,H
         EX      (SP),HL
         EX      (SP),HL
         RET
-;       -----------------
 
-;       Subroutine      __________________________
-;       Inputs          ________________________
+;       Subroutine      set vdp command NX
+;       Inputs          BC = NX
 ;       Outputs         ________________________
 
-C7BB7:  LD      D,28H                   ; vdp(40)
+C7BB7:  LD      D,40                    ; register = 40
         JR      J7BBD
 
-
-;       Subroutine      __________________________
-;       Inputs          ________________________
+;       Subroutine      set vdp command DX
+;       Inputs          BC = DX
 ;       Outputs         ________________________
 
 
-C7BBB:  LD      D,24H                   ; vdp(36)
+C7BBB:  LD      D,36                    ; register = 36
 J7BBD:  PUSH    DE
         LD      E,C
-        CALL    C7B4C
+        CALL    C7B4C                   ; write vdp register
         LD      E,B
-        INC     D
+        INC     D                       ; next register
         JR      J7BCA
-;       -----------------
 
-;       Subroutine      __________________________
+;       Subroutine      set vdp command color
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 C7BC6:  PUSH    DE
         LD      E,A
-        LD      D,2CH                   ; vdp (44)
-J7BCA:  CALL    C7B4C
+        LD      D,44                    ; register = 44
+J7BCA:  CALL    C7B4C                   ; write vdp register
         POP     DE
         RET
-;       -----------------
 
-;       Subroutine      __________________________
+;       Subroutine      execute vdp LINE command
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 C7BCF:  PUSH    DE
-        LD      E,70H   ; "p"
-J7BD2:  LD      D,2EH   ; "."
-        CALL    C7B4C                   ; vdp(46)
-        CALL    C7B57
+        LD      E,70H                   ; command = LINE
+J7BD2:  LD      D,46                    ; register = 46
+        CALL    C7B4C                   ; write vdp register
+        CALL    C7B57                   ; wait for vdp command to finish
         POP     DE
         RET
-;       -----------------
 
-;       Subroutine      __________________________
+;       Subroutine      execute vdp PSET command
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 C7BDC:  PUSH    DE
-        LD      E,50H   ; "P"
+        LD      E,50H                   ; command = PSET
         JR      J7BD2
-;       -----------------
 
-;       Subroutine      __________________________
+;       Subroutine      initialize color palette with title settings
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C7BE1:  LD      A,0DH   ; 13 
+C7BE1:  LD      A,13
         OUT     (0B4H),A
-        IN      A,(0B5H)
-        AND     0CH     ; 12 
-        OR      02H     ; 2 
-        OUT     (0B5H),A
-        LD      A,0BH   ; 11 
+        IN      A,(0B5H)                ; read RP-501 register 13
+        AND     0CH
+        OR      02H                     ; bank 2
+        OUT     (0B5H),A                ; write RP-501 register 13
+        LD      A,11
         OUT     (0B4H),A
-        IN      A,(0B5H)
+        IN      A,(0B5H)                ; read RP-501 register 11
         RLCA
         RLCA
-        AND     0CH     ; 12 
+        AND     0CH                     ; title screen color setting *4
         LD      C,A
-        LD      B,00H
+        LD      B,0
         LD      HL,J7C47
         ADD     HL,BC
         LD      C,(HL)
         INC     HL
-        LD      B,(HL)
-        PUSH    BC
+        LD      B,(HL)                  ; palette values color 1
+        PUSH    BC                      ; store
         INC     HL
         LD      E,(HL)
         INC     HL
-        LD      D,(HL)
+        LD      D,(HL)                  ; palette values color 0
         EX      DE,HL
-        LD      DE,1000H
-        CALL    C7B4C                   ; vdp(16)
-        CALL    C7C1D
-        POP     HL
-        CALL    C7C1D
+        LD      DE,256*16+0
+        CALL    C7B4C                   ; write vdp register (select color palette 0)
+        CALL    C7C1D                   ; write color palette values
+        POP     HL                      ; restore
+        CALL    C7C1D                   ; write color palette values
         LD      HL,0444H
-        CALL    C7C1D
+        CALL    C7C1D                   ; write color palette values
         LD      HL,0777H
 
-;       Subroutine      __________________________
+;       Subroutine      write color palette values
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -524,43 +508,49 @@ C7C1D:  PUSH    BC
         POP     BC
         RET
 
-
-;       Subroutine      __________________________
+;       Subroutine      initialize vdp registers
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-
 C7C28:  LD      B,8
         LD      HL,I7C37
-J7C2D:  LD      D,(HL)
+J7C2D:  LD      D,(HL)                  ; vdp register
         INC     HL
-        LD      E,(HL)
+        LD      E,(HL)                  ; value
         INC     HL
-        CALL    C7B4C                   ; write vdp reg
+        CALL    C7B4C                   ; write vdp register
         DJNZ    J7C2D
         RET
 
-I7C37:  DEFB    00H,08H
-        DEFB    01H,23H
-        DEFB    08H,28H
+; vdp register value table
+
+I7C37:  DEFB    0,08H                   ; DG = off, IE1 = off, screen 6
+        DEFB    1,23H                   ; blank display, screen 6, 16x16 sprites, magnified
+        DEFB    8,28H
 
         IF	INTHZ EQ 60
 
-        DEFB	9,00H
+        DEFB	9,00H                   ; NSTC
 
         ELSE
 
-        DEFB	9,02H
+        DEFB	9,02H                   ; PAL
 
         ENDIF
 
-        DEFB    02H,1FH
-        DEFB    05H,0EFH
-        DEFB    0BH,00H
-        DEFB    06H,0FH
+        DEFB    2,1FH                   ; pattern table = 0000H, page 0
+        DEFB    5,0EFH                  ; sprite attribute table = 7600H, page 0
+        DEFB    11,00H                  ; sprite attribute table = 7600H, page 0
+        DEFB    6,0FH                   ; sprite pattern table = 7800H, page 9
 
-J7C47:  DEFB    07H,00H,00H,00H,20H,04H,27H,02H
-        DEFB    72H,02H,56H,00H,70H,05H,70H,00H
+; palette values for title setting
+
+J7C47:  DEFB    07H,00H,00H,00H         ; title setting 0
+        DEFB    20H,04H,27H,02H         ; title setting 1
+        DEFB    72H,02H,56H,00H         ; title setting 2
+        DEFB    70H,05H,70H,00H         ; title setting 3
+
+; MSX logo pset data
 
 I7C57:  DEFB    00H,00H,00H,00H,00H,00H,00H,00H
         DEFB    00H,6EH,00H,9FH,00H,6FH,00H,9FH
@@ -580,96 +570,89 @@ I7C57:  DEFB    00H,00H,00H,00H,00H,00H,00H,00H
         DEFB    0D7H,0C0H,2FH,0C0H,0D5H,80H,00H,00H
         DEFB    00H,00H,00H,00H,00H,00H,00H
 
-I7CDE:  DEFB    0FFH
-        DEFB    0FEH,0FFH,0FEH,0FFH,0FEH,0FFH,0FEH,0FFH
-        DEFB    0FEH,0FFH,0FEH,0FFH,0FEH,0FFH,0FEH,0FFH
-        DEFB    0FEH,44H,1DH,1DH,1CH,30H,67H,2BH
-        DEFB    28H,22H,0FEH,44H,1DH,1CH,1EH,2AH
-        DEFB    6DH,29H,29H,22H,0FEH,43H,1FH,1BH
-        DEFB    1EH,26H,73H,25H,29H,24H,0FEH,43H
-        DEFB    1FH,1AH,20H,22H,77H,23H,29H,25H
-        DEFB    0FEH,42H,21H,19H,20H,1FH,7CH,1FH
-        DEFB    29H,27H,0FEH,42H,21H,18H,22H,1BH
-        DEFB    80H,1DH,29H,28H,0FEH,41H,23H,17H
-        DEFB    22H,19H,84H,1AH,28H,2AH,0FEH,41H
-        DEFB    23H,16H,24H,17H,86H,17H,29H,2BH
-        DEFB    0FEH,40H,25H,15H,24H,15H,8AH,14H
-        DEFB    28H,2DH,0FEH,40H,25H,14H,26H,13H
-        DEFB    8CH,11H,29H,2EH,0FEH,3FH,27H,13H
-        DEFB    26H,12H,8FH,0EH,29H,2FH,0FEH,3FH
-        DEFB    27H,12H,28H,10H,91H,0CH,28H,31H
-        DEFB    0FEH,3EH,29H,11H,28H,0FH,94H,08H
-        DEFB    29H,32H,0FEH,3EH,2AH,0FH,2AH,0DH
-        DEFB    96H,06H,28H,34H,0FEH,3DH,2BH,0EH
-        DEFB    2BH,0CH,99H,02H,29H,35H,0FEH,3DH
-        DEFB    2CH,0DH,2CH,0BH,0C2H,37H,0FEH,3CH
-        DEFB    2DH,0CH,2DH,0AH,26H,4CH,50H,38H
-        DEFB    0FEH,3CH,2EH,0BH,2EH,09H,23H,51H
-        DEFB    4CH,3AH,0FEH,3BH,2FH,0AH,2FH,09H
-        DEFB    21H,54H,4AH,3BH,0FEH,3BH,30H,09H
-        DEFB    30H,08H,20H,57H,46H,3DH,0FEH,3AH
-        DEFB    31H,08H,31H,08H,21H,57H,44H,3EH
-        DEFB    0FEH,3AH,32H,07H,32H,07H,23H,57H
-        DEFB    41H,3FH,0FEH,39H,33H,06H,33H,07H
-        DEFB    26H,55H,3EH,41H,0FEH,39H,34H,05H
-        DEFB    34H,07H,46H,36H,3BH,42H,0FEH,38H
-        DEFB    35H,04H,35H,07H,4BH,32H,38H,44H
-        DEFB    0FEH,38H,36H,03H,36H,07H,4EH,30H
-        DEFB    35H,45H,0FEH,37H,37H,02H,37H,08H
-        DEFB    50H,2EH,32H,47H,0FEH,37H,71H,08H
-        DEFB    52H,2DH,2FH,48H,0FEH,36H,72H,09H
-        DEFB    54H,2BH,2CH,4AH,0FEH,36H,73H,09H
-        DEFB    55H,2BH,29H,4BH,0FEH,35H,74H,0AH
-        DEFB    55H,29H,2AH,4BH,0FEH,35H,75H,0BH
-        DEFB    55H,25H,2DH,4AH,0FEH,34H,76H,0CH
-        DEFB    55H,23H,30H,48H,0FEH,34H,1FH,01H
-        DEFB    37H,01H,1FH,0DH,54H,20H,33H,47H
-        DEFB    0FEH,33H,20H,02H,36H,02H,1EH,10H
-        DEFB    52H,1EH,36H,45H,0FEH,33H,1FH,03H
-        DEFB    35H,03H,1FH,12H,50H,1BH,39H,44H
-        DEFB    0FEH,32H,20H,04H,34H,04H,1EH,15H
-        DEFB    4EH,19H,3CH,42H,0FEH,32H,1FH,05H
-        DEFB    33H,05H,1FH,18H,4AH,18H,3EH,41H
-        DEFB    0FEH,31H,20H,06H,32H,06H,1EH,1DH
-        DEFB    46H,15H,42H,3FH,0FEH,31H,1FH,07H
-        DEFB    31H,07H,1FH,3CH,26H,14H,44H,3EH
-        DEFB    0FEH,30H,20H,08H,30H,08H,1EH,40H
-        DEFB    22H,12H,48H,3CH,0FEH,30H,1FH,09H
-        DEFB    2FH,09H,1FH,41H,20H,11H,4AH,3BH
-        DEFB    0FEH,2FH,20H,0AH,2EH,0AH,1EH,41H
-        DEFB    20H,0FH,4EH,39H,0FEH,2FH,1FH,0BH
-        DEFB    2DH,0BH,1FH,40H,20H,0EH,28H,01H
-        DEFB    27H,38H,0FEH,2EH,20H,0CH,2CH,0CH
-        DEFB    1EH,3EH,22H,0CH,29H,04H,27H,36H
-        DEFB    0FEH,2EH,1FH,0DH,2BH,0DH,1FH,39H
-        DEFB    26H,0BH,29H,06H,27H,35H,0FEH,2DH
-        DEFB    20H,0EH,2AH,0EH,7DH,0AH,28H,0AH
-        DEFB    27H,33H,0FEH,2DH,1FH,0FH,29H,0FH
-        DEFB    7CH,09H,29H,0CH,27H,32H,0FEH,2CH
-        DEFB    20H,10H,28H,10H,7BH,08H,28H,10H
-        DEFB    27H,30H,0FEH,2CH,1FH,11H,27H,11H
-        DEFB    7AH,07H,29H,12H,27H,2FH,0FEH,2BH
-        DEFB    1FH,13H,25H,13H,78H,07H,28H,16H
-        DEFB    27H,2DH,0FEH,2BH,1FH,13H,25H,13H
-        DEFB    77H,06H,29H,18H,27H,2CH,0FEH,2AH
-        DEFB    1FH,15H,23H,15H,75H,06H,28H,1CH
-        DEFB    27H,2AH,0FEH,2AH,1FH,15H,23H,15H
-        DEFB    74H,06H,27H,1FH,27H,29H,0FEH,29H
-        DEFB    1FH,17H,21H,17H,71H,06H,28H,22H
-        DEFB    27H,27H,0FEH,29H,1FH,17H,21H,17H
-        DEFB    70H,06H,27H,25H,27H,26H,0FEH,28H
-        DEFB    1FH,19H,1FH,19H,6DH,06H,28H,28H
-        DEFB    27H,24H,0FEH,28H,1FH,19H,1FH,19H
-        DEFB    6AH,08H,27H,2BH,27H,23H,0FEH,27H
-        DEFB    1FH,1BH,1DH,1BH,66H,09H,28H,2EH
-        DEFB    27H,21H,0FEH,27H,1FH,1BH,1DH,1BH
-        DEFB    63H,0BH,27H,31H,27H,20H,0FEH,26H
-        DEFB    1FH,1DH,1BH,1DH,5FH,0CH,28H,34H
-        DEFB    27H,1EH,0FEH,26H,1FH,1DH,1BH,1DH
-        DEFB    5AH,0FH,28H,37H,27H,1DH,0FEH,0FFH
-        DEFB    0FEH,0FFH,0FEH,0FFH,0FEH,0FFH,0FEH,0FFH
-        DEFB    0FEH,0FFH,0FEH,0FFH,0FEH,0FFH,0FEH,0FFH
-        DEFB    0FEH,0FEH
+; MSX logo line data
+
+I7CDE:  DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    44H,1DH,1DH,1CH,30H,67H,2BH,28H,22H,0FEH
+        DEFB    44H,1DH,1CH,1EH,2AH,6DH,29H,29H,22H,0FEH
+        DEFB    43H,1FH,1BH,1EH,26H,73H,25H,29H,24H,0FEH
+        DEFB    43H,1FH,1AH,20H,22H,77H,23H,29H,25H,0FEH
+        DEFB    42H,21H,19H,20H,1FH,7CH,1FH,29H,27H,0FEH
+        DEFB    42H,21H,18H,22H,1BH,80H,1DH,29H,28H,0FEH
+        DEFB    41H,23H,17H,22H,19H,84H,1AH,28H,2AH,0FEH
+        DEFB    41H,23H,16H,24H,17H,86H,17H,29H,2BH,0FEH
+        DEFB    40H,25H,15H,24H,15H,8AH,14H,28H,2DH,0FEH
+        DEFB    40H,25H,14H,26H,13H,8CH,11H,29H,2EH,0FEH
+        DEFB    3FH,27H,13H,26H,12H,8FH,0EH,29H,2FH,0FEH
+        DEFB    3FH,27H,12H,28H,10H,91H,0CH,28H,31H,0FEH
+        DEFB    3EH,29H,11H,28H,0FH,94H,08H,29H,32H,0FEH
+        DEFB    3EH,2AH,0FH,2AH,0DH,96H,06H,28H,34H,0FEH
+        DEFB    3DH,2BH,0EH,2BH,0CH,99H,02H,29H,35H,0FEH
+        DEFB    3DH,2CH,0DH,2CH,0BH,0C2H,37H,0FEH
+        DEFB    3CH,2DH,0CH,2DH,0AH,26H,4CH,50H,38H,0FEH
+        DEFB    3CH,2EH,0BH,2EH,09H,23H,51H,4CH,3AH,0FEH
+        DEFB    3BH,2FH,0AH,2FH,09H,21H,54H,4AH,3BH,0FEH
+        DEFB    3BH,30H,09H,30H,08H,20H,57H,46H,3DH,0FEH
+        DEFB    3AH,31H,08H,31H,08H,21H,57H,44H,3EH,0FEH
+        DEFB    3AH,32H,07H,32H,07H,23H,57H,41H,3FH,0FEH
+        DEFB    39H,33H,06H,33H,07H,26H,55H,3EH,41H,0FEH
+        DEFB    39H,34H,05H,34H,07H,46H,36H,3BH,42H,0FEH
+        DEFB    38H,35H,04H,35H,07H,4BH,32H,38H,44H,0FEH
+        DEFB    38H,36H,03H,36H,07H,4EH,30H,35H,45H,0FEH
+        DEFB    37H,37H,02H,37H,08H,50H,2EH,32H,47H,0FEH
+        DEFB    37H,71H,08H,52H,2DH,2FH,48H,0FEH
+        DEFB    36H,72H,09H,54H,2BH,2CH,4AH,0FEH
+        DEFB    36H,73H,09H,55H,2BH,29H,4BH,0FEH
+        DEFB    35H,74H,0AH,55H,29H,2AH,4BH,0FEH
+        DEFB    35H,75H,0BH,55H,25H,2DH,4AH,0FEH
+        DEFB    34H,76H,0CH,55H,23H,30H,48H,0FEH
+        DEFB    34H,1FH,01H,37H,01H,1FH,0DH,54H,20H,33H,47H,0FEH
+        DEFB    33H,20H,02H,36H,02H,1EH,10H,52H,1EH,36H,45H,0FEH
+        DEFB    33H,1FH,03H,35H,03H,1FH,12H,50H,1BH,39H,44H,0FEH
+        DEFB    32H,20H,04H,34H,04H,1EH,15H,4EH,19H,3CH,42H,0FEH
+        DEFB    32H,1FH,05H,33H,05H,1FH,18H,4AH,18H,3EH,41H,0FEH
+        DEFB    31H,20H,06H,32H,06H,1EH,1DH,46H,15H,42H,3FH,0FEH
+        DEFB    31H,1FH,07H,31H,07H,1FH,3CH,26H,14H,44H,3EH,0FEH
+        DEFB    30H,20H,08H,30H,08H,1EH,40H,22H,12H,48H,3CH,0FEH
+        DEFB    30H,1FH,09H,2FH,09H,1FH,41H,20H,11H,4AH,3BH,0FEH
+        DEFB    2FH,20H,0AH,2EH,0AH,1EH,41H,20H,0FH,4EH,39H,0FEH
+        DEFB    2FH,1FH,0BH,2DH,0BH,1FH,40H,20H,0EH,28H,01H,27H,38H,0FEH
+        DEFB    2EH,20H,0CH,2CH,0CH,1EH,3EH,22H,0CH,29H,04H,27H,36H,0FEH
+        DEFB    2EH,1FH,0DH,2BH,0DH,1FH,39H,26H,0BH,29H,06H,27H,35H,0FEH
+        DEFB    2DH,20H,0EH,2AH,0EH,7DH,0AH,28H,0AH,27H,33H,0FEH
+        DEFB    2DH,1FH,0FH,29H,0FH,7CH,09H,29H,0CH,27H,32H,0FEH
+        DEFB    2CH,20H,10H,28H,10H,7BH,08H,28H,10H,27H,30H,0FEH
+        DEFB    2CH,1FH,11H,27H,11H,7AH,07H,29H,12H,27H,2FH,0FEH
+        DEFB    2BH,1FH,13H,25H,13H,78H,07H,28H,16H,27H,2DH,0FEH
+        DEFB    2BH,1FH,13H,25H,13H,77H,06H,29H,18H,27H,2CH,0FEH
+        DEFB    2AH,1FH,15H,23H,15H,75H,06H,28H,1CH,27H,2AH,0FEH
+        DEFB    2AH,1FH,15H,23H,15H,74H,06H,27H,1FH,27H,29H,0FEH
+        DEFB    29H,1FH,17H,21H,17H,71H,06H,28H,22H,27H,27H,0FEH
+        DEFB    29H,1FH,17H,21H,17H,70H,06H,27H,25H,27H,26H,0FEH
+        DEFB    28H,1FH,19H,1FH,19H,6DH,06H,28H,28H,27H,24H,0FEH
+        DEFB    28H,1FH,19H,1FH,19H,6AH,08H,27H,2BH,27H,23H,0FEH
+        DEFB    27H,1FH,1BH,1DH,1BH,66H,09H,28H,2EH,27H,21H,0FEH
+        DEFB    27H,1FH,1BH,1DH,1BH,63H,0BH,27H,31H,27H,20H,0FEH
+        DEFB    26H,1FH,1DH,1BH,1DH,5FH,0CH,28H,34H,27H,1EH,0FEH
+        DEFB    26H,1FH,1DH,1BH,1DH,5AH,0FH,28H,37H,27H,1DH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FFH,0FEH
+        DEFB    0FEH
 
         DEFS    08000H-$,0
 

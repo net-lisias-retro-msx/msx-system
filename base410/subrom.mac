@@ -8524,7 +8524,7 @@ J2ACE:  LD      C,A
         OUT     (99H),A                 ; argument vdp register
         LD      A,60H
         OUT     (99H),A
-        LD      A,0AEH
+        LD      A,46+128
         OUT     (99H),A                 ; SEARCH vdp command
         CALL    C2BE4                   ; wait until VDP command is done
         AND     10H
@@ -9262,7 +9262,7 @@ J2EB5:  CALL    C323C
         OUT     (9BH),A
         POP     AF
         OUT     (99H),A
-        LD      A,0AEH
+        LD      A,46+128
         OUT     (99H),A                 ; start vdp command
         EI
 J2EF4:  DEC     BC
@@ -9293,7 +9293,7 @@ J2F05:  CALL    C32DF                   ; set vdp controlregister for colorregis
         OUT     (9BH),A
         POP     AF
         OUT     (99H),A
-        LD      A,0AEH
+        LD      A,46+128
         OUT     (99H),A
         EI
 J2F22:  DEC     BC
@@ -9337,7 +9337,7 @@ J2F47:  CALL    C32DF                   ; set vdp controlregister for colorregis
         OUT     (9BH),A
         POP     AF
         OUT     (99H),A
-        LD      A,0AEH
+        LD      A,46+128
         OUT     (99H),A
         EI
 J2F61:  DEC     BC
@@ -9538,7 +9538,7 @@ J306C:  CALL    C32DF                   ; set vdp controlregister for colorregis
         OUT     (9BH),A
         POP     AF
         OUT     (99H),A
-        LD      A,0AEH
+        LD      A,46+128
         OUT     (99H),A
         EI
 J307D:  DEC     BC
@@ -9565,7 +9565,7 @@ J308F:  CALL    C32DF                   ; set vdp controlregister for colorregis
         OUT     (9BH),A
         POP     AF
         OUT     (99H),A
-        LD      A,0AEH
+        LD      A,46+128
         OUT     (99H),A
         EI
 J30A8:  INC     D
@@ -9608,7 +9608,7 @@ J30CF:  CALL    C32DF                   ; set vdp controlregister for colorregis
         OUT     (9BH),A
         POP     AF
         OUT     (99H),A
-        LD      A,0AEH
+        LD      A,46+128
         OUT     (99H),A
         EI
 J30E6:  INC     D
