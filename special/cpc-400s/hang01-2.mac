@@ -1,0 +1,15497 @@
+; HANG01-2.MAC
+;
+; Korean input/output system (hangul3 ROM), slot 0-1, page 2
+;
+; Source re-created by Z80DIS 2.2
+; Z80DIS was written by Kenneth Gielow, Palo Alto, CA
+;
+; Code Copyrighted by ASCII and maybe others
+; Source comments by Arjen Zeilemaker
+;
+; Sourcecode supplied for STUDY ONLY
+; Recreation NOT permitted without authorisation of the copyrightholders
+;
+
+        .Z80
+        ASEG
+        ORG	08000H
+
+RDSLT	EQU	000CH	; -C---
+CHPUT	EQU	00A2H	; -C---
+RSLREG	EQU	0138H	; -C---
+
+LINLEN	EQU	0F3B0H	; ---L-
+TXTATR	EQU	0F3B9H	; --SLI
+CSRY	EQU	0F3DCH	; --SL-
+CSRX	EQU	0F3DDH	; --SL-
+FORCLR	EQU	0F3E9H	; ---L-
+BAKCLR	EQU	0F3EAH	; ---L-
+ATRBYT	EQU	0F3F2H	; --SL-
+PUTPNT	EQU	0F3F8H	; --S--
+GETPNT	EQU	0F3FAH	; ---L-
+ACPAGE	EQU	0FAF6H	; --SL-
+LOGOPR	EQU	0FB02H	; --SL-
+NEWKEY	EQU	0FBE5H	; ----I
+LINWRK	EQU	0FC18H	; ----I
+CSRSR	EQU	0FCA9H	; --SL-
+KANAMD	EQU	0FCADH	; ---L-
+SCRMOD	EQU	0FCAFH	; ---L-
+EXPTBL	EQU	0FCC1H	; ----I
+SLTWRK	EQU	0FD09H
+
+        DEFB    "AB"
+        DEFW    C.8038                  ; initialization handler
+        DEFW    0                       ; CALL statement handler
+        DEFW    0                       ; device handler
+        DEFW    0                       ; ROM basic program
+        DEFS    6,0                     ; reserved
+
+?.8010:	DEFB	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+	DEFB	0,0,0,0,0,0,0,0,0,0,0,0
+
+	DEFW	C.805B
+	DEFW	C.81DB
+	DEFW	C.8A22
+	DEFW	C.873E
+
+C.8038:	CALL	RSLREG
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	AND	03H
+	LD	C,A
+	LD	B,0
+	LD	HL,EXPTBL
+	ADD	HL,BC
+	LD	A,(HL)
+	AND	80H
+	OR	(HL)
+	LD	C,A
+	INC	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	A,(HL)
+	RRCA
+	RRCA
+	AND	0CH
+	OR	C
+	LD	(SLTWRK+6),A		; slot id hangul3 ROM
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$805B:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C.815D
+	CALL	C.8772
+	JP	C,J.80BA
+	LD	HL,I$809F
+	PUSH	HL
+	LD	A,(TXTATR+0)
+	LD	H,A
+	CP	0D4H
+	RET	C
+	CP	0EBH
+	CCF
+	RET	C
+	JR	NZ,J$807F
+	LD	A,(TXTATR+1)
+	CP	0ABH
+	CCF
+	RET	C
+J$807F:	LD	A,(TXTATR+1)
+	LD	L,A
+	CP	40H	; "@"
+	RET	C
+	PUSH	HL
+	XOR	A
+	LD	DE,I$D420
+	SBC	HL,DE
+	LD	E,20H	; " "
+	CALL	C.8E0D
+	LD	A,L
+	POP	HL
+	AND	A
+	SCF
+	RET	Z
+	CP	1FH
+	SCF
+	RET	Z
+	CALL	C$8138
+	RET
+
+I$809F:	PUSH	AF
+	LD	A,(TXTATR+0)
+	CP	0D4H
+	JR	NC,J.80B9
+	LD	A,(KANAMD)
+	CP	04H	; 4 
+	JR	Z,J.80C5
+	LD	A,(SCRMOD)
+	CP	05H	; 5 
+	JR	C,J.80B9
+	CP	09H	; 9 
+	JR	C,J.80C5
+;
+J.80B9:	POP	AF
+J.80BA:	CALL	C,C.8772
+;
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+J.80C1:	POP	AF
+	SCF
+	JR	J.80BA
+;
+;	-----------------
+J.80C5:	CALL	C.83B8
+;
+	CP	01H	; 1 
+	JR	Z,J.80C1
+;
+	CALL	C.83DC
+;
+	CP	02H	; 2 
+	JR	Z,J.80C1
+;
+	XOR	A
+	LD	A,(TXTATR+0)
+	SUB	88H
+	ADD	A,A
+	LD	E,A
+	LD	D,00H
+	LD	HL,I.97BF
+	ADD	HL,DE
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	INC	HL
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	XOR	A
+	SBC	HL,DE
+	INC	HL
+	PUSH	HL
+	POP	BC
+	LD	HL,I.98F3
+	ADD	HL,DE
+	CALL	C.8128
+;
+	JR	C,J$80FD
+;
+	POP	AF
+	AND	A
+	JP	J.80BA
+;
+;	-----------------
+J$80FD:	XOR	A
+	LD	A,(TXTATR+0)
+	SUB	88H
+	ADD	A,A
+	LD	E,A
+	LD	D,00H
+	LD	HL,I.9859
+	ADD	HL,DE
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	INC	HL
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	XOR	A
+	SBC	HL,DE
+	INC	HL
+	PUSH	HL
+	POP	BC
+	LD	HL,I.9E18
+	ADD	HL,DE
+	CALL	C.8128
+;
+	JP	C,J.80B9
+;
+	POP	AF
+	XOR	A
+	JP	J.80BA
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8128:	LD	A,(TXTATR+1)
+	CP	(HL)
+	INC	HL
+	JR	Z,J$8136
+;
+	DEC	BC
+	LD	A,C
+	OR	B
+	JR	NZ,C.8128
+;
+	SCF
+	RET
+;
+;	-----------------
+J$8136:	AND	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8138:	PUSH	HL
+	LD	HL,I$8197
+J.813C:	LD	A,(HL)
+	AND	A
+	JR	Z,J$8159
+;
+	LD	A,(TXTATR+0)
+J.8141	EQU	$-2
+	CP	(HL)
+	INC	HL
+	JR	Z,J$814A
+;
+	INC	HL
+	JR	J.813C
+;
+;	-----------------
+J$814A:	LD	A,(TXTATR+1)
+	AND	0F0H
+	LD	B,A
+	LD	A,(HL)
+	AND	0F0H
+	CP	B
+	SCF
+	JR	NZ,J.813C
+;
+	POP	HL
+	RET
+;
+;	-----------------
+J$8159:	SCF
+	CCF
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.815D:	LD	BC,I$2A26
+	CALL	C.875E			; get hangul pattern
+;
+	LD	HL,LINWRK
+	LD	DE,I$8177
+	LD	B,20H	; " "
+J$816B:	LD	A,(DE)
+	CP	(HL)
+	JR	NZ,J$8175
+;
+	INC	HL
+	INC	DE
+	DJNZ	J$816B
+;
+	AND	A
+	RET
+;
+;	-----------------
+J$8175:	SCF
+	RET
+;
+;	-----------------
+I$8177:	RLA
+	CP	(HL)
+	INC	D
+	ADD	A,D
+	INC	H
+	ADD	A,D
+	INC	H
+	ADD	A,D
+	LD	H,H
+	ADD	A,D
+	LD	H,A
+	CP	(HL)
+	AND	H
+	NOP
+	INC	H
+	LD	A,(HL)
+	DAA
+	AND	D
+	INC	H
+	LD	(D$1424),HL
+	DAA
+	SUB	H
+	INC	H
+	EX	AF,AF'
+	INC	H
+	EX	AF,AF'
+	INC	H
+	INC	(HL)
+	INC	H
+	JP	NZ,J$E0D5
+I$8197	EQU	$-2
+;
+	PUSH	DE
+	RET	P
+;
+	RST	10H
+;
+	RET	PO
+;
+	RST	10H
+;
+	RET	P
+;
+	EXX
+	RET	NZ
+;
+	EXX
+	RET	NC
+;
+	EXX
+	RET	PO
+;
+	EXX
+	RET	P
+;
+	IN	A,(0E0H)
+	IN	A,(0F0H)
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	RET	PO
+;
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	RET	P
+;
+	RST	18H
+;
+	RET	NZ
+;
+	RST	18H
+;
+	RET	NC
+;
+	RST	18H
+;
+	RET	PO
+;
+	RST	18H
+;
+	RET	P
+;
+	POP	HL
+	RET	PO
+;
+	POP	HL
+	RET	P
+;
+	EX	(SP),HL
+	RET	PO
+;
+	EX	(SP),HL
+	RET	P
+;
+	PUSH	HL
+	RET	NZ
+;
+	PUSH	HL
+	RET	NC
+;
+	PUSH	HL
+	RET	PO
+;
+	PUSH	HL
+	RET	P
+;
+	RST	20H
+;
+	RET	PO
+;
+	RST	20H
+;
+	RET	P
+;
+	JP	(HL)
+;
+;	-----------------
+?.81CC:	RET	PO
+;
+	JP	(HL)
+;
+;	-----------------
+?.81CE:	RET	P
+;
+	JP	PE,J$EAB0
+;
+	RET	NZ
+;
+	JP	PE,J$EAD0
+;
+	RET	PO
+;
+	JP	PE,J$00F0
+;
+	NOP
+
+C.81DB:	LD	A,(KANAMD)
+	CP	04H	; 4 
+	JR	Z,J$81E4
+	XOR	A
+	RET
+
+J$81E4:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C.0A37
+;
+	CALL	C.815D
+;
+	JP	C,J.89EA
+;
+	CALL	C$862C
+;
+	DEC	C
+	JP	NZ,J$869A
+;
+J$81F7:	LD	HL,(CSRY)
+	CALL	C.82E2
+;
+	CALL	C$82B2
+;
+	JP	C,J.8268
+;
+	LD	HL,I.8D22
+	CALL	C.8CF9
+;
+	CALL	C.8CAF
+;
+	LD	DE,I$8982
+	LD	H,07H	; 7 
+	LD	L,1AH
+	CALL	C.890E
+;
+	LD	DE,I$898E
+	LD	H,15H
+	LD	L,19H
+	CALL	C.890E
+;
+	XOR	A
+	LD	(SLTWRK+8),A
+	LD	(SLTWRK+9),A
+	LD	(SLTWRK+14),A
+	LD	(SLTWRK+15),A
+J$822D:	CALL	C.82FB
+;
+	JR	C,J.825E
+;
+	CALL	C$8363
+;
+	JR	C,J.825E
+;
+	CALL	C.83B8
+;
+	CP	04H	; 4 
+	JR	Z,J$829E
+;
+	CP	0DH	; 13 
+	JR	Z,J$827E
+;
+J.8242:	LD	A,(SLTWRK+14)
+	AND	A
+	JR	NZ,J$8250
+	LD	HL,(SLTWRK+8)
+	LD	A,L
+	OR	H
+	JP	Z,J.89EA
+;
+J$8250:	CALL	C.8525
+;
+	JR	C,J.825E
+;
+	LD	HL,(CSRY)
+	CALL	C.82E2
+;
+	JP	J$822D
+;
+;	-----------------
+J.825E:	JP	NZ,J.8268
+;
+	XOR	A
+	LD	(SLTWRK+14),A
+	JP	J$81F7
+;
+;	-----------------
+J.8268:	CALL	C.0A84
+;
+	LD	HL,0
+	LD	(TXTATR),HL
+	LD	(SLTWRK+8),HL
+	LD	(SLTWRK+14),HL
+	CALL	C$858F
+;
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+J$827E:	CALL	C.82C6
+;
+	JR	Z,J$8285
+;
+	JR	J.8242
+;
+;	-----------------
+J$8285:	LD	A,04H	; 4 
+	CALL	C.83C5
+;
+	CALL	C.82FB
+;
+	JP	C,J.825E
+;
+	LD	A,07H	; 7 
+	CALL	C.83C5
+;
+	CALL	C.82FB
+;
+	JP	C,J.825E
+;
+	JP	J.8242
+;
+;	-----------------
+J$829E:	CALL	C.82C6
+;
+	JP	Z,J.8242
+;
+	LD	A,07H	; 7 
+	CALL	C.83C5
+;
+	CALL	C.82FB
+;
+	JP	C,J.825E
+;
+	JP	J.8242
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$82B2:	LD	A,(TXTATR+0)
+	CP	88H
+	RET	C
+;
+	CP	0E0H
+	CCF
+	RET	C
+;
+	LD	A,(TXTATR+1)
+	CP	40H	; "@"
+	RET	C
+;
+	CP	0FEH
+	CCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.82C6:	PUSH	HL
+	PUSH	BC
+	CALL	C.83DC
+;
+	LD	B,06H	; 6 
+	LD	HL,I$82DA
+J$82D0:	CP	(HL)
+	JR	Z,J$82D7
+;
+	INC	HL
+	DJNZ	J$82D0
+;
+	INC	A
+J$82D7:	POP	BC
+	POP	HL
+	RET
+;
+;	-----------------
+I$82DA:	DEC	B
+	DEC	BC
+	INC	C
+	INC	DE
+	LD	A,(DE)
+	DEC	E
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$82E0:	SCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.82E2:	CALL	C.8B48
+;
+	LD	(TXTATR+0),A
+	INC	H
+	CALL	C.8B48
+;
+	LD	(TXTATR+1),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$82F0:	PUSH	AF
+	LD	A,(SLTWRK+8)
+	LD	C,A
+	LD	A,(SLTWRK+9)
+	LD	B,A
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.82FB:	CALL	C$82E0
+;
+	RET	NC
+;
+	LD	BC,C.0000
+	LD	DE,I$907F
+	CALL	C.832B
+;
+	JR	NC,J$830E
+;
+	CALL	C.88D4
+;
+	RET	C
+;
+J$830E:	LD	BC,I.069C
+	LD	DE,I$924E
+	CALL	C.832B
+;
+	JR	NC,J$831D
+;
+	CALL	C.88D4
+;
+	RET	C
+;
+J$831D:	LD	BC,I$0C93
+	LD	DE,I$941D
+	CALL	C.832B
+;
+	RET	NC
+;
+	CALL	C.88D4
+;
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.832B:	LD	HL,I$8E3F
+J$832E:	LD	A,(TXTATR+0)
+	CP	(HL)
+	INC	HL
+	JR	Z,J.8340
+;
+J$8335:	CALL	C.8358
+;
+	JR	NZ,J$8335
+;
+	INC	HL
+	LD	A,(HL)
+	AND	A
+	RET	Z
+;
+	JR	J$832E
+;
+;	-----------------
+J.8340:	LD	A,(TXTATR+1)
+	CP	(HL)
+	JR	Z,J$834C
+;
+	CALL	C.8358
+;
+	RET	Z
+;
+	JR	J.8340
+;
+;	-----------------
+J$834C:	LD	(SLTWRK+8),BC
+	LD	A,(DE)
+	LD	(SLTWRK+15),A
+	AND	A
+	RET	Z
+;
+	SCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8358:	LD	A,(DE)
+	ADD	A,C
+	JR	NC,J$835D
+;
+	INC	B
+J$835D:	LD	C,A
+	INC	HL
+	INC	DE
+	LD	A,(HL)
+	AND	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8363:	LD	HL,I$95EC
+J$8366:	LD	A,(HL)
+	AND	A
+	RET	Z
+;
+	LD	A,(TXTATR+0)
+	CP	(HL)
+	JR	Z,J$8373
+;
+	INC	HL
+J$8370:	INC	HL
+	JR	J$8366
+;
+;	-----------------
+J$8373:	INC	HL
+	LD	A,(TXTATR+1)
+	CP	(HL)
+	JR	Z,J$837C
+;
+	JR	J$8370
+;
+;	-----------------
+J$837C:	INC	HL
+	LD	(SLTWRK+8),HL
+J$8380:	LD	HL,(SLTWRK+8)
+	LD	D,(HL)
+	INC	HL
+	LD	E,(HL)
+	INC	HL
+	LD	(SLTWRK+8),HL
+	CALL	C.8474
+;
+	CALL	C.84E1
+;
+	CALL	C.850F
+;
+	CALL	C.8B10
+;
+	CALL	C.875E			; get hangul pattern
+;
+	INC	L
+	LD	B,10H	; 16 
+	CALL	C.8B64
+;
+	LD	A,(SLTWRK+14)
+	INC	A
+	LD	(SLTWRK+14),A
+	CP	0AH	; 10 
+	CCF
+	CALL	Z,C.8525
+;
+	RET	C
+;
+	LD	HL,(SLTWRK+8)
+	LD	A,(HL)
+	CP	0D4H
+	CCF
+	RET	NC
+;
+	JP	J$8380
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.83B8:	PUSH	HL
+	LD	HL,TXTATR+0
+	LD	A,(HL)
+	AND	7CH	; "|"
+	SRL	A
+	SRL	A
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.83C5:	PUSH	AF
+	PUSH	HL
+	PUSH	BC
+	PUSH	AF
+	LD	HL,TXTATR+0
+	LD	B,(HL)
+	LD	A,03H	; 3 
+	AND	B
+	LD	B,A
+	POP	AF
+	ADD	A,A
+	ADD	A,A
+	OR	80H
+	ADD	A,B
+	LD	(HL),A
+	POP	BC
+	POP	HL
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.83DC:	PUSH	BC
+	LD	A,(TXTATR+0)
+	AND	03H	; 3 
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	LD	B,A
+	LD	A,(TXTATR+1)
+	AND	0E0H
+	RLC	A
+	RLC	A
+	RLC	A
+	ADD	A,B
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$83F4:	LD	A,(TXTATR+1)
+	AND	1FH
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$83FA:	PUSH	HL
+	PUSH	BC
+	PUSH	AF
+	PUSH	BC
+	POP	HL
+	LD	E,1EH
+	CALL	C.8E0D
+;
+	LD	C,L
+	LD	L,H
+	LD	H,00H
+	LD	E,20H	; " "
+	CALL	C.8E0D
+;
+	LD	B,H
+	LD	A,L
+	ADD	A,A
+	LD	E,A
+	LD	D,00H
+	LD	HL,I$8434
+	ADD	HL,DE
+	LD	A,(HL)
+	LD	E,A
+	INC	HL
+	LD	A,(HL)
+	LD	D,A
+	LD	HL,I.D400
+	ADD	HL,DE
+	LD	DE,I.0600
+	XOR	A
+	CP	B
+	JR	Z,J$842A
+;
+J$8427:	ADD	HL,DE
+	DJNZ	J$8427
+;
+J$842A:	INC	C
+	LD	B,00H
+	ADD	HL,BC
+	PUSH	HL
+	POP	DE
+	POP	AF
+	POP	BC
+	POP	HL
+	RET
+;
+;	-----------------
+I$8434:	LD	B,B
+	NOP
+	LD	H,B
+	NOP
+	ADD	A,B
+	NOP
+	AND	B
+	NOP
+	RET	NZ
+;
+	NOP
+	RET	PO
+;
+	NOP
+	LD	B,B
+	LD	BC,I$0160
+	ADD	A,B
+	LD	BC,I$01A0
+	RET	NZ
+;
+	LD	BC,I$0240
+	LD	H,B
+	LD	(BC),A
+	ADD	A,B
+	LD	(BC),A
+	AND	B
+	LD	(BC),A
+	RET	NZ
+;
+	LD	(BC),A
+	RET	PO
+;
+	LD	(BC),A
+	LD	B,B
+	INC	BC
+	LD	H,B
+	INC	BC
+	ADD	A,B
+	INC	BC
+	AND	B
+	INC	BC
+	RET	NZ
+;
+	INC	BC
+	LD	B,B
+	INC	B
+	LD	H,B
+	INC	B
+	ADD	A,B
+	INC	B
+	AND	B
+	INC	B
+	RET	NZ
+;
+	INC	B
+	RET	PO
+;
+	INC	B
+	LD	B,B
+	DEC	B
+	LD	H,B
+	DEC	B
+	ADD	A,B
+	DEC	B
+	AND	B
+	DEC	B
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8474:	PUSH	HL
+	PUSH	DE
+	PUSH	AF
+	PUSH	DE
+	POP	HL
+	LD	DE,I.D400
+	XOR	A
+	SBC	HL,DE
+	LD	E,20H	; " "
+	CALL	C.8E0D
+;
+	DEC	L
+	LD	C,L
+	LD	L,H
+	LD	H,00H
+	LD	E,30H	; "0"
+	CALL	C.8E0D
+;
+	LD	B,H
+	LD	E,L
+	LD	D,00H
+	LD	HL,I$84B0
+	ADD	HL,DE
+	LD	E,(HL)
+	LD	H,1EH
+	CALL	C.8DFD
+;
+	LD	D,00H
+	LD	E,C
+	ADD	HL,DE
+	PUSH	HL
+	LD	A,B
+	LD	HL,I$03C0
+	CALL	C.8E2C
+;
+	POP	DE
+	ADD	HL,DE
+	PUSH	HL
+	POP	BC
+	POP	AF
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+I$84B0:	DEFB	0,0,0
+	LD	BC,I.0302
+	INC	B
+	DEC	B
+	LD	B,00H
+	LD	B,07H	; 7 
+	EX	AF,AF'
+	ADD	HL,BC
+	LD	A,(BC)
+	DEC	BC
+	DEFB	0,0
+	DEC	BC
+	INC	C
+	DEC	C
+	LD	C,0FH	; 15 
+	DJNZ	J$84DA
+;
+	NOP
+	LD	DE,I$1312
+	INC	D
+	DEC	D
+	LD	D,00H
+	NOP
+	LD	D,17H
+	JR	J$84EF
+;
+;	-----------------
+?.84D6:	LD	A,(DE)
+	DEC	DE
+	INC	E
+	NOP
+J$84DA:	INC	E
+	DEC	E
+	LD	E,1FH
+	JR	NZ,J$84E0
+;
+J$84E0:	NOP
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.84E1:	PUSH	HL
+	PUSH	DE
+	PUSH	AF
+	PUSH	BC
+	POP	HL
+	LD	DE,I.069C
+	XOR	A
+	SBC	HL,DE
+	JR	NC,J$84F3
+;
+	LD	HL,I$0AA6
+J$84EF	EQU	$-2
+	JR	J.8503
+;
+;	-----------------
+J$84F3:	LD	DE,I$05F7
+	XOR	A
+	SBC	HL,DE
+	JR	NC,J$8500
+;
+	LD	HL,I$0FCA
+	JR	J.8503
+;
+;	-----------------
+J$8500:	LD	BC,I$1CA4
+J.8503:	ADD	HL,BC
+	LD	E,40H	; "@"
+	CALL	C.8E0D
+;
+	PUSH	HL
+	POP	BC
+	POP	AF
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.850F:	LD	A,(SLTWRK+14)
+	AND	0FH	; 15 
+	ADD	A,A
+	ADD	A,A
+	LD	H,15H
+	ADD	A,H
+	LD	H,A
+	LD	L,19H
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.851D:	PUSH	DE
+	PUSH	AF
+	CALL	C$0B98
+;
+	POP	AF
+	POP	DE
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8525:	CALL	C.8596
+;
+	LD	A,18H
+	CP	B
+	JR	Z,J$855A
+;
+	LD	A,20H	; " "
+	CP	B
+	JR	Z,J$856F
+;
+	JR	NC,C.8525
+;
+	LD	A,B
+	CP	0FFH
+	JR	Z,C.8525
+;
+	SUB	30H	; "0"
+	CP	0AH	; 10 
+	JR	NC,C.8525
+;
+	CP	00H
+	JR	Z,J$8546
+;
+	DEC	A
+	JR	J$8548
+;
+;	-----------------
+J$8546:	LD	A,09H	; 9 
+J$8548:	LD	B,A
+	LD	A,(SLTWRK+14)
+	DEC	A
+	CP	B
+	JR	C,C.8525
+;
+	LD	A,C
+	AND	A
+	LD	A,B
+	PUSH	AF
+	CALL	C$8A05
+;
+	POP	AF
+	JR	J$8561
+;
+;	-----------------
+J$855A:	LD	A,C
+	AND	A
+	PUSH	AF
+	CALL	Z,C$8635
+;
+	POP	AF
+J$8561:	PUSH	AF
+	LD	HL,I.8D22
+	CALL	C.8CF9
+;
+	XOR	A
+	LD	(SLTWRK+14),A
+	POP	AF
+	SCF
+	RET
+;
+;	-----------------
+J$856F:	LD	HL,I$8D38
+	CALL	C.8CF9
+;
+	XOR	A
+	LD	(SLTWRK+14),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$857A:	PUSH	AF
+	PUSH	BC
+	LD	B,00H
+	XOR	A
+J.857F:	PUSH	IX
+	POP	IX
+	PUSH	IX
+	POP	IX
+	DEC	A
+	JR	NZ,J.857F
+;
+	DJNZ	J.857F
+;
+	POP	BC
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$858F:	LD	HL,(GETPNT)
+	LD	(PUTPNT),HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8596:	EI
+	LD	E,11
+	LD	C,0
+	LD	HL,NEWKEY
+J$859E:	LD	B,8
+	LD	D,(HL)
+J$85A1:	RRC	D
+	CALL	NC,C$85B1
+	INC	C
+	DJNZ	J$85A1
+	INC	HL
+	DEC	E
+	JR	NZ,J$859E
+	LD	BC,0FF01H
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$85B1:	PUSH	BC
+	PUSH	HL
+	LD	B,00H
+	LD	HL,I$85D4
+	ADD	HL,BC
+	LD	A,(HL)
+	POP	HL
+	POP	BC
+	CP	0FFH
+	RET	Z
+;
+	POP	HL
+	PUSH	AF
+	LD	B,80H
+J$85C3:	XOR	A
+J$85C4:	DEC	A
+	JR	NZ,J$85C4
+	DJNZ	J$85C3
+	POP	AF
+	LD	B,A
+	LD	A,(NEWKEY+6)
+	LD	C,0
+	RRCA				; SHIFT key pressed ?
+	RET	NC			; yep, quit
+	INC	C
+	RET
+;
+;	-----------------
+I$85D4:	JR	NC,J$8607
+;
+	LD	(D.3433),A
+	DEC	(HL)
+	LD	(HL),37H	; "7"
+	JR	C,J$8617
+;
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	LD	B,C
+	LD	B,D
+	LD	B,E
+	LD	B,H
+	LD	B,L
+	LD	B,(HL)
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+J$8607:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	DEC	BC
+	JR	J$8621
+;
+;	-----------------
+?.8614:	JR	NZ,J$8615
+J$8615	EQU	$-1
+;
+	RST	38H
+J$8617:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	JR	NC,C.8652
+;
+J$8621:	LD	(D.3433),A
+	DEC	(HL)
+	LD	(HL),37H	; "7"
+	JR	C,J$8662
+;
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$862C:	LD	C,0
+	LD	A,(NEWKEY+6)
+	RRCA				; SHIFT key pressed ?
+	RET	NC			; yep, quit
+	INC	C
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8635:	CALL	C.0A84
+;
+	LD	HL,(CSRY)
+	INC	H
+	LD	A,(LINLEN)
+	CP	H
+	JR	Z,J.864D
+;
+	INC	H
+	CP	H
+	JR	Z,J.864D
+;
+	LD	(CSRY),HL
+J$8649:	CALL	C.0A37
+;
+	RET
+;
+;	-----------------
+J.864D:	CALL	C.8655
+;
+	JR	J$8649
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8652:	CALL	C$866F
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8655:	CALL	C$0BDA
+;
+	LD	A,(CSRSR)
+	PUSH	AF
+	XOR	A
+	LD	(CSRSR),A
+	LD	A,0AH	; 10 
+J$8662:	CALL	CHPUT
+	LD	A,0DH	; 13 
+	CALL	CHPUT
+	POP	AF
+	LD	(CSRSR),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$866F:	PUSH	HL
+	PUSH	BC
+	LD	A,(LINLEN)
+	LD	H,A
+	LD	A,00H
+	CALL	C.8B39
+;
+	PUSH	HL
+	LD	A,0FEH
+	CALL	C.8B2A
+;
+	LD	A,20H	; " "
+	CALL	C.8884
+;
+	POP	HL
+	LD	A,(LOGOPR)
+	PUSH	AF
+	XOR	A
+	LD	(LOGOPR),A
+	LD	B,08H	; 8 
+	CALL	C.8B64
+;
+	POP	AF
+	LD	(LOGOPR),A
+	POP	BC
+	POP	HL
+	RET
+
+J$869A:	LD	HL,I.8D22
+	CALL	C.8CF9
+	CALL	C.8CAF
+	XOR	A
+	LD	(TXTATR+0),A
+	LD	(TXTATR+1),A
+	LD	DE,I$89D4
+	LD	HL,I.071A
+	CALL	C.890E
+	LD	A,00H
+	LD	(TXTATR+0),A
+	LD	(TXTATR+1),A
+	LD	H,17H
+	LD	L,1AH
+J.86BF:	PUSH	HL
+	CALL	C.8596
+	POP	HL
+	LD	A,B
+	CP	0BH	; 11 
+	JR	Z,J.86E6
+	CP	0DH	; 13 
+	JR	Z,J$86F3
+	CP	18H
+	JR	Z,J$8717
+	CP	21H	; "!"
+	JR	C,J.86BF
+	CP	0FFH
+	JR	Z,J.86BF
+	LD	B,A
+	LD	A,1AH
+	CP	H
+	JR	C,J.86BF
+	LD	A,B
+	CALL	C.8AF0
+	INC	H
+	JR	J.86BF
+
+J.86E6:	LD	A,17H
+	CP	H
+	JR	NC,J.86BF
+	LD	A,5FH	; "_"
+	DEC	H
+	CALL	C.8AF0
+	JR	J.86E6
+
+J$86F3:	LD	H,17H
+	LD	L,1AH
+	CALL	C.8720
+	LD	(TXTATR+0),A
+	CALL	C.8720
+	LD	(TXTATR+1),A
+	CALL	C$805B
+	JP	C,J.89EA
+	LD	A,(TXTATR+0)
+	LD	D,A
+	LD	A,(TXTATR+1)
+	LD	E,A
+	CALL	C.8A30
+	CALL	C.0A37
+J$8717:	LD	HL,I.8D22
+	CALL	C.8CF9
+	JP	J.8268
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8720:	CALL	C.8733
+	AND	0FH	; 15 
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	LD	B,A
+	INC	H
+	CALL	C.8733
+	AND	0FH	; 15 
+	OR	B
+	INC	H
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8733:	CALL	C.8B48
+;
+	SUB	30H	; "0"
+	CP	0AH	; 10 
+	RET	C
+;
+	SUB	07H	; 7 
+	RET
+
+C.873E:	LD	A,(TXTATR+0)
+	LD	D,A
+	LD	A,(TXTATR+1)
+	LD	E,A
+	LD	A,D
+	CP	0D4H
+	JR	C,J$8756
+;
+	CALL	C.8474
+;
+	CALL	C.84E1
+;
+	CALL	C.875E			; get hangul pattern
+;
+	SCF
+	RET
+;
+;	-----------------
+J$8756:	CALL	C.8A96
+;
+	CALL	C.875E			; get hangul pattern
+;
+	AND	A
+	RET
+
+;	  Subroutine get hangul pattern
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.875E:	PUSH	HL
+	PUSH	BC
+	LD	A,C
+	OUT	(0D8H),A
+	LD	A,B
+	OUT	(0D9H),A
+	LD	C,0D9H
+	LD	B,32
+	LD	HL,LINWRK
+	INIR
+	POP	BC
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8772:	PUSH	HL
+	PUSH	BC
+	PUSH	AF
+	LD	HL,LINWRK
+	LD	B,20H	; " "
+	XOR	A
+J$877B:	LD	(HL),A
+	INC	HL
+	DJNZ	J$877B
+;
+	POP	AF
+	POP	BC
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8783:	PUSH	BC
+	PUSH	DE
+	DEC	H
+	DEC	L
+	LD	C,L
+	LD	L,H
+	LD	H,00H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	LD	A,C
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	POP	DE
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8795:	PUSH	BC
+	PUSH	DE
+	LD	DE,C.0000
+	DEC	H
+	DEC	L
+	LD	C,L
+	LD	L,H
+	LD	H,00H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	EX	DE,HL
+	LD	A,(LINLEN)
+	SUB	42H	; "B"
+	CPL
+	AND	A
+	RRA
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	LD	L,A
+	LD	H,00H
+	JR	NC,J$87B6
+;
+	LD	H,01H	; 1 
+J$87B6:	ADD	HL,DE
+	LD	A,C
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	POP	DE
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$87BE:	CALL	C.8772
+;
+	CALL	C$83F4
+;
+	PUSH	AF
+	LD	C,00H
+	CP	01H	; 1 
+	JR	Z,J$87CC
+;
+	INC	C
+J$87CC:	CALL	C.83DC
+;
+	PUSH	AF
+	LD	HL,I$8854
+	LD	D,00H
+	LD	E,A
+	ADD	HL,DE
+	LD	A,(HL)
+	OR	C
+	PUSH	AF
+	AND	0FH	; 15 
+	LD	D,00H
+	LD	E,A
+	LD	HL,I$8874
+	ADD	HL,DE
+	LD	C,(HL)
+	POP	AF
+	OR	C
+	LD	C,A
+	CALL	C.83B8
+;
+	DEC	A
+	LD	D,A
+	POP	AF
+	DEC	A
+	DEC	A
+	LD	E,A
+	POP	AF
+	DEC	A
+	LD	B,A
+	PUSH	DE
+	LD	A,C
+	AND	10H	; 16 
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	LD	HL,I$03A0
+	CALL	C.8E2C
+;
+	PUSH	HL
+	LD	H,B
+	LD	E,20H	; " "
+	CALL	C.8DFD
+;
+	POP	DE
+	ADD	HL,DE
+	LD	DE,I$4018
+	CALL	C.8848
+;
+	POP	DE
+	PUSH	DE
+	LD	A,C
+	AND	03H	; 3 
+	LD	HL,I$0380
+	CALL	C.8E2C
+;
+	PUSH	HL
+	LD	H,20H	; " "
+	CALL	C.8DFD
+;
+	POP	DE
+	ADD	HL,DE
+	LD	DE,I$4016
+	CALL	C.8848
+;
+	POP	DE
+	LD	A,C
+	AND	0E0H
+	RET	Z
+;
+	RLCA
+	RLCA
+	RLCA
+	DEC	A
+	LD	HL,I$0280
+	CALL	C.8E2C
+;
+	PUSH	HL
+	LD	E,D
+	LD	H,20H	; " "
+	CALL	C.8DFD
+;
+	POP	DE
+	ADD	HL,DE
+	LD	DE,I$4014
+	CALL	C.8848
+;
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8848:	PUSH	BC
+	CALL	C.889D			; read word from hangul2 ROM
+	ADD	HL,DE
+	LD	B,20H	; " "
+	CALL	C.88B6
+	POP	BC
+	RET
+;
+;	-----------------
+I$8854:	DEFB	0,0,0
+	INC	D
+	INC	B
+	INC	D
+	INC	B
+	INC	B
+	DEFB	0,0
+	INC	B
+	INC	B
+	INC	B
+	EX	AF,AF'
+	INC	E
+	INC	C
+	DEFB	0,0
+	INC	E
+	EX	AF,AF'
+	EX	AF,AF'
+	INC	C
+	INC	C
+	INC	E
+	DEFB	0,0
+	EX	AF,AF'
+	EX	AF,AF'
+	INC	E
+	INC	D
+	DEFB	0,0
+I$8874:	DEFB	0,0,0,0
+	JR	NZ,J$88DA
+;
+	DEFB	0,0
+	LD	B,B
+	ADD	A,B
+	DEFB	0,0
+	AND	B
+	RET	NZ
+;
+	DEFB	0,0
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8884:	CALL	C.8772
+;
+	SUB	10H	; 16 
+	LD	L,A
+	LD	H,00H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	LD	DE,I$401A
+	CALL	C.889D			; read word from hangul2 ROM
+	ADD	HL,DE
+	LD	B,10H	; 16 
+	CALL	C.88B6
+;
+	RET
+
+;	  Subroutine read word from hangul2 ROM
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.889D:	PUSH	HL
+	PUSH	BC
+	PUSH	AF
+	LD	A,(SLTWRK+5)		; slot id hangul2 ROM
+	EX	DE,HL
+	CALL	RDSLT			; read from slot
+	PUSH	AF
+	INC	HL
+	LD	A,(SLTWRK+5)		; slot id hangul2 ROM
+	CALL	RDSLT			; read from slot
+	LD	D,A
+	POP	AF
+	LD	E,A
+	POP	AF
+	POP	BC
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.88B6:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	LD	DE,LINWRK
+J$88BD:	PUSH	BC
+	PUSH	DE
+	LD	A,(SLTWRK+5)		; slot id hangul2 ROM
+	CALL	RDSLT			; read from slot
+	LD	B,A
+	POP	DE
+	LD	A,(DE)
+	OR	B
+	LD	(DE),A
+	POP	BC
+	INC	DE
+	INC	HL
+	DJNZ	J$88BD
+	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.88D4:	CALL	C$82F0
+;
+	CALL	C$83FA
+;
+J$88DA:	CALL	C.84E1
+;
+	CALL	C.850F
+;
+	CALL	C.8B10
+;
+	CALL	C.875E			; get hangul pattern
+;
+	INC	L
+	LD	B,10H	; 16 
+	CALL	C.8B64
+;
+	LD	A,(SLTWRK+14)
+	INC	A
+	LD	(SLTWRK+14),A
+	CP	0AH	; 10 
+	CCF
+	CALL	Z,C.8525
+;
+	RET	C
+;
+	LD	A,(SLTWRK+15)
+	DEC	A
+	CP	00H
+	RET	Z
+	LD	(SLTWRK+15),A
+	LD	HL,(SLTWRK+8)
+	INC	HL
+	LD	(SLTWRK+8),HL
+	JP	C.88D4
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.890E:	PUSH	BC
+	LD	A,(CSRY)
+	LD	C,A
+	LD	A,(CSRX)
+	LD	B,A
+	PUSH	BC
+	LD	A,(TXTATR+0)
+	PUSH	AF
+	LD	A,(TXTATR+1)
+	PUSH	AF
+	LD	(CSRY),HL
+J.8923:	LD	A,(DE)
+	AND	A
+	JR	Z,J$896F
+;
+	PUSH	DE
+	CP	86H
+	JR	NC,J$894F
+;
+	CP	2FH	; "/"
+	JR	Z,J$8944
+;
+	CALL	C.8884
+;
+	LD	A,03H	; 3 
+	LD	(LOGOPR),A
+	LD	B,08H	; 8 
+	LD	HL,(CSRY)
+	CALL	C.8B64
+;
+	XOR	A
+	LD	(LOGOPR),A
+J$8944:	LD	HL,(CSRY)
+	INC	H
+	LD	(CSRY),HL
+	POP	DE
+	INC	DE
+	JR	J.8923
+;
+;	-----------------
+J$894F:	LD	(TXTATR+0),A
+	INC	DE
+	LD	A,(DE)
+J$8954:	LD	(TXTATR+1),A
+	CALL	C$87BE
+;
+	LD	B,10H	; 16 
+	LD	HL,(CSRY)
+	CALL	C.8B64
+;
+	POP	DE
+	INC	DE
+	INC	DE
+	LD	HL,(CSRY)
+	INC	H
+	INC	H
+	LD	(CSRY),HL
+	JR	J.8923
+;
+;	-----------------
+J$896F:	POP	AF
+	LD	(TXTATR+1),A
+	POP	AF
+	LD	(TXTATR+0),A
+	POP	BC
+	LD	A,C
+	LD	(CSRY),A
+	LD	A,B
+J$897D:	LD	(CSRX),A
+J$897F	EQU	$-1
+	POP	BC
+	RET
+;
+;	-----------------
+I$8982:	RET	NC
+;
+	LD	H,L
+	CP	B
+	LD	H,C
+	CPL
+	CPL
+	XOR	H
+	PUSH	HL
+	RET	Z
+;
+	ADD	A,D
+	DEFB	0,0
+I$898E:	LD	SP,D.2F2F
+	CPL
+	LD	(D.2F2F),A
+	CPL
+	INC	SP
+	CPL
+	CPL
+	CPL
+	INC	(HL)
+	CPL
+	CPL
+	CPL
+	DEC	(HL)
+	CPL
+	CPL
+	CPL
+	LD	(HL),2FH	; "/"
+	CPL
+	CPL
+	SCF
+	CPL
+	CPL
+	CPL
+	JR	C,J$89DB
+C$89AB	EQU	$-1
+;
+	CPL
+	CPL
+	ADD	HL,SP
+	CPL
+	CPL
+	CPL
+	JR	NC,J$89B4
+;
+J$89B4:	NOP
+I$89B5:	RET	NC
+;
+	LD	H,L
+	CP	B
+	LD	H,C
+	ADC	A,B
+	LD	H,C
+	JR	NZ,J$8954
+;
+	LD	(HL),A
+	SBC	A,L
+	AND	D
+	SUB	(HL)
+	LD	B,C
+	OR	H
+	POP	HL
+	JR	NZ,J$897D
+;
+	OR	(HL)
+	CP	E
+	AND	C
+	JR	NZ,J$897F
+;
+	LD	H,A
+	XOR	A
+	LD	(HL),E
+	SUB	E
+	AND	C
+	SUB	H
+	LD	H,C
+	DEFB	0,0
+I$89D4:	PUSH	BC
+	AND	C
+	SUB	A
+	LD	H,C
+	JR	NZ,J$89FA
+;
+	OR	A
+J$89DB:	OR	E
+	SBC	A,L
+	LD	H,D
+	CPL
+	CPL
+	CPL
+	CPL
+	LD	H,48H	; "H"
+	LD	E,A
+	LD	E,A
+	LD	E,A
+	LD	E,A
+	DEFB	0,0
+J.89EA:	LD	HL,I.8D22
+	CALL	C.8CF9
+;
+	LD	DE,I$89B5
+	LD	HL,I.071A
+	CALL	C.890E
+;
+	CALL	C$857A
+J$89FA	EQU	$-2
+;
+	LD	HL,I.8D22
+	CALL	C.8CF9
+;
+	JP	J.8268
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8A05:	ADD	A,A
+	ADD	A,A
+	LD	H,15H
+	ADD	A,H
+	LD	H,A
+	LD	L,19H
+	CALL	C.8B48
+;
+	LD	D,A
+	INC	H
+	CALL	C.8B48
+;
+	LD	E,A
+	PUSH	DE
+	CALL	C.0A84
+;
+	POP	DE
+	CALL	C.8A30
+;
+	CALL	C.0A37
+;
+	RET
+
+C.8A22:	LD	A,(TXTATR+0)
+	LD	D,A
+	LD	A,(TXTATR+1)
+	LD	E,A
+	LD	A,D
+	CP	0D4H
+	JP	C,J$8A90
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8A30:	CALL	C.8474
+;
+	CALL	C.84E1
+;
+J$8A36:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	HL,(CSRY)
+	LD	A,(LINLEN)
+	CP	H
+	CALL	Z,C.8652
+;
+	POP	BC
+	POP	DE
+	POP	HL
+	XOR	A
+	LD	(TXTATR+0),A
+	LD	(TXTATR+1),A
+	LD	HL,(CSRY)
+	CALL	C.8B10
+;
+	CALL	C.875E			; get hangul pattern
+;
+	LD	B,10H	; 16 
+	XOR	A
+	LD	(LOGOPR),A
+	LD	A,(FORCLR)
+	LD	(ATRBYT),A
+	PUSH	BC
+	PUSH	HL
+	LD	DE,LINWRK
+	CALL	C.8B57
+;
+	POP	HL
+	POP	BC
+	LD	DE,LINWRK+2
+	LD	A,(ACPAGE)
+	INC	A
+	LD	(ACPAGE),A
+	CALL	C.8B57
+;
+	LD	A,(ACPAGE)
+	DEC	A
+	LD	(ACPAGE),A
+	LD	HL,(CSRY)
+	INC	H
+	INC	H
+	LD	A,(LINLEN)
+	CP	H
+	JP	C,C.8655
+;
+	LD	(CSRY),HL
+	RET
+;
+;	-----------------
+J$8A90:	CALL	C.8A96
+;
+	RET	C
+;
+	JR	J$8A36
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8A96:	LD	HL,I.97BF
+	LD	DE,I.98F3
+	CALL	C.8AC5
+;
+	JR	NC,J$8AB0
+;
+	LD	HL,I.9859
+	LD	DE,I.9E18
+	CALL	C.8AC5
+;
+	RET	C
+;
+	LD	HL,I$1141
+	JR	J$8AB3
+;
+;	-----------------
+J$8AB0:	LD	HL,I$0581
+J$8AB3:	ADD	HL,DE
+	LD	E,40H	; "@"
+	CALL	C.8E0D
+;
+	PUSH	HL
+	POP	BC
+	LD	A,(TXTATR+0)
+	LD	D,A
+	LD	A,(TXTATR+1)
+	LD	E,A
+	AND	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8AC5:	PUSH	DE
+	LD	A,(TXTATR+0)
+	SUB	88H
+	ADD	A,A
+	LD	E,A
+	LD	D,00H
+	ADD	HL,DE
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	INC	HL
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	XOR	A
+	SBC	HL,DE
+	PUSH	HL
+	POP	BC
+	POP	HL
+	ADD	HL,DE
+J$8ADF:	LD	A,(TXTATR+1)
+	CP	(HL)
+	JR	Z,J$8AEE
+;
+	INC	HL
+	INC	DE
+	DEC	BC
+	LD	A,C
+	OR	B
+	JR	NZ,J$8ADF
+;
+	SCF
+	RET
+;
+;	-----------------
+J$8AEE:	AND	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8AF0:	PUSH	HL
+	CALL	C.8B2A
+;
+	CALL	C.8884
+;
+	LD	B,08H	; 8 
+	POP	HL
+	PUSH	HL
+	CALL	C.8B64
+;
+	POP	HL
+	RET
+;
+;	-----------------
+?.8B00:	CALL	C.8B10
+;
+	CALL	C.875E			; get hangul pattern
+;
+	LD	B,10H	; 16 
+	XOR	A
+	LD	(LOGOPR),A
+	CALL	C.8B64
+;
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8B10:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	A,01H	; 1 
+	CALL	C.8B39
+;
+	LD	A,D
+	CALL	C.8B2A
+;
+	INC	H
+	LD	A,02H	; 2 
+	CALL	C.8B39
+;
+	LD	A,E
+	CALL	C.8B2A
+;
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8B2A:	PUSH	HL
+	PUSH	DE
+	CALL	C.851D
+;
+	LD	DE,I.7000
+	ADD	HL,DE
+	CALL	C.8D4E
+;
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8B39:	PUSH	HL
+	PUSH	DE
+	CALL	C.851D
+;
+	LD	DE,I$7800
+	ADD	HL,DE
+	CALL	C.8D4E
+;
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8B48:	PUSH	HL
+	PUSH	DE
+	CALL	C.851D
+;
+	LD	DE,I.7000
+	ADD	HL,DE
+	CALL	C$8D6F
+;
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8B57:	CALL	C.8D8C
+;
+	PUSH	DE
+	CALL	C$8795
+;
+	CALL	C.8DAC
+;
+	JP	J$8B99
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8B64:	LD	A,(FORCLR)
+	LD	(ATRBYT),A
+	PUSH	BC
+	PUSH	HL
+	LD	DE,LINWRK
+	CALL	C.8B8F
+;
+	POP	HL
+	POP	BC
+	LD	DE,LINWRK+1
+	LD	A,B
+	CP	09H	; 9 
+	JR	C,J$8B7D
+;
+	INC	DE
+J$8B7D:	LD	A,(ACPAGE)
+	INC	A
+	LD	(ACPAGE),A
+	CALL	C.8B8F
+;
+	LD	A,(ACPAGE)
+	DEC	A
+	LD	(ACPAGE),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8B8F:	CALL	C.8D8C
+;
+	PUSH	DE
+	CALL	C$8783
+;
+	CALL	C.8DAC
+;
+J$8B99:	XOR	A
+	CALL	C$8DE2
+;
+	LD	D,00H
+	LD	E,B
+	LD	HL,C.0008
+	CALL	C$8DCB
+;
+	POP	DE
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8BA7:	LD	A,(ATRBYT)
+	LD	L,A
+	LD	A,(BAKCLR)
+	LD	H,A
+	LD	A,(DE)
+	ADD	A,A
+	LD	C,A
+	LD	A,H
+	JR	NC,J$8BB6
+;
+	LD	A,L
+J$8BB6:	CALL	C$8DF2
+;
+	LD	A,(LOGOPR)
+	AND	0FH	; 15 
+	OR	0B0H
+	CALL	C$8DEA
+;
+	DI
+	LD	A,0ACH
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	LD	A,08H	; 8 
+	PUSH	AF
+	LD	A,C
+	LD	C,9BH
+J$8BD2:	DI
+	JR	J.8BEE
+;
+;	-----------------
+J$8BD5:	DI
+	PUSH	BC
+	LD	B,A
+	LD	C,9BH
+	LD	A,0ACH
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	INC	DE
+	LD	A,(DE)
+	RLC	A
+	JR	NC,J$8BEC
+;
+	OUT	(C),L
+	JR	J.8BEE
+;
+;	-----------------
+J$8BEC:	OUT	(C),H
+J.8BEE:	RLC	A
+	JR	NC,J$8BF6
+;
+	OUT	(C),L
+	JR	J$8BF8
+;
+;	-----------------
+J$8BF6:	OUT	(C),H
+J$8BF8:	RLC	A
+	JR	NC,J$8C00
+;
+	OUT	(C),L
+	JR	J$8C02
+;
+;	-----------------
+J$8C00:	OUT	(C),H
+J$8C02:	RLC	A
+	JR	NC,J$8C0A
+;
+	OUT	(C),L
+	JR	J$8C0C
+;
+;	-----------------
+J$8C0A:	OUT	(C),H
+J$8C0C:	RLC	A
+	JR	NC,J$8C14
+;
+	OUT	(C),L
+	JR	J$8C16
+;
+;	-----------------
+J$8C14:	OUT	(C),H
+J$8C16:	RLC	A
+	JR	NC,J$8C1E
+;
+	OUT	(C),L
+	JR	J$8C20
+;
+;	-----------------
+J$8C1E:	OUT	(C),H
+J$8C20:	PUSH	AF
+	LD	A,B
+	CP	06H	; 6 
+	JR	NZ,J$8C29
+;
+	POP	AF
+	JR	J.8CA1
+;
+;	-----------------
+J$8C29:	CP	08H	; 8 
+	JR	NZ,J$8C30
+;
+	POP	AF
+	JR	J.8C8D
+;
+;	-----------------
+J$8C30:	POP	AF
+	RLC	A
+	JR	NC,J$8C39
+;
+	OUT	(C),L
+	JR	J$8C3B
+;
+;	-----------------
+J$8C39:	OUT	(C),H
+J$8C3B:	RLC	A
+	JR	NC,J$8C43
+;
+	OUT	(C),L
+	JR	J$8C45
+;
+;	-----------------
+J$8C43:	OUT	(C),H
+J$8C45:	INC	DE
+	LD	A,(DE)
+	RLC	A
+	JR	NC,J$8C4F
+;
+	OUT	(C),L
+	JR	J$8C51
+;
+;	-----------------
+J$8C4F:	OUT	(C),H
+J$8C51:	RLC	A
+	JR	NC,J$8C59
+;
+	OUT	(C),L
+	JR	J$8C5B
+;
+;	-----------------
+J$8C59:	OUT	(C),H
+J$8C5B:	RLC	A
+	JR	NC,J$8C63
+;
+	OUT	(C),L
+	JR	J$8C65
+;
+;	-----------------
+J$8C63:	OUT	(C),H
+J$8C65:	RLC	A
+	JR	NC,J$8C6D
+;
+	OUT	(C),L
+	JR	J$8C6F
+;
+;	-----------------
+J$8C6D:	OUT	(C),H
+J$8C6F:	PUSH	AF
+	LD	A,B
+	CP	0CH	; 12 
+	JR	NZ,J$8C78
+;
+	POP	AF
+	JR	J.8CA1
+;
+;	-----------------
+J$8C78:	POP	AF
+	RLC	A
+	JR	NC,J$8C81
+;
+	OUT	(C),L
+	JR	J$8C83
+;
+;	-----------------
+J$8C81:	OUT	(C),H
+J$8C83:	RLC	A
+	JR	NC,J$8C8B
+;
+	OUT	(C),L
+	JR	J.8C8D
+;
+;	-----------------
+J$8C8B:	OUT	(C),H
+J.8C8D:	RLC	A
+	JR	NC,J$8C95
+;
+	OUT	(C),L
+	JR	J$8C97
+;
+;	-----------------
+J$8C95:	OUT	(C),H
+J$8C97:	RLC	A
+	JR	NC,J$8C9F
+;
+	OUT	(C),L
+	JR	J.8CA1
+;
+;	-----------------
+J$8C9F:	OUT	(C),H
+J.8CA1:	EI
+	LD	A,B
+	INC	DE
+	CP	09H	; 9 
+	JR	C,J$8CA9
+;
+	INC	DE
+J$8CA9:	POP	BC
+	DEC	B
+	JP	NZ,J$8BD5
+;
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8CAF:	LD	HL,I$8CC2
+	CALL	C.8D0C
+;
+	CALL	C.8D0C
+;
+	CALL	C.8D0C
+;
+	CALL	C.8D0C
+;
+	CALL	C.8D0C
+;
+	RET
+;
+;	-----------------
+I$8CC2:	JR	NZ,J$8CC4
+;
+J$8CC4:	RET	NZ
+;
+	NOP
+	RET	NZ
+;
+	LD	BC,C.0000
+	RST	38H
+	NOP
+	LD	(HL),B
+	JR	NZ,J$8CCF
+;
+J$8CCF:	JP	NC,J$C000
+;
+	LD	BC,C.0000
+	RST	38H
+	NOP
+	LD	(HL),B
+	JR	NZ,J$8CDA
+;
+J$8CDA:	RET	NZ
+;
+	NOP
+	LD	(DE),A
+	DEFB	0,0,0
+	RST	38H
+	LD	BC,I$9070
+	NOP
+	RET	NZ
+;
+	NOP
+	LD	(DE),A
+	DEFB	0,0,0
+	RST	38H
+	LD	BC,I$E070
+	LD	BC,I$00C0
+	LD	(DE),A
+	DEFB	0,0,0
+	RST	38H
+	LD	BC,I$CD70
+C.8CF9	EQU	$-1
+	ADC	A,H
+	ADC	A,L
+	DI
+	LD	A,24H	; "$"
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	LD	C,9BH
+	LD	B,0BH	; 11 
+	OTIR
+	EI
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8D0C:	CALL	C.8D8C
+;
+	LD	A,24H	; "$"
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	LD	C,9BH
+	LD	B,0BH	; 11 
+	OTIR
+	EI
+	CALL	C.8D8C
+;
+	RET
+;
+;	-----------------
+I.8D22:	DEFB	0,0
+	RET	NZ
+;
+	DEFB	0,0
+	LD	(BC),A
+	INC	D
+	DEFB	0,0,0
+	RET	NZ
+;
+	DEFB	0,0
+	RET	NZ
+;
+	LD	BC,I.0200
+	INC	D
+	DEFB	0,0,0
+	RET	NZ
+;
+I$8D38:	AND	B
+	NOP
+	RET	Z
+;
+	NOP
+	JR	NC,J$8D3F
+;
+	EX	AF,AF'
+J$8D3F:	DEFB	0,0,0
+	RET	NZ
+;
+	AND	B
+	NOP
+	RET	Z
+;
+	LD	BC,I$0130
+	EX	AF,AF'
+	DEFB	0,0,0
+	RET	NZ
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8D4E:	PUSH	AF
+	CALL	C.8D8C
+;
+	DI
+	LD	A,H
+	AND	0C0H
+	RLCA
+	RLCA
+	OUT	(99H),A
+	LD	A,8EH
+	OUT	(99H),A
+	LD	A,L
+	OUT	(99H),A
+	LD	A,H
+	AND	3FH	; "?"
+	OR	40H	; "@"
+	OUT	(99H),A
+	EX	(SP),HL
+	EX	(SP),HL
+	POP	AF
+	OUT	(98H),A
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8D6F:	CALL	C.8D8C
+;
+	DI
+	LD	A,H
+	AND	0C0H
+	RLCA
+	RLCA
+	OUT	(99H),A
+	LD	A,8EH
+	OUT	(99H),A
+	LD	A,L
+	OUT	(99H),A
+	LD	A,H
+	AND	3FH	; "?"
+	OUT	(99H),A
+	EX	(SP),HL
+	EX	(SP),HL
+	IN	A,(98H)
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8D8C:	LD	A,02H	; 2 
+	CALL	C$8D97
+;
+	EI
+	RRCA
+	JR	C,C.8D8C
+;
+	RLCA
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8D97:	DI
+	OUT	(99H),A
+	LD	A,8FH
+	OUT	(99H),A
+	PUSH	HL
+	POP	HL
+	IN	A,(99H)
+	PUSH	AF
+	XOR	A
+	OUT	(99H),A
+	LD	A,8FH
+	OUT	(99H),A
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8DAC:	PUSH	AF
+	LD	A,24H	; "$"
+	PUSH	AF
+	CALL	C.8D8C
+;
+	DI
+	POP	AF
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	LD	A,L
+	OUT	(9BH),A
+	LD	A,H
+	OUT	(9BH),A
+	POP	AF
+	OUT	(9BH),A
+	LD	A,(ACPAGE)
+	OUT	(9BH),A
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8DCB:	LD	A,28H	; "("
+	DI
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	LD	A,E
+	OUT	(9BH),A
+	LD	A,D
+	OUT	(9BH),A
+	LD	A,L
+	OUT	(9BH),A
+	LD	A,H
+	OUT	(9BH),A
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8DE2:	PUSH	AF
+	DI
+	OUT	(99H),A
+	LD	A,0ADH
+	JR	J.8DF8
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8DEA:	PUSH	AF
+	DI
+	OUT	(99H),A
+	LD	A,0AEH
+	JR	J.8DF8
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$8DF2:	PUSH	AF
+	DI
+	OUT	(99H),A
+	LD	A,0ACH
+J.8DF8:	OUT	(99H),A
+	EI
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8DFD:	PUSH	DE
+	PUSH	BC
+	LD	D,00H
+	LD	L,D
+	LD	B,08H	; 8 
+J$8E04:	ADD	HL,HL
+	JR	NC,J$8E08
+;
+	ADD	HL,DE
+J$8E08:	DJNZ	J$8E04
+;
+	POP	BC
+	POP	DE
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8E0D:	PUSH	BC
+	LD	B,08H	; 8 
+	XOR	A
+J$8E11:	ADC	HL,HL
+	LD	A,H
+	JR	C,J$8E19
+;
+	CP	E
+	JR	C,J$8E1C
+;
+J$8E19:	SUB	E
+	LD	H,A
+	XOR	A
+J$8E1C:	CCF
+	DJNZ	J$8E11
+;
+	RL	L
+	LD	A,H
+	LD	H,L
+	LD	L,A
+	POP	BC
+	RET
+;
+;	-----------------
+?.8E26:	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.8E2C:	PUSH	DE
+	AND	A
+	LD	D,H
+	LD	E,L
+	JR	NZ,J.8E37
+;
+	LD	HL,C.0000
+	POP	DE
+	RET
+;
+;	-----------------
+J.8E37:	DEC	A
+	JR	Z,J$8E3D
+;
+	ADD	HL,DE
+	JR	J.8E37
+;
+;	-----------------
+J$8E3D:	POP	DE
+	RET
+;
+;	-----------------
+I$8E3F:	ADC	A,B
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	SUB	A
+	AND	D
+	POP	HL
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.8E4E:	POP	AF
+	DI
+	NOP
+	ADC	A,C
+	LD	B,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	A
+	CP	B
+	POP	BC
+	JP	NZ,J.C9C5
+;
+	RST	10H
+;
+	POP	HL
+	NOP
+	ADC	A,D
+	LD	B,C
+	LD	D,A
+	LD	H,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	A
+	AND	L
+	XOR	C
+	POP	BC
+	POP	HL
+	NOP
+	ADC	A,E
+	LD	B,C
+	LD	B,L
+	LD	C,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	AND	C
+	AND	L
+	XOR	C
+	OR	C
+	NOP
+	ADC	A,A
+	AND	D
+	NOP
+	SUB	B
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	OR	A
+	ADD	A,C
+	NOP
+	SUB	C
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),A
+	AND	C
+	OR	A
+	NOP
+	SUB	D
+	LD	B,C
+	LD	H,C
+	ADC	A,C
+	NOP
+	SUB	E
+	LD	B,C
+	LD	(HL),A
+	AND	C
+	AND	D
+	NOP
+	SUB	H
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	JP	PO,J$9500
+;
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	A
+	NOP
+	SUB	(HL)
+	ADD	A,C
+	ADD	A,L
+	NOP
+	SUB	A
+	LD	H,D
+	LD	(HL),A
+	NOP
+	SBC	A,H
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	SUB	A
+	AND	D
+	OR	A
+	NOP
+	SBC	A,L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	OR	A
+	NOP
+	SBC	A,(HL)
+	LD	B,C
+	LD	H,C
+	LD	(HL),A
+	ADD	A,C
+	NOP
+	SBC	A,A
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,A
+	LD	H,D
+	LD	(HL),C
+	LD	(HL),A
+	AND	C
+	AND	L
+	OR	C
+	OR	E
+	NOP
+	AND	B
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	SUB	A
+	NOP
+	AND	C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	AND	C
+	AND	D
+	XOR	C
+	OR	A
+	NOP
+	AND	D
+	LD	H,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	NOP
+	AND	E
+	AND	C
+	AND	L
+	XOR	C
+	NOP
+	AND	H
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.8F17:	POP	AF
+	DI
+	NOP
+	AND	L
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	AND	C
+	AND	D
+	AND	L
+	OR	A
+	NOP
+	AND	(HL)
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	A
+	NOP
+	AND	A
+	AND	C
+	AND	L
+	OR	A
+	NOP
+	XOR	H
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	SUB	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	RST	30H
+;
+	NOP
+	XOR	L
+	LD	B,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	A
+	POP	HL
+	NOP
+	XOR	(HL)
+	LD	B,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	A
+	NOP
+	XOR	A
+	LD	L,C
+	LD	(HL),E
+	LD	(HL),A
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	NOP
+	OR	B
+	LD	(HL),A
+	NOP
+	OR	E
+	AND	C
+	NOP
+	OR	H
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	SUB	A
+	AND	C
+	AND	D
+	OR	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	NOP
+	OR	L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	OR	C
+	OR	A
+	POP	BC
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.8F8B:	RST	10H
+;
+	POP	HL
+	NOP
+	OR	(HL)
+	LD	B,C
+	LD	H,C
+	LD	H,D
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	A
+	AND	L
+	XOR	C
+	POP	HL
+	NOP
+	OR	A
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	D,A
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	NOP
+	CP	B
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	SUB	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	RST	30H
+;
+	NOP
+	CP	C
+	LD	B,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	A
+	POP	BC
+	NOP
+	CP	D
+	LD	B,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	A
+	NOP
+	CP	E
+	LD	H,D
+	LD	(HL),E
+	LD	(HL),A
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	NOP
+	RET	NZ
+;
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	RST	30H
+;
+	NOP
+	POP	BC
+	LD	B,C
+	AND	C
+	AND	D
+	AND	L
+	OR	A
+	RET
+;
+;	-----------------
+?.8FF5:	NOP
+	JP	NZ,J.8141
+;
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	A
+	POP	BC
+	POP	HL
+	NOP
+	JP	J$7762
+;
+;	-----------------
+?.9003:	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	NOP
+	PUSH	BC
+	POP	HL
+	NOP
+	RET	Z
+;
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	SUB	A
+	POP	HL
+	NOP
+	RET
+;
+;	-----------------
+?.901C:	AND	C
+	OR	A
+	NOP
+	JP	Z,J.8141
+;
+	NOP
+	BIT	4,D
+	NOP
+	CALL	Z,C$6561
+;
+	LD	L,C
+	ADD	A,C
+	SUB	A
+	NOP
+	CALL	C$7165
+;
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	NOP
+	ADC	A,61H	; "a"
+	SUB	C
+	SUB	A
+	NOP
+	RST	08H
+;
+	AND	C
+	XOR	C
+	OR	E
+	NOP
+	RET	NC
+;
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	SUB	A
+	OR	A
+	POP	HL
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.904E:	POP	AF
+	NOP
+	POP	DE
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	E
+	OR	A
+	POP	BC
+	JP	NZ,J.C9C5
+;
+	RST	10H
+;
+	NOP
+	JP	NC,J$4241
+;
+	LD	D,A
+	LD	H,C
+	ADD	A,C
+	ADD	A,L
+	SUB	A
+	AND	L
+	XOR	C
+	POP	BC
+	POP	HL
+I$9070:	NOP
+	OUT	(41H),A
+	LD	C,C
+	LD	D,A
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	XOR	C
+	DEFB	0,0
+I$907F:	ADD	HL,BC
+	RLCA
+	RLCA
+	LD	(BC),A
+	LD	B,01H	; 1 
+	ADD	HL,BC
+	RLCA
+	LD	BC,I.0001
+	RLCA
+	INC	B
+	LD	BC,I.0003
+	NOP
+	INC	B
+	INC	B
+	DEC	B
+	LD	(BC),A
+	LD	(DE),A
+	RRCA
+	INC	C
+	INC	BC
+	LD	(BC),A
+	LD	BC,I.000A
+	DEC	B
+	LD	BC,I.0108
+	INC	B
+	LD	BC,I.0004
+	EX	AF,AF'
+	LD	(DE),A
+	INC	BC
+	INC	B
+	NOP
+	LD	(BC),A
+	DEC	B
+	NOP
+	LD	BC,I$0303
+	LD	(BC),A
+	NOP
+	INC	BC
+	INC	BC
+	NOP
+	DEC	B
+	INC	B
+	LD	BC,I$0118
+	LD	BC,I.0001
+	LD	BC,I.0201
+	NOP
+	LD	(BC),A
+	LD	BC,C.0000
+	INC	BC
+	LD	BC,I.0001
+	LD	BC,I.0201
+	LD	(BC),A
+	LD	BC,I.0001
+	NOP
+	LD	BC,I.0001
+	LD	(BC),A
+	DEC	BC
+	LD	BC,I.0204
+	DEC	B
+	ADD	HL,BC
+	NOP
+	LD	(BC),A
+	RRCA
+	INC	B
+	LD	(BC),A
+	LD	BC,I$0408
+	LD	BC,I.0401
+	LD	BC,I$0304
+	NOP
+	LD	BC,I.0400
+	LD	BC,I.0101
+	RLCA
+	INC	B
+	INC	BC
+	LD	B,02H	; 2 
+	DEFB	0,0
+	DEC	B
+	LD	(BC),A
+	EX	AF,AF'
+	INC	BC
+	LD	BC,I.0100
+	INC	BC
+	LD	BC,I.0501
+	LD	(BC),A
+	LD	(BC),A
+	INC	BC
+	LD	BC,C.0000
+	LD	BC,I.0108
+	LD	(BC),A
+	LD	(BC),A
+	INC	B
+	LD	BC,I$0105
+	INC	B
+	RLCA
+	LD	(BC),A
+	INC	BC
+	NOP
+	INC	B
+	LD	BC,I$0905
+	DEC	B
+	NOP
+	LD	BC,I.0804
+	LD	(BC),A
+	DEC	B
+	LD	BC,I$0307
+	LD	BC,I.0804
+	INC	BC
+	ADD	HL,BC
+	ADD	HL,BC
+	INC	BC
+	INC	BC
+	LD	BC,I.0104
+	LD	(BC),A
+	INC	B
+	LD	BC,I$0806
+	EX	AF,AF'
+	LD	BC,I$1408
+	LD	BC,I$0405
+	LD	BC,I$030C
+	LD	BC,I$011B
+	DEC	B
+	LD	BC,I.0004
+	INC	DE
+	LD	BC,I.0202
+	LD	A,(BC)
+	RLCA
+	LD	A,(BC)
+	INC	B
+	LD	BC,I.0A02
+	RLCA
+	DEC	C
+	DEC	B
+	LD	(BC),A
+	LD	BC,I$0205
+	NOP
+	DEC	D
+	INC	B
+	DEC	B
+	INC	BC
+	LD	BC,I.0200
+	LD	B,09H	; 9 
+	RLCA
+	LD	A,(BC)
+	INC	BC
+	DEC	B
+	LD	(BC),A
+	LD	BC,I.0501
+	INC	B
+	DEC	B
+	NOP
+	INC	BC
+	INC	BC
+	LD	(BC),A
+	LD	(BC),A
+	LD	(BC),A
+	NOP
+	LD	(BC),A
+	INC	B
+	ADD	HL,BC
+	DEC	B
+	LD	(BC),A
+	LD	(BC),A
+	NOP
+	LD	BC,I.0501
+	RLCA
+	DEC	C
+	LD	(BC),A
+	INC	BC
+	LD	BC,I.0508
+	EX	AF,AF'
+	INC	B
+	LD	BC,I.0100
+	LD	(BC),A
+	LD	(BC),A
+	NOP
+	INC	BC
+	LD	BC,I.0501
+	INC	BC
+	EX	AF,AF'
+	RRCA
+	LD	BC,I.0004
+	LD	(BC),A
+	INC	C
+	LD	(BC),A
+	DEC	C
+	DJNZ	J$919C
+;
+	INC	BC
+	LD	BC,I.0103
+J$919C	EQU	$-2
+	INC	BC
+	LD	BC,I.0A02
+	ADD	HL,BC
+	LD	(BC),A
+	ADD	HL,BC
+	INC	B
+	INC	B
+	LD	BC,I$0B01
+	LD	BC,I.0201
+	LD	BC,I$0A11
+	LD	BC,I$0A05
+	INC	C
+	INC	BC
+	INC	B
+	LD	BC,I$0D15
+	INC	DE
+	LD	(BC),A
+	LD	(BC),A
+	LD	BC,I.0306
+	LD	BC,I.0113
+	INC	BC
+	NOP
+	INC	B
+	LD	BC,I.0600
+	INC	DE
+	INC	BC
+	DEC	BC
+	INC	BC
+	NOP
+	INC	BC
+	LD	BC,I.0206
+	INC	BC
+	LD	(BC),A
+	LD	BC,I.0508
+	INC	BC
+	LD	(BC),A
+	INC	BC
+	RLCA
+	DEC	B
+	LD	(BC),A
+	NOP
+	DEC	B
+	INC	BC
+	LD	B,03H	; 3 
+	LD	(BC),A
+	LD	BC,I.0200
+	INC	BC
+	ADD	HL,BC
+	LD	BC,I.0401
+	NOP
+	INC	BC
+	LD	(BC),A
+	LD	BC,I.0106
+	LD	BC,I.0402
+	NOP
+	LD	BC,I.0301
+	INC	B
+	LD	(BC),A
+	LD	(BC),A
+	LD	BC,I.0101
+	RLCA
+	INC	BC
+	DEFB	0,0
+	LD	(BC),A
+	INC	BC
+	LD	BC,I.0103
+	INC	B
+	INC	B
+	LD	BC,I.0002
+	INC	B
+	NOP
+	INC	BC
+	INC	B
+	LD	B,03H	; 3 
+	INC	BC
+	LD	BC,I.0402
+	INC	BC
+	NOP
+	DEC	B
+	LD	(BC),A
+	EX	AF,AF'
+	LD	BC,I.0103
+	DEC	B
+	DEC	B
+	LD	BC,I.0402
+	LD	(BC),A
+	INC	BC
+	NOP
+	LD	(BC),A
+	LD	(BC),A
+	EX	AF,AF'
+	LD	BC,I.0100
+	EX	AF,AF'
+	LD	(BC),A
+	INC	C
+	LD	BC,I.0004
+	NOP
+	INC	B
+	ADD	HL,BC
+	INC	BC
+	ADD	HL,BC
+	LD	(BC),A
+	INC	B
+	DEC	B
+	LD	(BC),A
+	LD	BC,I.0503
+	INC	BC
+	DEFB	0,0,0,0
+	LD	(BC),A
+	LD	BC,I.0200
+	LD	BC,C.0000
+	LD	BC,I.0101
+	DEC	B
+	NOP
+I$924E:	INC	C
+	INC	BC
+	LD	A,(BC)
+	LD	(BC),A
+	EX	AF,AF'
+	LD	(BC),A
+	EX	AF,AF'
+	RLCA
+	NOP
+	LD	BC,I.0301
+	DEC	B
+	LD	(BC),A
+	LD	BC,I.0402
+	LD	BC,I$0007
+	LD	BC,I$040A
+	ADD	HL,BC
+	LD	BC,I.0001
+	INC	B
+	NOP
+	LD	(BC),A
+	LD	BC,I$0107
+	INC	B
+	LD	BC,I.0204
+	LD	A,(BC)
+	DJNZ	J$9278
+;
+	NOP
+	INC	B
+J$9278:	LD	BC,I.0302
+	LD	(BC),A
+	LD	BC,CPMADR
+	NOP
+	LD	(BC),A
+	RLCA
+	NOP
+	LD	BC,I.0302
+	LD	A,(DE)
+	DEFB	0,0,0
+	LD	BC,BDOS
+	LD	BC,I.0002
+	NOP
+	LD	(BC),A
+	LD	BC,C.0000
+	LD	BC,I.0100
+	NOP
+	INC	BC
+	LD	BC,I.0001
+	LD	BC,I.0001
+	LD	BC,I.0001
+	INC	B
+	LD	(BC),A
+	INC	B
+	INC	BC
+	INC	B
+	INC	BC
+	DEFB	0,0
+	DEC	C
+	INC	BC
+	LD	(BC),A
+	NOP
+	LD	B,02H	; 2 
+	LD	(BC),A
+	NOP
+	INC	BC
+	LD	(BC),A
+	INC	B
+	DEC	B
+	LD	BC,I.0204
+	NOP
+	LD	BC,I.0100
+	DEC	B
+	DEC	B
+	LD	BC,I.0306
+	LD	BC,I.0701
+	LD	(BC),A
+	INC	BC
+	LD	(BC),A
+	NOP
+	INC	BC
+	INC	BC
+	INC	BC
+	NOP
+	LD	B,06H	; 6 
+	LD	BC,I.0204
+	NOP
+	LD	(BC),A
+	NOP
+	INC	BC
+	DEC	B
+	INC	BC
+	INC	BC
+	LD	BC,I.0401
+	EX	AF,AF'
+	LD	(BC),A
+	LD	(BC),A
+	INC	B
+	NOP
+	LD	(BC),A
+	NOP
+	DEC	B
+	LD	BC,I$0C04
+	LD	BC,I.0102
+	INC	B
+	RLCA
+	NOP
+	INC	BC
+	LD	BC,I$0706
+	LD	BC,I$090A
+	DEC	B
+	INC	C
+	DEC	B
+	INC	BC
+	DEC	B
+	INC	BC
+	LD	B,00H
+	INC	B
+	LD	(BC),A
+	NOP
+	RLCA
+	INC	B
+	DEC	B
+	NOP
+	EX	AF,AF'
+	INC	C
+	NOP
+	LD	B,00H
+	INC	BC
+	LD	DE,I.0306
+	INC	DE
+	LD	BC,I.0102
+	LD	(BC),A
+	LD	BC,I.0106
+	LD	BC,I.0D01
+	DEC	B
+	LD	A,(BC)
+	DEC	B
+	INC	BC
+	LD	BC,I.0004
+	LD	C,02H	; 2 
+	LD	(BC),A
+	NOP
+	INC	BC
+	LD	(BC),A
+	LD	BC,I.0113
+	DEC	C
+	DEFB	0,0
+	LD	BC,I.0302
+	DEC	B
+	DEC	B
+	RLCA
+	NOP
+	LD	(BC),A
+	LD	BC,C.0000
+	EX	AF,AF'
+	LD	(BC),A
+	DEC	B
+	LD	(BC),A
+	INC	BC
+	LD	BC,I.0503
+	LD	BC,I.0600
+	LD	BC,I.0204
+	LD	BC,I.0002
+	LD	(BC),A
+	NOP
+	INC	BC
+	LD	(BC),A
+	LD	B,01H	; 1 
+	LD	(BC),A
+	LD	(BC),A
+	EX	AF,AF'
+	RLCA
+	EX	AF,AF'
+	LD	BC,I.0001
+	INC	BC
+	LD	(BC),A
+	ADD	HL,BC
+	LD	BC,I.0202
+	LD	(BC),A
+	DEC	BC
+	LD	(BC),A
+	EX	AF,AF'
+	EX	AF,AF'
+	INC	B
+	INC	BC
+	LD	(BC),A
+	NOP
+	EX	AF,AF'
+	NOP
+	EX	AF,AF'
+	DEC	C
+	LD	BC,I.0104
+	INC	BC
+	NOP
+	LD	(BC),A
+	LD	BC,I$0502
+	ADD	HL,BC
+	INC	BC
+	INC	B
+	INC	BC
+	LD	BC,I.0102
+	DEC	BC
+	INC	BC
+	LD	(BC),A
+	LD	(BC),A
+	NOP
+	INC	C
+	LD	(BC),A
+	NOP
+	RLCA
+	INC	B
+	INC	C
+	INC	B
+	INC	BC
+	LD	(BC),A
+	LD	(DE),A
+	LD	B,16H
+	LD	BC,I.0100
+	RLCA
+	LD	(BC),A
+	NOP
+	RRCA
+	LD	BC,I.000A
+	DEFB	0,0,0
+	LD	(BC),A
+	DEC	B
+	LD	(BC),A
+	LD	A,(BC)
+	EX	AF,AF'
+	LD	(BC),A
+	LD	(BC),A
+	LD	(BC),A
+	INC	BC
+	LD	(BC),A
+	EX	AF,AF'
+	LD	(BC),A
+	INC	B
+	ADD	HL,BC
+	LD	(BC),A
+	NOP
+	LD	(BC),A
+	RLCA
+	DEC	B
+	INC	B
+	LD	BC,I.0208
+	DEC	B
+	INC	C
+	LD	BC,I.0600
+	LD	BC,I.0D01
+	LD	BC,I.0101
+	LD	(BC),A
+	LD	BC,C.0008
+	NOP
+	ADD	HL,BC
+	LD	BC,C.0000
+	LD	(BC),A
+	LD	BC,C.0000
+	ADD	HL,BC
+	INC	B
+	DEC	B
+	NOP
+	INC	BC
+	NOP
+	LD	(BC),A
+	LD	B,00H
+	DEFB	0,0
+	LD	(BC),A
+	NOP
+	INC	BC
+	LD	BC,I.0600
+	INC	BC
+	NOP
+	LD	(BC),A
+	INC	BC
+	INC	B
+	NOP
+	LD	BC,I$0E04
+	LD	BC,I.0206
+	LD	(BC),A
+	INC	B
+	INC	B
+	LD	(BC),A
+	DEC	B
+	LD	BC,I.0103
+	INC	BC
+	INC	BC
+	INC	B
+	LD	B,01H	; 1 
+	LD	BC,I.0102
+	NOP
+	LD	BC,I.0100
+	RLCA
+	LD	BC,I.0701
+	DEC	B
+	INC	BC
+	DJNZ	J$9400
+;
+	LD	(BC),A
+	LD	BC,I.0100
+J$9400	EQU	$-2
+	LD	(BC),A
+	LD	BC,I.0203
+	ADD	HL,BC
+	LD	B,00H
+	NOP
+	RLCA
+	INC	B
+	DEC	B
+	LD	BC,I.0002
+	LD	BC,I.0203
+	LD	BC,I.0001
+	LD	(BC),A
+	LD	(BC),A
+	LD	BC,I.0001
+	EX	AF,AF'
+	LD	BC,I.0003
+I$941D	EQU	$-2
+	INC	BC
+	NOP
+	LD	(BC),A
+	LD	BC,I.0202
+	LD	BC,C.0000
+	NOP
+	LD	BC,C.0000
+	LD	BC,C.0000
+	DEFB	0,0
+	LD	BC,I.0208
+	LD	B,01H	; 1 
+	LD	(BC),A
+	NOP
+	LD	(BC),A
+	NOP
+	LD	BC,I.0100
+	NOP
+	LD	BC,I.0101
+	LD	BC,J.0901
+	DEFB	0,0,0
+	LD	BC,I.0002
+	LD	BC,I.0400
+	NOP
+	LD	BC,I.0202
+	NOP
+	LD	(BC),A
+	DEFB	0,0
+	INC	BC
+	DEFB	0,0,0,0
+	LD	BC,C.0000
+	NOP
+	LD	BC,C.0000
+	DEFB	0,0,0,0
+	LD	BC,C.0000
+	LD	BC,C.0000
+	DEFB	0,0,0,0,0,0,0,0,0
+	LD	(BC),A
+	DEFB	0,0
+	LD	BC,C.0000
+	LD	B,01H	; 1 
+	INC	BC
+	LD	BC,I.0001
+	DEFB	0,0,0
+	LD	BC,C.0000
+	LD	BC,I.0101
+	LD	BC,C.0000
+	DEFB	0,0
+	LD	(BC),A
+	DEFB	0,0,0
+	INC	B
+	DEFB	0,0,0
+	LD	(BC),A
+	LD	BC,C.0000
+	LD	BC,I.0003
+	LD	(BC),A
+	LD	BC,C.0000
+	DEFB	0,0,0
+	LD	BC,I.0101
+	LD	(BC),A
+	DEFB	0,0
+	LD	BC,I.0100
+	LD	BC,I.0203
+	DEFB	0,0
+	LD	BC,C.0000
+	LD	(BC),A
+	LD	BC,C.0000
+	NOP
+	LD	(BC),A
+	LD	(BC),A
+	NOP
+	LD	BC,I.0100
+	NOP
+	LD	BC,I.0101
+	INC	BC
+	NOP
+	LD	(BC),A
+	LD	BC,C.0000
+	DEFB	0,0
+	LD	BC,I.0100
+	LD	(BC),A
+	LD	BC,C.0000
+	NOP
+	INC	B
+	NOP
+	INC	BC
+	LD	BC,I.0701
+	LD	BC,I.0400
+	NOP
+	INC	BC
+	NOP
+	LD	BC,I.0201
+	LD	BC,I.0101
+	INC	B
+	NOP
+	LD	BC,I.0001
+	LD	BC,C.0000
+	INC	B
+	NOP
+	LD	BC,C.0000
+	DEFB	0,0
+	LD	B,02H	; 2 
+	INC	BC
+	NOP
+	LD	BC,I.0001
+	NOP
+	INC	B
+	LD	(BC),A
+	LD	(BC),A
+J$9500:	LD	BC,I.0002
+	DEFB	0,0
+	LD	(BC),A
+	DEFB	0,0
+	LD	(BC),A
+	LD	BC,C.0000
+	LD	BC,I.0200
+	LD	BC,C.0000
+	NOP
+	LD	BC,I.0001
+	DEFB	0,0,0
+	LD	BC,I.0002
+	INC	B
+	NOP
+	DEC	B
+	INC	B
+	LD	(BC),A
+	DEFB	0,0,0
+	LD	(BC),A
+	LD	(BC),A
+	LD	BC,C.0000
+	DEFB	0,0
+	LD	(BC),A
+	NOP
+	LD	BC,I.0102
+	DEFB	0,0,0
+	INC	B
+	NOP
+	LD	BC,I.0103
+	NOP
+	LD	BC,C.0000
+	LD	BC,I.0001
+	LD	BC,I.0101
+	LD	BC,I.0100
+	DEFB	0,0
+	INC	BC
+	INC	B
+	NOP
+	LD	BC,I.0300
+	LD	(BC),A
+	LD	BC,I$0605
+	INC	BC
+	DEFB	0,0,0
+	DEC	B
+	LD	BC,BDOS
+	NOP
+	LD	BC,I.0002
+	DEFB	0,0,0,0,0,0,0,0,0
+	LD	BC,C.0000
+	LD	(BC),A
+	DEFB	0,0,0
+	LD	BC,C.0000
+	NOP
+	LD	BC,I.0202
+	LD	BC,I.0200
+	LD	(BC),A
+	NOP
+	LD	BC,C.0000
+	NOP
+	LD	(BC),A
+	LD	BC,I.0201
+	DEFB	0,0
+	INC	BC
+	LD	BC,C.0000
+	LD	BC,C.0000
+	LD	BC,I.0300
+	DEFB	0,0,0,0,0
+	LD	BC,I.0100
+	INC	B
+	LD	(BC),A
+	NOP
+	LD	BC,I.0001
+	DEFB	0,0
+	LD	BC,C.0000
+	LD	(BC),A
+	LD	BC,I.0001
+	INC	BC
+	NOP
+	LD	BC,I.0104
+	DEFB	0,0,0,0
+	INC	B
+	DEFB	0,0,0
+	LD	BC,C.0000
+	NOP
+	LD	BC,I.0101
+	NOP
+	INC	BC
+	NOP
+	LD	BC,I.0003
+	LD	BC,I.0001
+	DEFB	0,0,0,0
+	LD	(BC),A
+	LD	(BC),A
+	DEFB	0,0
+	LD	(BC),A
+	LD	(BC),A
+	INC	B
+	DEFB	0,0
+	LD	BC,I.0300
+	DEFB	0,0
+	INC	B
+	LD	BC,I.0401
+	DEFB	0,0,0
+	LD	(BC),A
+	DEFB	0,0,0,0
+	LD	BC,I.0001
+	NOP
+	LD	BC,C.0000
+	LD	BC,I.0100
+	NOP
+	LD	(BC),A
+	NOP
+I$95EC:	ADC	A,B
+	LD	H,C
+	SBC	A,0F8H
+	ADC	A,B
+	LD	H,L
+	EX	(SP),HL
+	LD	L,(HL)
+	ADC	A,B
+	LD	L,C
+	RST	20H
+;
+	LD	(HL),C
+	ADC	A,B
+	LD	(HL),A
+	SBC	A,0FCH
+	ADC	A,B
+	POP	HL
+	CALL	C,C$DE8C
+;
+	ADD	A,89H
+	LD	L,C
+	CALL	NC,C$89AB
+;
+	CP	B
+	RST	18H
+;
+	LD	B,L
+	ADC	A,D
+	LD	H,C
+	JP	PO,J$8BD2
+;
+	LD	B,C
+	CALL	NC,C$8BA7
+;
+	LD	B,L
+	PUSH	DE
+	LD	C,E
+	ADC	A,E
+	LD	L,C
+	CALL	NC,C$E7AB
+;
+	CALL	C,C$718B
+;
+	SBC	A,0D1H
+	ADC	A,E
+	AND	C
+	SBC	A,0C4H
+	SUB	B
+	LD	H,C
+	PUSH	DE
+	SUB	L
+	SUB	B
+	ADD	A,C
+	RST	18H
+;
+	OR	A
+	SUB	H
+	ADD	A,C
+	IN	A,(68H)
+	SUB	H
+	ADD	A,D
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	D,E
+	SUB	(HL)
+	ADD	A,C
+	SUB	44H	; "D"
+	SUB	(HL)
+	ADD	A,L
+	RET	PO
+;
+	LD	(HL),L
+	SBC	A,H
+	LD	H,C
+	CALL	PO,C$DFAD
+;
+	CP	D
+	SBC	A,L
+	LD	(HL),A
+	CALL	PO,C$9FFC
+;
+	LD	(HL),C
+	RST	20H
+;
+	LD	B,E
+	AND	B
+	ADD	A,C
+	SUB	0E5H
+	AND	C
+	AND	C
+	RET	PO
+;
+	PUSH	AF
+	AND	C
+	AND	D
+	RST	20H
+;
+	LD	C,H
+	AND	D
+	LD	H,C
+	CALL	C,C$E1C7
+;
+	LD	L,A
+	AND	E
+	XOR	C
+	POP	HL
+	SUB	0A4H
+	LD	H,D
+	POP	HL
+	OR	D
+	POP	HL
+	OR	C
+	AND	H
+	LD	L,C
+	JP	PE,J$A46F
+;
+	PUSH	HL
+	POP	HL
+	SUB	E
+	AND	L
+	LD	H,L
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	L,L
+	AND	L
+	AND	C
+	RST	10H
+;
+	OR	(HL)
+	AND	L
+	OR	A
+	AND	7BH	; "{"
+	AND	(HL)
+	ADD	A,C
+	RST	10H
+;
+	RET	Z
+;
+	AND	A
+	AND	C
+	RST	20H
+;
+	LD	C,E
+	XOR	H
+	LD	H,C
+	EXX
+	LD	D,B
+	XOR	H
+	LD	H,D
+	RET	C
+;
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	RET	C
+;
+	CALL	Z,C$77AC
+;
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	OR	E
+	XOR	H
+	ADD	A,D
+	RET	C
+;
+	LD	A,D
+	XOR	H
+	PUSH	HL
+	PUSH	DE
+	XOR	(HL)
+	XOR	H
+	JP	(HL)
+;
+;	-----------------
+?.969A:	CALL	NC,C$ACAB
+;
+	POP	AF
+	RST	20H
+;
+	LD	E,L
+	XOR	H
+	DI
+	JP	C,J$AD42
+;
+	LD	B,C
+	RET	C
+;
+	SBC	A,(HL)
+	XOR	L
+	AND	C
+	JP	PE,J$E94A
+;
+	PUSH	DE
+	XOR	L
+	XOR	C
+	JP	PO,J$AEE1
+;
+	LD	B,C
+	JP	PO,J$AED2
+;
+	ADD	A,C
+	RET	C
+;
+	EX	DE,HL
+	XOR	A
+	AND	C
+	RET	C
+;
+	LD	B,A
+	XOR	A
+	AND	L
+	CALL	C,C$AF79
+;
+	OR	C
+	PUSH	DE
+	CP	D
+	XOR	A
+	OR	E
+	PUSH	HL
+	AND	H
+	OR	H
+	LD	H,D
+	SUB	5BH	; "["
+	OR	H
+	ADD	A,D
+	EX	(SP),HL
+	LD	A,C
+	OR	H
+	AND	C
+	RET	C
+;
+	LD	C,B
+	EXX
+	ADC	A,D
+	OR	H
+	OR	A
+	RET	PO
+;
+	LD	B,E
+	OR	L
+	LD	L,C
+	RET	C
+;
+	SBC	A,(HL)
+	CALL	PO,C$B59C
+;
+	ADD	A,C
+	JP	(HL)
+;
+;	-----------------
+?.96E5:	LD	(HL),L
+	OR	L
+	AND	C
+	EXX
+	LD	(HL),C
+	EXX
+	SUB	(HL)
+	OR	(HL)
+	LD	B,C
+	EX	(SP),HL
+	RST	08H
+;
+	OR	(HL)
+	LD	H,C
+	PUSH	DE
+	SBC	A,0D6H
+	LD	E,E
+	OR	A
+	ADD	A,C
+	EX	(SP),HL
+	RST	08H
+;
+	OR	A
+	AND	C
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	C,L
+	CP	B
+	LD	H,D
+	AND	76H	; "v"
+	AND	0FBH
+	CP	B
+	LD	(HL),A
+	RET	C
+;
+	LD	(HL),D
+	CP	B
+	POP	HL
+	PUSH	HL
+	LD	E,C
+	PUSH	HL
+	LD	D,E
+	IN	A,(0AFH)
+	CP	B
+	JP	PO,J$4AE5
+;
+	PUSH	HL
+	LD	C,E
+	JP	(HL)
+;
+;	-----------------
+?.9717:	XOR	(HL)
+	CALL	PO,C$B8AC
+;
+	PUSH	HL
+	CALL	PO,C$B9B0
+;
+	LD	B,C
+	CALL	PO,C$B993
+;
+	AND	C
+	RET	C
+;
+	OR	(HL)
+	CP	E
+	LD	(HL),E
+	PUSH	HL
+	AND	L
+	CP	E
+	AND	C
+	EXX
+	LD	C,A
+	CALL	C,C$BB82
+;
+	AND	L
+	SBC	A,0DEH
+	CP	E
+	OR	E
+	JP	(HL)
+;
+;	-----------------
+?.9737:	AND	A
+	RET	NZ
+;
+	LD	H,D
+	IN	A,(6DH)
+	RET	NZ
+;
+	ADD	A,C
+	EX	(SP),HL
+	LD	C,E
+	RET	NZ
+;
+	ADD	A,D
+	JP	(HL)
+;
+;	-----------------
+?.9743:	PUSH	BC
+	RET	NZ
+;
+	JP	PO,J$ADE4
+;
+	RET	NZ
+;
+	PUSH	HL
+	RST	18H
+;
+	LD	B,L
+	POP	BC
+	LD	B,C
+	IN	A,(87H)
+	POP	BC
+	AND	D
+	RET	C
+;
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	JP	J$DCA1
+;
+;	-----------------
+?.9757:	ADD	A,(HL)
+	CALL	C,C$C371
+;
+	OR	C
+	EXX
+	LD	H,E
+	RET	Z
+;
+	LD	H,C
+	JP	PO,J$C8F1
+;
+	LD	H,D
+	PUSH	DE
+	SUB	0E1H
+	OR	C
+	RET	Z
+;
+	LD	L,C
+	RET	C
+;
+	SBC	A,(HL)
+	RET	Z
+;
+	LD	(HL),A
+	RET	PE
+;
+	SBC	A,C
+	RET
+;
+;	-----------------
+?.9771:	OR	A
+	SUB	4DH	; "M"
+	JP	Z,J$DC41
+;
+	JP	NC,J.86E6
+;
+	CALL	Z,C$E165
+;
+	RST	00H
+;
+	ADC	A,97H
+	JP	PO,J$CF73
+;
+	AND	C
+	POP	HL
+	JP	J$B3CF
+;
+;	-----------------
+?.9788:	POP	HL
+	CP	L
+	RET	NC
+;
+	LD	L,C
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	XOR	E
+	RET	NC
+;
+	LD	(HL),A
+	RST	20H
+;
+	ADD	A,(HL)
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	OR	D
+	POP	DE
+	LD	H,L
+	CALL	NC,C$E28C
+;
+	JP	M,J$77D1
+;
+	JP	(HL)
+;
+;	-----------------
+?.979D:	ADD	A,(HL)
+	POP	DE
+	OR	E
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	AND	L
+	POP	DE
+	JP	NZ,J$44DF
+;
+	POP	DE
+	PUSH	BC
+	RST	18H
+;
+	SBC	A,B
+	POP	DE
+	RST	10H
+;
+	RST	18H
+;
+	LD	D,B
+	JP	NC,J$DE42
+;
+	LD	D,E
+	JP	NC,J$E761
+;
+	SUB	0D2H
+	ADD	A,C
+	RET	PE
+;
+	PUSH	DE
+	JP	NC,J$E385
+;
+	LD	B,C
+	DEFB	0
+I.97BF:	DEFB	0,0
+	LD	HL,I$4300
+	NOP
+	LD	D,A
+	NOP
+	LD	L,C
+	NOP
+	LD	A,D
+	NOP
+	ADC	A,D
+	NOP
+	SUB	L
+	NOP
+	AND	B
+	NOP
+	JP	NZ,J$D900
+;
+	NOP
+	POP	HL
+	NOP
+	CALL	P,C$1400
+;
+	LD	BC,I$0123
+	INC	SP
+	LD	BC,I$0147
+	LD	E,B
+	LD	BC,I$015D
+	LD	H,L
+	LD	BC,I$016F
+	ADC	A,A
+	LD	BC,I$01A7
+	OR	D
+	LD	BC,I$01C9
+	AND	01H	; 1 
+	JP	M,J.0901
+;
+	LD	(BC),A
+	JR	J$97FB
+;
+;	-----------------
+?.97F9:	LD	(HL),02H	; 2 
+J$97FB:	LD	C,H
+	LD	(BC),A
+	LD	E,B
+	LD	(BC),A
+	LD	H,L
+	LD	(BC),A
+	HALT
+;
+;	-----------------
+?.9802:	LD	(BC),A
+	LD	A,E
+	LD	(BC),A
+	ADD	A,B
+	LD	(BC),A
+	ADD	A,L
+	LD	(BC),A
+	AND	H
+	LD	(BC),A
+	OR	A
+	LD	(BC),A
+	JP	Z,J$E102
+;
+	LD	(BC),A
+	DEFB	0EDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	(BC),A
+	JP	P,J$F402
+;
+	LD	(BC),A
+	LD	(BC),A
+	INC	BC
+	LD	L,03H	; 3 
+	LD	D,L
+	INC	BC
+	LD	(HL),B
+	INC	BC
+	ADC	A,D
+	INC	BC
+	AND	E
+	INC	BC
+	OR	L
+	INC	BC
+	JP	NZ,J$D603
+;
+	INC	BC
+	CALL	PO,C$E703
+;
+	INC	BC
+	JP	PE,J$F203
+;
+	INC	BC
+	DEC	BC
+	INC	B
+	RLA
+	INC	B
+	LD	(D$2F04),HL
+	INC	B
+	LD	B,D
+	INC	B
+	LD	D,D
+	INC	B
+	LD	E,B
+	INC	B
+	LD	H,H
+	INC	B
+	LD	A,C
+	INC	B
+	ADD	A,L
+	INC	B
+	ADC	A,E
+	INC	B
+	SBC	A,D
+	INC	B
+	XOR	A
+	INC	B
+	CP	L
+	INC	B
+	PUSH	BC
+	INC	B
+	JP	NC,J$E804
+;
+	INC	B
+	INC	BC
+	DEC	B
+	INC	DE
+	DEC	B
+	LD	H,05H	; 5 
+I.9859:	DEFB	0,0
+	LD	D,00H
+	LD	SP,I$4F00
+	NOP
+	LD	E,D
+	NOP
+	LD	L,D
+	NOP
+	ADD	A,E
+	NOP
+	SBC	A,A
+	NOP
+	XOR	B
+	NOP
+	CP	C
+	NOP
+	JP	Z,J$E600
+;
+	NOP
+	OR	00H
+	INC	B
+	LD	BC,I$0117
+	DAA
+	LD	BC,I$0131
+	LD	B,D
+	LD	BC,I$0154
+	LD	H,D
+	LD	BC,I$016E
+	LD	A,B
+	LD	BC,I$0183
+	SUB	H
+	LD	BC,I$0198
+	AND	E
+	LD	BC,I$01B3
+	RST	00H
+;
+	LD	BC,I$01D1
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	BC,I.01EE
+	LD	(BC),A
+	LD	(BC),A
+	DJNZ	J$989D
+;
+	LD	(D$3202),HL
+J$989D	EQU	$-1
+	LD	(BC),A
+	LD	A,(D$4602)
+	LD	(BC),A
+	LD	E,D
+	LD	(BC),A
+	HALT
+;
+;	-----------------
+?.98A6:	LD	(BC),A
+	SUB	H
+	LD	(BC),A
+	SBC	A,H
+	LD	(BC),A
+	XOR	(HL)
+	LD	(BC),A
+	CALL	NZ,C$D602
+;
+	LD	(BC),A
+	SBC	A,02H	; 2 
+	XOR	02H	; 2 
+	INC	BC
+	INC	BC
+	RRA
+	INC	BC
+	LD	SP,I$4703
+	INC	BC
+	LD	E,(HL)
+	INC	BC
+	LD	(HL),E
+	INC	BC
+	LD	A,D
+	INC	BC
+	SUB	B
+	INC	BC
+	XOR	C
+	INC	BC
+	CP	D
+	INC	BC
+	ADD	A,03H	; 3 
+	OUT	(03H),A
+	JP	PO,J$F503
+;
+	INC	BC
+	CP	03H	; 3 
+	DJNZ	J$98D9
+;
+	DEC	HL
+	INC	B
+	LD	B,E
+	INC	B
+J$98D9:	LD	C,L
+	INC	B
+	LD	E,B
+	INC	B
+	LD	H,H
+	INC	B
+	LD	A,C
+	INC	B
+	ADD	A,(HL)
+	INC	B
+	SUB	C
+	INC	B
+	AND	C
+	INC	B
+	OR	B
+	INC	B
+	OR	L
+	INC	B
+	CP	(HL)
+	INC	B
+	OUT	(04H),A
+	RST	28H
+;
+	INC	B
+	DEFB	0FDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	INC	B
+I.98F3:	NOP
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,B
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),H
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.98FE:	LD	(HL),A
+	LD	A,B
+	LD	A,E
+	LD	A,H
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	A
+	XOR	C
+	POP	HL
+	JP	PO,J$E8E5
+;
+	JP	(HL)
+;
+;	-----------------
+?.990F:	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	EI
+	LD	B,C
+	LD	B,L
+	LD	C,C
+	LD	D,L
+	LD	D,(HL)
+	LD	H,C
+	LD	H,D
+	LD	H,E
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	HALT
+;
+;	-----------------
+?.9921:	LD	(HL),A
+	LD	A,E
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	B
+	XOR	C
+	XOR	E
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	POP	BC
+	JP	NZ,J.C9C5
+;
+	RST	10H
+;
+	POP	HL
+	PUSH	HL
+	RST	30H
+;
+	LD	B,C
+	LD	B,L
+	LD	D,A
+	LD	H,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,B
+	ADC	A,C
+	ADC	A,D
+	ADC	A,E
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	A
+	AND	L
+	XOR	C
+	POP	BC
+	POP	HL
+	PUSH	AF
+	LD	B,C
+	LD	B,L
+	LD	C,C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	L,D
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	AND	C
+	AND	L
+	XOR	C
+	OR	C
+	OR	L
+	CP	H
+	LD	H,C
+	LD	H,D
+	LD	H,E
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	LD	A,E
+	ADD	A,C
+	ADC	A,C
+	POP	HL
+	JP	PO,J$F1E3
+;
+	DI
+	RST	30H
+;
+	LD	B,C
+	LD	H,C
+	LD	(HL),L
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	CP	B
+	CP	C
+	POP	BC
+	JP	NZ,J$F7E1
+;
+	LD	B,C
+	LD	H,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	B
+	SUB	C
+	AND	C
+	POP	BC
+	POP	HL
+	LD	H,C
+	LD	H,L
+	LD	H,A
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),L
+	LD	A,E
+	AND	C
+	AND	L
+	XOR	C
+	OR	C
+	LD	H,C
+	LD	H,D
+	LD	H,E
+	LD	H,L
+	LD	L,C
+	LD	L,D
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.999D:	LD	(HL),A
+	LD	A,B
+	LD	A,C
+	LD	A,E
+	LD	A,L
+	ADD	A,C
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	SUB	A
+	AND	C
+	OR	A
+	POP	HL
+	JP	PO,J$E5E4
+;
+	JP	(HL)
+;
+;	-----------------
+?.99B1:	CALL	PE,C$F7F1
+;
+	DEFB	0FDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	(HL),C
+	HALT
+;
+;	-----------------
+?.99BF:	LD	(HL),A
+	LD	A,D
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	CP	H
+	CP	L
+	SUB	41H	; "A"
+	LD	H,C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,L
+	ADC	A,C
+	AND	C
+	POP	HL
+	LD	B,C
+	LD	D,C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	L,D
+	LD	(HL),C
+	LD	(HL),A
+	LD	A,B
+	LD	A,H
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	LD	H,C
+	LD	H,D
+	LD	H,E
+	LD	H,L
+	LD	L,B
+	LD	L,C
+	LD	L,D
+	LD	L,E
+	LD	(HL),B
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	LD	A,C
+	LD	A,L
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	L
+	SUB	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	SP,HL
+	CALL	M,C$4541
+;
+	LD	C,C
+	LD	D,L
+	LD	D,A
+	AND	C
+	AND	D
+	AND	L
+	XOR	B
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	POP	HL
+	OR	41H	; "A"
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	A
+	AND	C
+	OR	(HL)
+	POP	HL
+	PUSH	AF
+	LD	B,C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,B
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	AND	C
+	AND	D
+	AND	L
+	XOR	B
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	CP	B
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,L
+	SUB	C
+	SUB	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	CALL	PE,C$FDF6
+;
+	LD	B,C
+	LD	C,C
+	AND	C
+	AND	D
+	OR	A
+	LD	B,C
+	ADD	A,C
+	ADD	A,D
+	SUB	B
+	SUB	A
+	POP	HL
+	PUSH	HL
+	POP	AF
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,B
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),L
+	ADD	A,C
+	AND	C
+	AND	L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9A6A:	LD	(HL),A
+	LD	A,L
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	SUB	A
+	AND	C
+	AND	D
+	OR	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	PUSH	AF
+	OR	0F7H
+	DEFB	0FDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9A90:	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	B,C
+	LD	H,C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	AND	C
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	LD	A,H
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	H,A
+	LD	L,B
+	LD	L,C
+	LD	L,D
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	LD	A,B
+	LD	A,E
+	LD	A,L
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	A
+	SBC	A,B
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	PUSH	AF
+	RST	30H
+;
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,L
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	LD	A,C
+	AND	C
+	AND	D
+	AND	H
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	H,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,E
+	ADD	A,L
+	ADC	A,B
+	ADC	A,C
+	SUB	C
+	SUB	L
+	SUB	A
+	SBC	A,L
+	AND	C
+	AND	L
+	XOR	C
+	OR	L
+	LD	B,C
+	LD	D,C
+	LD	H,C
+	LD	L,C
+	LD	(HL),C
+	AND	C
+	AND	D
+	AND	L
+	XOR	B
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	CP	C
+	CP	E
+	LD	H,C
+	LD	H,D
+	LD	H,E
+	LD	H,L
+	LD	L,B
+	LD	L,C
+	LD	L,D
+	LD	L,H
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	LD	A,E
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	L
+	SUB	A
+	SBC	A,E
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	RET	M
+;
+	LD	B,C
+	LD	B,L
+	LD	C,C
+	LD	D,A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	LD	A,E
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	POP	BC
+	SUB	41H	; "A"
+	LD	C,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	ADC	A,D
+	SUB	C
+	SUB	L
+	SUB	A
+	SBC	A,E
+	POP	HL
+	LD	B,C
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	L
+	OR	A
+	CP	B
+	CP	C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	L
+	OR	C
+	POP	HL
+	PUSH	HL
+	RET	PE
+;
+	JP	(HL)
+;
+;	-----------------
+?.9B68:	RST	30H
+;
+	LD	B,C
+	LD	H,C
+	AND	C
+	OR	E
+	OR	A
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	AND	C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	L,E
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9B81:	LD	(HL),A
+	LD	A,E
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	A
+	AND	C
+	XOR	C
+	OR	L
+	OR	A
+	POP	HL
+	JP	PO,J$E5E3
+;
+	JP	(HL)
+;
+;	-----------------
+?.9B92:	POP	AF
+	DI
+	PUSH	AF
+	OR	0F7H
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	H,C
+	LD	H,L
+	HALT
+;
+;	-----------------
+?.9BA1:	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	L
+	OR	A
+	CP	E
+	POP	HL
+	LD	B,C
+	LD	H,C
+	LD	H,L
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,B
+	ADC	A,C
+	SUB	C
+	SUB	L
+	SUB	A
+	SBC	A,H
+	AND	C
+	POP	BC
+	RET
+;
+;	-----------------
+?.9BB9:	POP	HL
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9BBC:	DI
+	LD	B,C
+	LD	D,C
+	LD	D,L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	L,D
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	AND	C
+	AND	D
+	AND	L
+	XOR	B
+	XOR	C
+	OR	B
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	CP	H
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	LD	A,L
+	ADD	A,C
+	POP	HL
+	JP	PO,J$F6E9
+;
+	RST	30H
+;
+	LD	B,C
+	AND	C
+	XOR	B
+	XOR	C
+	POP	BC
+	ADD	A,C
+	ADD	A,D
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	H,(HL)
+	LD	H,A
+	LD	L,C
+	LD	(HL),B
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9C00:	LD	(HL),A
+	LD	A,H
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	A
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	XOR	H
+	OR	C
+	OR	A
+	CP	E
+	CP	L
+	POP	BC
+	POP	HL
+	JP	PO,J$E6E5
+;
+	RET	PE
+;
+	JP	(HL)
+;
+;	-----------------
+?.9C18:	JP	PE,C.F3F1
+;
+	CALL	P,C$F6F5
+;
+	RST	30H
+;
+	JP	M,J$41FC
+;
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,L
+	LD	D,A
+	LD	H,C
+	LD	H,D
+	LD	H,E
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9C31:	LD	(HL),A
+	LD	A,H
+	LD	A,L
+	ADD	A,C
+	SUB	L
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	XOR	D
+	XOR	E
+	OR	B
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	POP	BC
+	JP	NZ,J.C9C5
+;
+	SUB	0D7H
+	POP	HL
+	LD	B,C
+	LD	B,L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	A
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	(HL)
+	POP	BC
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.9C5E:	POP	HL
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9C61:	PUSH	AF
+	RST	30H
+;
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	XOR	D
+	OR	B
+	OR	C
+	OR	E
+	OR	L
+	OR	(HL)
+	OR	A
+	CP	B
+	CP	H
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	H,A
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	LD	A,B
+	ADD	A,C
+	ADC	A,C
+	SUB	L
+	SUB	A
+	AND	C
+	POP	HL
+	JP	PO,J.E9E5
+;
+	EX	DE,HL
+	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	RET	M
+;
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,L
+	LD	H,C
+	LD	H,L
+	HALT
+;
+;	-----------------
+?.9C9E:	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	CP	C
+	CP	L
+	POP	BC
+	LD	B,C
+	LD	H,C
+	LD	H,L
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	A
+	AND	C
+	POP	HL
+	LD	B,C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	XOR	E
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	CP	B
+	CP	E
+	CP	H
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	L,H
+	LD	(HL),A
+	ADD	A,C
+	SUB	(HL)
+	SUB	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	RST	30H
+;
+	AND	C
+	AND	D
+	CP	C
+	ADD	A,C
+	ADD	A,D
+	ADC	A,C
+	LD	H,C
+	LD	(HL),C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	CP	B
+	CP	L
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	H,A
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9CEE:	LD	(HL),A
+	LD	A,B
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	SUB	C
+	SUB	A
+	AND	C
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	B,C
+	LD	B,D
+	LD	C,C
+	LD	H,C
+	HALT
+;
+;	-----------------
+?.9D03:	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	L
+	OR	A
+	RET
+;
+;	-----------------
+?.9D0A:	LD	B,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	A
+	AND	C
+	POP	BC
+	POP	HL
+	LD	B,C
+	LD	H,C
+	LD	H,D
+	LD	(HL),C
+	LD	(HL),A
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	PUSH	AF
+	OR	41H	; "A"
+	LD	B,L
+	LD	C,C
+	LD	D,L
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	HALT
+;
+;	-----------------
+?.9D3D:	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	L
+	OR	A
+	POP	HL
+	ADD	A,C
+	ADD	A,D
+	ADC	A,C
+	SUB	A
+	POP	HL
+	PUSH	HL
+	LD	B,C
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	L
+	OR	A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	RST	30H
+;
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	LD	B,C
+	ADD	A,C
+	ADD	A,D
+	ADC	A,C
+	SUB	A
+	POP	HL
+	LD	B,C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),L
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	LD	H,C
+	LD	H,D
+	LD	H,E
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9D96:	LD	(HL),A
+	LD	A,E
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	SUB	A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	OR	41H	; "A"
+	LD	B,L
+	LD	C,C
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	A
+	LD	H,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	L
+	SUB	A
+	LD	B,C
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	SUB	C
+	SUB	L
+	SUB	(HL)
+	SUB	A
+	OR	A
+	POP	HL
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9DD8:	POP	AF
+	PUSH	AF
+	RST	30H
+;
+	LD	B,C
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	HALT
+;
+;	-----------------
+?.9DE6:	LD	(HL),A
+	ADD	A,C
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	POP	BC
+	JP	NZ,J.C9C5
+;
+	PUSH	DE
+	RST	10H
+;
+	LD	B,C
+	LD	B,D
+	LD	D,A
+	LD	H,C
+	ADD	A,C
+	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	L
+	AND	L
+	XOR	C
+	POP	BC
+	POP	HL
+	JP	(HL)
+;
+;	-----------------
+?.9E05:	POP	AF
+	LD	B,C
+	LD	D,A
+	LD	H,C
+	LD	H,D
+	LD	H,L
+	LD	L,C
+	LD	L,D
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),A
+	LD	A,E
+	ADD	A,C
+	ADD	A,L
+	AND	C
+	AND	L
+	XOR	C
+	OR	C
+	OR	L
+I.9E18:	NOP
+	LD	L,D
+	LD	A,C
+	LD	A,L
+	SUB	L
+	SUB	(HL)
+	SBC	A,H
+	AND	C
+	AND	D
+	AND	L
+	OR	C
+	OR	L
+	OR	A
+	POP	BC
+	PUSH	BC
+	AND	0EBH
+	OR	0F8H
+	LD	SP,HL
+	CALL	M,C$42FD
+;
+	LD	D,C
+	LD	D,E
+	LD	D,A
+	LD	E,E
+	LD	L,B
+	LD	(HL),L
+	LD	A,H
+	ADD	A,L
+	SUB	C
+	SUB	E
+	SUB	L
+	XOR	L
+	OR	B
+	CP	B
+	CP	C
+	CP	H
+	CP	L
+	POP	DE
+	OUT	(0D5H),A
+	JP	PO,J.F1E9
+;
+	DI
+	PUSH	AF
+	OR	42H	; "B"
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),L
+	SUB	B
+	SBC	A,B
+	SBC	A,C
+	SBC	A,H
+	AND	C
+	AND	D
+	OR	E
+	OR	L
+	OR	(HL)
+	PUSH	BC
+	POP	DE
+	OUT	(0D5H),A
+	SUB	0E2H
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9E63:	POP	AF
+	DI
+	OR	0F7H
+	LD	D,L
+	LD	L,E
+	LD	A,C
+	ADD	A,C
+	SUB	C
+	AND	D
+	XOR	B
+	OR	E
+	OR	(HL)
+	OR	A
+	CP	B
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9E74:	LD	A,B
+	ADD	A,D
+	ADD	A,L
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	SUB	A
+	AND	C
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9E7F:	PUSH	AF
+	OR	0F8H
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	D,A
+	LD	H,D
+	LD	L,C
+	LD	(HL),E
+	HALT
+;
+;	-----------------
+?.9E8E:	ADD	A,C
+	AND	A
+	XOR	B
+	OR	L
+	RET
+;
+;	-----------------
+?.9E93:	POP	DE
+	PUSH	DE
+	SUB	0D7H
+	JP	PO,J$F1E5
+;
+	DI
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,A
+	ADC	A,B
+	SUB	E
+	SUB	L
+	SUB	A
+	SBC	A,B
+	XOR	C
+	OR	L
+	OR	(HL)
+	OR	A
+	JP	NZ,J.C9C5
+;
+	POP	DE
+	OUT	(0D6H),A
+	RST	10H
+;
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9EB4:	POP	AF
+	DI
+	PUSH	AF
+	LD	B,C
+	LD	(HL),B
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,C
+	AND	D
+	OR	E
+	OR	L
+	OR	A
+	LD	H,H
+	LD	L,B
+	LD	L,E
+	ADD	A,D
+	SBC	A,H
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	POP	BC
+	EX	(SP),HL
+	EX	DE,HL
+	DI
+	PUSH	AF
+	OR	51H	; "Q"
+	LD	D,E
+	LD	D,(HL)
+	LD	D,A
+	LD	E,E
+	LD	L,C
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,C
+	SUB	L
+	AND	A
+	XOR	E
+	CP	D
+	POP	BC
+	PUSH	DE
+	POP	HL
+	OR	45H	; "E"
+	LD	C,C
+	LD	D,E
+	LD	D,L
+	LD	H,L
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,D
+	ADC	A,B
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	A
+	SBC	A,H
+	OR	(HL)
+	POP	BC
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.9EF6:	OUT	(0D5H),A
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9EFA:	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,E
+	LD	D,L
+	LD	D,A
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	A
+	OR	L
+	CP	H
+	LD	L,H
+	LD	L,A
+	HALT
+;
+;	-----------------
+?.9F11:	LD	A,B
+	SUB	E
+	SUB	(HL)
+	AND	C
+	OR	A
+	POP	BC
+	EX	(SP),HL
+	RET	PE
+;
+	EX	DE,HL
+	CALL	PE,C$42F6
+;
+	LD	D,C
+	LD	D,E
+	LD	D,(HL)
+	LD	H,C
+	LD	H,L
+	LD	L,C
+	HALT
+;
+;	-----------------
+?.9F24:	LD	(HL),A
+	ADD	A,C
+	XOR	E
+	XOR	L
+	OR	L
+	CP	C
+	CP	E
+	POP	BC
+	RET
+;
+;	-----------------
+?.9F2D:	SUB	0F5H
+	LD	D,L
+	LD	D,(HL)
+	LD	D,A
+	LD	H,C
+	SUB	L
+	OR	L
+	POP	BC
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.9F38:	POP	DE
+	RST	10H
+;
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9F3C:	POP	AF
+	DI
+	RST	30H
+;
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	L,E
+	ADD	A,C
+	ADD	A,L
+	SUB	A
+	OR	(HL)
+	CP	H
+	LD	H,E
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9F4D:	LD	A,L
+	ADD	A,D
+	ADC	A,C
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	AND	C
+	POP	BC
+	RET	P
+;
+	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	B,D
+	LD	B,L
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	SUB	A
+	LD	H,C
+	ADD	A,C
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	POP	BC
+	RET
+;
+;	-----------------
+?.9F6A:	POP	HL
+	OR	45H	; "E"
+	LD	C,C
+	LD	H,C
+	ADD	A,L
+	ADC	A,C
+	ADC	A,E
+	SUB	C
+	SUB	E
+	SUB	L
+	AND	C
+	POP	BC
+	JP	(HL)
+;
+;	-----------------
+?.9F78:	DI
+	PUSH	AF
+	LD	B,C
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	AND	D
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	A,B
+	LD	A,H
+	SBC	A,H
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	POP	BC
+	CALL	M,C$5348
+;
+	LD	D,(HL)
+	LD	D,A
+	LD	E,H
+	SUB	C
+	CP	H
+	POP	BC
+	SUB	0E1H
+	OR	45H	; "E"
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	D,A
+	LD	(HL),L
+	SUB	A
+	SBC	A,D
+	SBC	A,H
+	OR	(HL)
+	POP	BC
+	POP	HL
+	JP	PO,J$F5E5
+;
+	LD	D,E
+	LD	D,L
+	ADD	A,C
+	CP	H
+	HALT
+;
+;	-----------------
+?.9FB1:	LD	A,C
+	SUB	L
+	SUB	(HL)
+	AND	C
+	POP	BC
+	JP	PE,J.F3EB
+;
+	RET	M
+;
+	DEFB	0FDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	LD	D,E
+	LD	D,(HL)
+	LD	D,A
+	LD	E,C
+	LD	H,D
+	LD	(HL),C
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.9FC3:	ADD	A,C
+	SBC	A,C
+	XOR	B
+	XOR	E
+	CP	L
+	POP	BC
+	SUB	0E1H
+	LD	B,C
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	L,C
+	ADD	A,A
+	ADC	A,D
+	SUB	E
+	SBC	A,E
+	OR	C
+	OR	E
+	OR	(HL)
+	OR	A
+	POP	BC
+	PUSH	BC
+	POP	HL
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.9FDF:	LD	B,L
+	LD	C,C
+	LD	H,D
+	LD	H,L
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,C
+	ADD	A,L
+	OR	L
+	OR	(HL)
+	LD	L,E
+	HALT
+;
+;	-----------------
+?.9FEB:	LD	A,C
+	ADC	A,B
+	SUB	E
+	SUB	(HL)
+	AND	C
+	AND	L
+	RET	PE
+;
+	JP	PE,X.FBEB
+;
+	LD	B,D
+	LD	C,B
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	E,E
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$9FFC:	LD	(HL),C
+	HALT
+;
+;	-----------------
+?.9FFE:	LD	A,C
+	ADD	A,L
+	AND	E
+	CP	E
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.A004:	PUSH	DE
+	POP	HL
+	LD	B,L
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	H,C
+	ADC	A,B
+	SUB	E
+	SBC	A,H
+	AND	C
+	AND	L
+	XOR	C
+	OR	L
+	OR	(HL)
+	POP	BC
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.A017:	JP	PO,J.E9E5
+;
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,L
+	LD	H,D
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,L
+	ADC	A,C
+	XOR	E
+	OR	E
+	LD	L,D
+	LD	L,E
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.A02E:	LD	A,B
+	LD	A,L
+	SUB	E
+	SUB	(HL)
+	SUB	A
+	AND	C
+	AND	L
+	JP	PO,C.F3F1
+;
+	PUSH	AF
+	OR	42H	; "B"
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,A
+	LD	H,D
+	LD	(HL),C
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.A045:	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	L
+	LD	B,C
+	LD	H,C
+	LD	(HL),A
+	SUB	E
+	SUB	L
+	SUB	A
+	AND	C
+	POP	BC
+	LD	B,C
+	LD	H,D
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	LD	H,H
+	LD	L,D
+	LD	L,H
+	LD	(HL),B
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	AND	D
+	AND	L
+	OR	C
+	OR	E
+	POP	BC
+	PUSH	BC
+	POP	DE
+	RST	10H
+;
+	CALL	PO,C$EAE8
+;
+	CALL	PE,C$56FC
+;
+	LD	D,A
+	LD	E,E
+	LD	H,D
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	A
+	AND	E
+	XOR	E
+	OR	E
+	POP	BC
+	JP	NZ,J$E2C9
+;
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.A089:	POP	AF
+	DI
+	PUSH	AF
+	OR	0F7H
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	H,D
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	SUB	E
+	SBC	A,C
+	SBC	A,E
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	(HL)
+	JP	NZ,J$D1C5
+;
+	OUT	(0D5H),A
+	RST	10H
+;
+	JP	PO,J$F5F1
+;
+	RST	30H
+;
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,E
+	LD	D,A
+	LD	L,A
+	LD	(HL),B
+	ADD	A,C
+	LD	H,H
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.A0B9:	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	SUB	A
+	PUSH	HL
+	EX	DE,HL
+	POP	AF
+	DI
+	PUSH	AF
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,A
+	HALT
+;
+;	-----------------
+?.A0CE:	ADD	A,C
+	AND	D
+	AND	L
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	JP	NZ,J.C9C5
+;
+	PUSH	DE
+	SUB	0E1H
+	OR	41H	; "A"
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	H,C
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	A
+	AND	C
+	OR	(HL)
+	POP	BC
+	RET
+;
+;	-----------------
+?.A0EC:	POP	HL
+	PUSH	HL
+	LD	B,C
+	LD	L,E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	OR	C
+	LD	L,D
+	LD	L,E
+	LD	A,E
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	OR	E
+	OR	L
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.A100:	POP	DE
+	OUT	(0D5H),A
+	RST	10H
+;
+	EX	DE,HL
+	RET	M
+;
+	LD	D,E
+	LD	L,B
+	LD	L,E
+	LD	L,H
+	LD	(HL),H
+	LD	A,E
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	(HL)
+	XOR	L
+	CP	C
+	CP	H
+	POP	DE
+	PUSH	DE
+	JP	PO,J.F3E5
+;
+	PUSH	AF
+	RST	30H
+;
+	LD	B,D
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	D,A
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	A,D
+	ADC	A,B
+	ADC	A,D
+	SBC	A,B
+	SBC	A,E
+	AND	A
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	JP	NZ,J$D3D1
+;
+	PUSH	DE
+	RST	10H
+;
+	JP	PO,J$51F1
+;
+	LD	D,E
+	LD	D,L
+	LD	E,C
+	LD	L,A
+	LD	(HL),L
+	LD	A,B
+	LD	A,C
+	LD	A,D
+	LD	A,E
+	LD	A,H
+	LD	A,L
+	ADD	A,L
+	ADC	A,C
+	SUB	E
+	SUB	L
+	XOR	E
+	CP	D
+	LD	L,B
+	LD	L,E
+	HALT
+;
+;	-----------------
+?.A14C:	LD	A,L
+	ADD	A,D
+	ADD	A,L
+	SUB	C
+	SUB	E
+	SUB	(HL)
+	AND	D
+	AND	L
+	AND	A
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	POP	BC
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.A15C:	POP	DE
+	OUT	(0F6H),A
+	LD	D,C
+	LD	D,E
+	LD	D,(HL)
+	LD	D,A
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	SUB	A
+	XOR	E
+	OR	L
+	CP	B
+	JP	NZ,J.C9C5
+;
+	OUT	(0D5H),A
+	POP	HL
+	PUSH	AF
+	OR	0F7H
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	H,D
+	LD	L,C
+	LD	(HL),C
+	LD	(HL),A
+	ADC	A,E
+	XOR	C
+	OR	L
+	OR	(HL)
+	POP	BC
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.A188:	POP	AF
+	DI
+	PUSH	AF
+	LD	B,L
+	LD	C,C
+	LD	D,E
+	LD	(HL),L
+	ADD	A,C
+	XOR	B
+	CP	L
+	LD	H,A
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.A197:	ADD	A,D
+	ADD	A,L
+	ADC	A,C
+	SUB	C
+	OUT	(95H),A
+	AND	C
+	AND	L
+	XOR	C
+	OR	C
+	OR	A
+	POP	BC
+	CALL	PE,C.F3F1
+;
+	PUSH	AF
+	OR	41H	; "A"
+	LD	B,D
+	LD	B,L
+	ADC	A,C
+	SUB	C
+	SUB	L
+	LD	D,A
+	LD	H,C
+	LD	(HL),E
+	HALT
+;
+;	-----------------
+?.A1B2:	ADD	A,C
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	CP	B
+	POP	BC
+	JP	NZ,J.C9C5
+;
+	SUB	0E1H
+	OR	41H	; "A"
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	H,C
+	LD	H,L
+	ADD	A,L
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	A
+	AND	C
+	XOR	C
+	OR	(HL)
+	POP	BC
+	POP	HL
+	LD	B,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	OR	C
+	OR	E
+	OR	L
+	OR	A
+	CP	H
+	LD	A,C
+	ADC	A,C
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	SBC	A,H
+	AND	D
+	AND	L
+	AND	A
+	XOR	C
+	OR	A
+	POP	BC
+	OR	45H	; "E"
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,A
+	LD	H,L
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	OR	C
+	OR	E
+	POP	BC
+	POP	HL
+	PUSH	AF
+	OR	45H	; "E"
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	H,C
+	LD	(HL),C
+	LD	(HL),A
+	SUB	L
+	OR	L
+	OR	(HL)
+	PUSH	BC
+	RET
+;
+;	-----------------
+?.A207:	OUT	(0D5H),A
+	PUSH	HL
+	JP	(HL)
+;
+;	-----------------
+?.A20B:	POP	AF
+	PUSH	AF
+	LD	B,L
+	LD	D,C
+	LD	H,L
+	LD	L,C
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,C
+	XOR	D
+	OR	(HL)
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,D
+	SUB	L
+	SUB	(HL)
+	SUB	A
+	SBC	A,H
+	AND	C
+	AND	D
+	AND	L
+	OR	C
+	OR	E
+	OR	A
+	POP	BC
+	RET	PE
+;
+	RST	30H
+;
+	EI
+	CALL	M,C$5142
+;
+	LD	D,E
+	LD	D,(HL)
+	LD	D,A
+	LD	E,E
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	OR	E
+	CP	H
+	POP	BC
+	JP	NZ,J.C9C5
+;
+	POP	DE
+	OUT	(0D5H),A
+	RST	10H
+;
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	RST	30H
+;
+	LD	B,C
+	LD	C,C
+	LD	H,C
+	LD	L,C
+	ADD	A,L
+	SUB	C
+	SUB	E
+	SUB	L
+	AND	C
+	AND	D
+	AND	L
+	XOR	C
+	OR	C
+	OR	E
+	OR	A
+	POP	BC
+	PUSH	BC
+	RST	10H
+;
+	JP	PO,J.F1E9
+;
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	B,D
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,L
+	LD	(HL),E
+	LD	(HL),L
+	LD	(HL),A
+	ADD	A,C
+	OR	E
+	LD	L,D
+	HALT
+;
+;	-----------------
+?.A267:	LD	A,H
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	SBC	A,H
+	AND	C
+	POP	BC
+	PUSH	AF
+	OR	53H	; "S"
+	LD	D,L
+	LD	D,A
+	LD	E,H
+	LD	H,C
+	LD	H,L
+	HALT
+;
+;	-----------------
+?.A277:	OR	L
+	CP	H
+	POP	BC
+	POP	HL
+	RST	30H
+;
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	H,C
+	ADD	A,L
+	SUB	C
+	SUB	E
+	SUB	L
+	AND	C
+	OR	(HL)
+	POP	BC
+	PUSH	BC
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,A
+	LD	L,B
+	LD	L,E
+	LD	(HL),E
+	LD	(HL),A
+	ADD	A,L
+	SUB	C
+	SUB	E
+	OR	L
+	CP	H
+	LD	L,E
+	ADC	A,C
+	SUB	C
+	SUB	E
+	SUB	L
+	SUB	(HL)
+	AND	C
+	POP	BC
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	B,D
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	D,A
+	LD	E,H
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	HALT
+;
+;	-----------------
+?.A2B3:	SUB	E
+	SUB	L
+	OR	E
+	OR	L
+	POP	BC
+	POP	HL
+	LD	B,C
+	LD	B,L
+	LD	(HL),C
+	LD	(HL),E
+	LD	(HL),L
+	SUB	E
+	AND	C
+	XOR	C
+	OR	L
+	OR	(HL)
+	POP	BC
+	JP	NZ,J$E5E1
+;
+	JP	(HL)
+;
+;	-----------------
+?.A2C8:	LD	C,C
+	LD	(HL),E
+	LD	(HL),L
+	ADD	A,C
+	ADC	A,C
+	LD	L,(HL)
+	ADC	A,C
+	SUB	E
+	AND	C
+	POP	BC
+	JP	PO,J.F3EB
+;
+	OR	51H	; "Q"
+	LD	D,E
+	LD	D,L
+	LD	D,(HL)
+	LD	D,A
+	LD	(HL),L
+	ADD	A,L
+	ADC	A,C
+	SUB	E
+	XOR	(HL)
+	CP	E
+	OUT	(0D6H),A
+	POP	HL
+	JP	PO,J.E9E5
+;
+	POP	AF
+	DI
+	PUSH	AF
+	RST	30H
+;
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	H,L
+	ADC	A,B
+	ADC	A,(HL)
+	SUB	E
+	SUB	A
+	AND	C
+	OR	C
+	OR	E
+	OR	L
+	OR	(HL)
+	OR	A
+	JP	NZ,J.C9C5
+;
+	POP	DE
+	OUT	(0D5H),A
+	RST	10H
+;
+	JP	PO,J.F3E5
+;
+	PUSH	AF
+	RST	30H
+;
+	LD	B,L
+	LD	C,C
+	LD	D,C
+	LD	D,E
+	LD	D,L
+	LD	H,A
+	LD	L,B
+	LD	(HL),L
+	ADC	A,C
+	SUB	L
+	AND	D
+	OR	E
+	OR	A
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+J$A46F:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$ACAB:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+J$AD42:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+J$ADE4:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+J$AED2:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+J$AEE1:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$AF79:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+J$B3CF:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$B59C:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$B8AC:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$B993:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$B9B0:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$BB82:	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	RST	38H
+	END
+

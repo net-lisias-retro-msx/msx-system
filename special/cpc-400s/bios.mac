@@ -1,0 +1,6789 @@
+;  
+;   CPC-400S -> Source re-created by Z80DIS 2.2
+;      Z80DIS was written by Kenneth Gielow
+;                            Palo Alto, CA
+;
+        .Z80
+        ASEG
+        ORG	00000H
+;
+?.2680	EQU	2680H	; -----
+J$2683	EQU	2683H	; J----
+J$2686	EQU	2686H	; J----
+J$2689	EQU	2689H	; J----
+D$2C1D	EQU	2C1DH	; ---L-
+D.2C5D	EQU	2C5DH	; ---L-
+D$2F2B	EQU	2F2BH	; ---L-
+D.3433	EQU	3433H	; --S--
+D$3C1D	EQU	3C1DH	; ---L-
+D.3C7D	EQU	3C7DH	; ---L-
+I$3E25	EQU	3E25H	; ----I
+I$401C	EQU	401CH	; ----I
+I$401F	EQU	401FH	; ----I
+I$4020	EQU	4020H	; ----I
+I$4023	EQU	4023H	; ----I
+I$4026	EQU	4026H	; ----I
+I$4029	EQU	4029H	; ----I
+I$402C	EQU	402CH	; ----I
+I$4032	EQU	4032H	; ----I
+I$4035	EQU	4035H	; ----I
+I$4038	EQU	4038H	; ----I
+I$4050	EQU	4050H	; ----I
+I$4053	EQU	4053H	; ----I
+I$409B	EQU	409BH	; ----I
+I$4443	EQU	4443H	; ----I
+I$4C9F	EQU	4C9FH	; ----I
+J$590A	EQU	590AH	; J----
+D$6300	EQU	6300H	; --S--
+J.63E6	EQU	63E6H	; J----
+I$6960	EQU	6960H	; ----I
+I$6C48	EQU	6C48H	; ----I
+I$73B2	EQU	73B2H	; ----I
+C$780A	EQU	780AH	; -C---
+C$7B3E	EQU	7B3EH	; -C---
+J$7B61	EQU	7B61H	; J----
+J$7D75	EQU	7D75H	; J----
+C.7E1A	EQU	7E1AH	; -C---
+C$7FBE	EQU	7FBEH	; -C---
+C$7FC4	EQU	7FC4H	; -C---
+C$87FE	EQU	87FEH	; -C---
+I$A908	EQU	0A908H	; ----I
+I$B178	EQU	0B178H	; ----I
+I$BF00	EQU	0BF00H	; ----I
+C$F380	EQU	0F380H	; -C---
+J$F385	EQU	0F385H	; J----
+J$F38C	EQU	0F38CH	; J----
+C$F398	EQU	0F398H	; -C---
+D.F3B0	EQU	0F3B0H	; ---L-
+D.F3B1	EQU	0F3B1H	; ---LI
+D$F3BF	EQU	0F3BFH	; ---L-
+D.F3CB	EQU	0F3CBH	; ---L-
+D$F3DB	EQU	0F3DBH	; ---L-
+D.F3DC	EQU	0F3DCH	; --SLI
+D.F3DD	EQU	0F3DDH	; ---LI
+D.F3DE	EQU	0F3DEH	; --SLI
+D.F3DF	EQU	0F3DFH	; ---LI
+D.F3E0	EQU	0F3E0H	; ---L-
+D$F3E7	EQU	0F3E7H	; --S--
+I$F3E8	EQU	0F3E8H	; ----I
+D.F3E9	EQU	0F3E9H	; ---L-
+I.F3EA	EQU	0F3EAH	; ----I
+D$F3EB	EQU	0F3EBH	; ---L-
+D.F3F2	EQU	0F3F2H	; --SLI
+D$F3F3	EQU	0F3F3H	; ---L-
+I$F3F6	EQU	0F3F6H	; ----I
+D.F3F7	EQU	0F3F7H	; --S-I
+D.F3F8	EQU	0F3F8H	; --SL-
+D.F3FA	EQU	0F3FAH	; --SL-
+D.F406	EQU	0F406H	; ---L-
+D$F408	EQU	0F408H	; ---L-
+D$F40A	EQU	0F40AH	; ---L-
+D$F40B	EQU	0F40BH	; ---L-
+D$F40D	EQU	0F40DH	; ---L-
+D.F415	EQU	0F415H	; --SL-
+D$F416	EQU	0F416H	; ---L-
+D$F418	EQU	0F418H	; ---L-
+D.F41C	EQU	0F41CH	; ---L-
+I$F52F	EQU	0F52FH	; ----I
+I$F55D	EQU	0F55DH	; ----I
+D.F55E	EQU	0F55EH	; --S-I
+D$F661	EQU	0F661H	; --S--
+D.F6AA	EQU	0F6AAH	; ---L-
+D$F6B1	EQU	0F6B1H	; --S--
+D$F864	EQU	0F864H	; ---L-
+D.F866	EQU	0F866H	; --SL-
+D.F867	EQU	0F867H	; --S--
+D.F869	EQU	0F869H	; --SL-
+I$F87F	EQU	0F87FH	; ----I
+D.F91F	EQU	0F91FH	; ---L-
+D.F920	EQU	0F920H	; ---L-
+D$F922	EQU	0F922H	; ---L-
+D.F924	EQU	0F924H	; ---L-
+D$F926	EQU	0F926H	; ---L-
+D$F928	EQU	0F928H	; ---L-
+D.F92A	EQU	0F92AH	; --SL-
+D.F92C	EQU	0F92CH	; --SL-
+D.F942	EQU	0F942H	; --SL-
+D.F944	EQU	0F944H	; --SL-
+I$F970	EQU	0F970H	; ----I
+I$F975	EQU	0F975H	; ----I
+D.FAF6	EQU	0FAF6H	; ---L-
+D$FAF7	EQU	0FAF7H	; ---L-
+D.FAFC	EQU	0FAFCH	; ---L-
+I.FAFF	EQU	0FAFFH	; ----I
+D$FB38	EQU	0FB38H	; ---L-
+D.FB3E	EQU	0FB3EH	; --SL-
+D.FB3F	EQU	0FB3FH	; --SLI
+I$FB40	EQU	0FB40H	; ----I
+D.FB41	EQU	0FB41H	; --S-I
+D$FB66	EQU	0FB66H	; --S--
+D$FB8B	EQU	0FB8BH	; --S--
+I$FB99	EQU	0FB99H	; ----I
+I$FBAD	EQU	0FBADH	; ----I
+D$FBB0	EQU	0FBB0H	; ---L-
+D.FBB1	EQU	0FBB1H	; ---LI
+D.FBCA	EQU	0FBCAH	; --SL-
+D.FBCC	EQU	0FBCCH	; --SL-
+D$FBCD	EQU	0FBCDH	; ---L-
+D.FBD8	EQU	0FBD8H	; --SL-
+D.FBD9	EQU	0FBD9H	; --SL-
+I.FBDA	EQU	0FBDAH	; ----I
+I$FBDB	EQU	0FBDBH	; ----I
+D.FBE1	EQU	0FBE1H	; --SL-
+I.FBE5	EQU	0FBE5H	; ----I
+D.FBEB	EQU	0FBEBH	; ---LI
+I$FBF0	EQU	0FBF0H	; ----I
+I.FC18	EQU	0FC18H	; ----I
+I$FC1F	EQU	0FC1FH	; ----I
+I.FC40	EQU	0FC40H	; ----I
+D.FC6A	EQU	0FC6AH	; ---LI
+D$FC6B	EQU	0FC6BH	; ---L-
+I$FC6D	EQU	0FC6DH	; ----I
+I$FC70	EQU	0FC70H	; ----I
+I$FC73	EQU	0FC73H	; ----I
+I$FC76	EQU	0FC76H	; ----I
+I$FC79	EQU	0FC79H	; ----I
+I$FC7C	EQU	0FC7CH	; ----I
+I$FC7F	EQU	0FC7FH	; ----I
+D.FC9B	EQU	0FC9BH	; --S-I
+D.FC9C	EQU	0FC9CH	; --SL-
+D.FC9D	EQU	0FC9DH	; --SL-
+D.FC9E	EQU	0FC9EH	; --SL-
+D$FCA0	EQU	0FCA0H	; ---L-
+D.FCA2	EQU	0FCA2H	; --SL-
+D.FCA4	EQU	0FCA4H	; --SL-
+D.FCA5	EQU	0FCA5H	; --SL-
+I$FCA6	EQU	0FCA6H	; ----I
+D.FCA7	EQU	0FCA7H	; --S-I
+D.FCA8	EQU	0FCA8H	; --S-I
+D.FCA9	EQU	0FCA9H	; --SL-
+D.FCAA	EQU	0FCAAH	; --SL-
+D.FCAB	EQU	0FCABH	; ---LI
+D.FCAC	EQU	0FCACH	; ---LI
+D.FCAD	EQU	0FCADH	; --SL-
+D.FCAF	EQU	0FCAFH	; ---L-
+D$FCB0	EQU	0FCB0H	; ---L-
+D.FCB2	EQU	0FCB2H	; --SL-
+D.FCB7	EQU	0FCB7H	; --SL-
+D.FCB9	EQU	0FCB9H	; --SL-
+D$FCC0	EQU	0FCC0H	; ---L-
+D.FCC1	EQU	0FCC1H	; ---LI
+D.FCC5	EQU	0FCC5H	; --S-I
+I$FCC9	EQU	0FCC9H	; ----I
+SLTWRK	EQU	0FD09H
+C$FD9A	EQU	0FD9AH	; -C---
+C$FD9F	EQU	0FD9FH	; -C---
+C$FDA4	EQU	0FDA4H	; -C---
+C$FDA9	EQU	0FDA9H	; -C---
+C$FDAE	EQU	0FDAEH	; -C---
+C$FDB3	EQU	0FDB3H	; -C---
+C$FDB8	EQU	0FDB8H	; -C---
+C$FDBD	EQU	0FDBDH	; -C---
+C$FDC2	EQU	0FDC2H	; -C---
+C$FDC7	EQU	0FDC7H	; -C---
+C$FDCC	EQU	0FDCCH	; -C---
+C$FDD1	EQU	0FDD1H	; -C---
+C$FDD6	EQU	0FDD6H	; -C---
+C$FDDB	EQU	0FDDBH	; -C---
+C$FDE0	EQU	0FDE0H	; -C---
+C$FDE5	EQU	0FDE5H	; -C---
+I$FE00	EQU	0FE00H	; ----I
+C$FEDF	EQU	0FEDFH	; -C---
+C$FEE4	EQU	0FEE4H	; -C---
+I$FF08	EQU	0FF08H	; ----I
+I$FF3E	EQU	0FF3EH	; ----I
+C$FFA7	EQU	0FFA7H	; -C---
+C$FFAC	EQU	0FFACH	; -C---
+C$FFB6	EQU	0FFB6H	; -C---
+C$FFBB	EQU	0FFBBH	; -C---
+I.FFF8	EQU	0FFF8H	; ----I
+D.FFFF	EQU	0FFFFH	; --SLI
+;
+	DI
+I$0001:	JP	J$0416
+
+	DEFW	I.1BBF
+	DEFB	98H
+	DEFB	98H
+
+I.0008:	JP	J$2683
+
+	DEFS	000CH-$,0
+
+I$000C:	JP	C.01F5
+
+	DEFS	0010H-$,0
+
+	JP	J$2686
+
+	DEFS	0014H-$,0
+
+	JP	C.0225
+
+	DEFS	0018H-$,0
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0018:	JP	J$1B45
+
+	DEFS	001CH-$,0
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.001C:	JP	C.0217
+
+	DEFS	0020H-$,0
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.0020:	JP	J$0C04
+
+	DEFS	0024H-$,0
+
+	JP	C.0333
+
+	DEFS	0028H-$,0
+
+	JP	J$2689
+
+IDBYT0:
+        IF      INTHZ EQ 60
+        DEFB    CHRGEN+16*DATFMT
+        ELSE
+        DEFB    CHRGEN+16*DATFMT+128
+        ENDIF
+IDBYT1: DEFB    KEYTYP+16*BASVER
+IDBYT2: DEFB    MSXVER                  ; MSX version 0 = MSX1
+        DEFB    0
+
+	JP	J$02C6
+
+	DEFS	0038H-$,0
+
+C.0038:	JP	J$0C3C
+?.003B:	JP	J$0592
+?.003E:	JP	J$13A0
+?.0041:	JP	J$060A
+?.0044:	JP	J$0603
+?.0047:	JP	J.0612
+?.004A:	JP	C.07E1
+?.004D:	JP	C.07D7
+?.0050:	JP	C.0808
+?.0053:	JP	C.07F4
+?.0056:	JP	J$083B
+?.0059:	JP	C.073D
+FCB1:	JP	C.0780
+?.005F:	JP	J$08B1
+?.0062:	JP	J$081A
+?.0065:	NOP
+	JP	J$139B
+?.0069:	JP	J$067F
+?.006C:	JP	J$063E
+?.006F:	JP	J$0647
+?.0072:	JP	J$064F
+?.0075:	JP	J$0657
+?.0078:	JP	J$065F
+?.007B:	JP	J$0667
+?.007E:	JP	J$066F
+DBUF.1:	JP	J$0677
+?.0084:	JP	J$06EC
+?.0087:	JP	J$0701
+?.008A:	JP	C.070C
+?.008D:	JP	J$150E
+?.0090:	JP	C.05B2
+?.0093:	JP	C.1102
+?.0096:	JP	C.110E
+?.0099:	JP	J$11BA
+J$009C:	JP	C.0D6A
+?.009F:	JP	C.10CB
+?.00A2:	JP	J.0919
+I$00A5:	JP	C.08BA
+?.00A8:	JP	C.08E1
+J$00AB:	JP	C.08FA
+?.00AE:	JP	J$23BF
+I$00B1:	JP	J.23D5
+?.00B4:	JP	J$23CC
+?.00B7:	JP	C.0564
+?.00BA:	JP	C.04F0
+I$00BD:	JP	J$10F9
+I$00C0:	JP	J$1113
+?.00C3:	JP	J$0897
+?.00C6:	JP	C.08EB
+C$00C9:	JP	J$0B3A
+?.00CC:	JP	J$0B29
+?.00CF:	JP	C.0B3F
+?.00D2:	JP	C.089E
+I$00D5:	JP	J$11E4
+?.00D8:	JP	J$1249
+?.00DB:	JP	J$12A2
+?.00DE:	JP	J$1269
+I$00E1:	JP	J$1A63
+?.00E4:	JP	J$1ABC
+?.00E7:	JP	J$19E9
+?.00EA:	JP	J$19F1
+I$00ED:	JP	J$1A19
+?.00F0:	JP	J$19DD
+?.00F3:	JP	J$1387
+?.00F6:	JP	J$14E9
+?.00F9:	JP	J$1490
+?.00FC:	JP	C.1756
+?.00FF:	JP	J$1790
+?.0102:	JP	J$181F
+?.0105:	JP	J$17F6
+?.0108:	JP	J$17DC
+?.010B:	JP	C.17B4
+?.010E:	JP	C.15A5
+?.0111:	JP	C.1604
+?.0114:	JP	C.1651
+?.0117:	JP	C.1658
+?.011A:	JP	J$1692
+I$011D:	JP	C.165F
+?.0120:	JP	C.16C3
+?.0123:	JP	C.1843
+?.0126:	JP	J$1901
+?.0129:	JP	J$1909
+?.012C:	JP	J$191E
+?.012F:	JP	J$1994
+?.0132:	JP	J$0F3D
+?.0135:	JP	J$0F7A
+?.0138:	JP	J$140E
+?.013B:	JP	J$1411
+?.013E:	JP	J$140B
+?.0141:	JP	J$0BEC
+?.0144:	JP	J$1414
+?.0147:	JP	J$1418
+?.014A:	JP	C.0BF9
+?.014D:	JP	C.1B63
+?.0150:	JP	C.0C0A
+?.0153:	JP	J$0C0E
+?.0156:	JP	C.055D
+?.0159:	JP	J.02BF
+?.015C:	JP	J.0295
+?.015F:	JP	C.029B
+?.0162:	JP	J$03AC
+?.0165:	JP	C.06A9
+?.0168:	JP	C.0B05
+?.016B:	JP	C.0838
+?.016E:	JP	C.06C5
+?.0171:	JP	C.06B3
+?.0174:	JP	J$07E9
+?.0177:	JP	J$0769
+
+	DEFS	0183H-$,0
+
+?.0183:	JP	J$1469
+?.0186:	JP	J$1006			; change to korean screen mode
+?.0189:	JP	J$1012
+?.018C:	JP	J$101E
+?.018F:	JP	J$102A
+?.0192:	JP	J$1036
+?.0195:	JP	J$145E
+
+;	  Subroutine hangul BIOS 0198H
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+?.0198:	CALL	C.1070			; hangul1 ROM ?
+	JP	Z,J$009C		; nope, CHSNS
+	PUSH	IX
+	LD	IX,I$4038		; hangul CHSNS
+
+;	  Subroutine execute hangul1
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J.01A4:	PUSH	IY
+	PUSH	AF
+	LD	A,(SLTWRK+4)		; slot id hangul1 ROM
+	PUSH	AF
+	POP	IY
+I$01AD:	POP	AF
+	CALL	C.001C
+	POP	IY
+	POP	IX
+	RET
+
+J$01B6:	POP	AF
+	LD	D,0FCH
+	AND	0CH	; 12 
+	RRCA
+	RRCA
+	LD	H,A
+	IN	A,(0A8H)
+	LD	B,A
+	AND	3FH	; "?"
+	OUT	(0A8H),A
+	LD	A,(D.FFFF)
+	CPL
+	LD	C,A
+	AND	D
+	OR	H
+	LD	E,A
+	LD	(D.FFFF),A
+	LD	A,B
+	AND	D
+	OUT	(0A8H),A
+	LD	A,E
+	LD	(D.FCC5),A
+	PUSH	BC
+	EXX
+	EX	AF,AF'
+	CALL	C$F398
+;
+	DI
+	EX	AF,AF'
+	EXX
+	POP	BC
+	LD	A,B
+	AND	3FH	; "?"
+	OUT	(0A8H),A
+	LD	A,C
+	LD	(D.FFFF),A
+	LD	A,B
+	OUT	(0A8H),A
+	LD	A,C
+	LD	(D.FCC5),A
+	EX	AF,AF'
+	EXX
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.01F5:	CALL	C.0353
+;
+	JP	M,J$0205
+;
+	IN	A,(0A8H)
+	LD	D,A
+	AND	C
+	OR	B
+	CALL	C$F380
+;
+	LD	A,E
+	RET
+;
+;	-----------------
+J$0205:	CALL	C.028C
+;
+	JR	NZ,J$021A
+;
+	PUSH	HL
+	CALL	C.0255
+;
+	EX	(SP),HL
+	CALL	C$7FBE
+;
+	JR	J$0244
+;
+;	-----------------
+?.0214:	DEFB	0,0,0
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0217:	JP	J$02D8
+;
+;	-----------------
+J$021A:	PUSH	HL
+	CALL	C.0378
+;
+	EX	(SP),HL
+	PUSH	BC
+	CALL	C.01F5
+;
+	JR	J$0279
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0225:	PUSH	DE
+	CALL	C.0353
+;
+	JP	M,J$0235
+;
+	POP	DE
+	IN	A,(0A8H)
+	LD	D,A
+	AND	C
+	OR	B
+	JP	J$F385
+;
+;	-----------------
+J$0235:	CALL	C.028C
+;
+	JP	NZ,J$026E
+;
+	POP	DE
+	PUSH	HL
+	CALL	C.0255
+I$023E	EQU	$-2
+;
+	EX	(SP),HL
+	CALL	C$7FC4
+;
+J$0244:	EX	(SP),HL
+	PUSH	AF
+	LD	A,L
+	AND	3FH	; "?"
+	OUT	(0A8H),A
+	LD	A,H
+	LD	(D.FFFF),A
+	LD	A,L
+	OUT	(0A8H),A
+	POP	AF
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0255:	PUSH	AF
+	IN	A,(0A8H)
+	LD	L,A
+	AND	3FH	; "?"
+	OUT	(0A8H),A
+	LD	A,(D.FFFF)
+	CPL
+	LD	H,A
+	AND	0F3H
+	LD	(D.FFFF),A
+	LD	A,L
+	AND	0F3H
+	OUT	(0A8H),A
+	POP	AF
+	RET
+;
+;	-----------------
+J$026E:	EX	(SP),HL
+	PUSH	HL
+	CALL	C.0378
+;
+	POP	DE
+	EX	(SP),HL
+	PUSH	BC
+	CALL	C.0225
+;
+J$0279:	POP	BC
+	EX	(SP),HL
+	PUSH	AF
+	LD	A,B
+	AND	3FH	; "?"
+	OR	C
+	OUT	(0A8H),A
+	LD	A,L
+	LD	(D.FFFF),A
+	LD	A,B
+	OUT	(0A8H),A
+	POP	AF
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.028C:	INC	D
+	DEC	D
+	RET	NZ
+;
+	LD	B,A
+	LD	A,E
+	CP	03H	; 3 
+	LD	A,B
+	RET
+
+J.0295:	CALL	C.029B			; EXTROM
+	POP	IX
+	RET
+
+;	  Subroutine EXTROM
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.029B:	EXX
+	EX	AF,AF'
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	LD	A,I
+	PUSH	AF
+	EXX
+	EX	AF,AF'
+	PUSH	IY
+	LD	IY,(D$FAF7)
+	CALL	C.0217
+;
+	POP	IY
+	EX	AF,AF'
+	EXX
+	POP	AF
+	JP	PO,J$02B8
+;
+	EI
+J$02B8:	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	EXX
+	EX	AF,AF'
+	RET
+;
+;	-----------------
+J.02BF:	LD	IY,(D$FCC0)
+	JP	C.0217
+;
+;	-----------------
+J$02C6:	EX	(SP),HL
+	PUSH	AF
+	PUSH	DE
+	LD	A,(HL)
+	PUSH	AF
+	POP	IY
+	INC	HL
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	INC	HL
+	PUSH	DE
+	POP	IX
+	POP	DE
+	POP	AF
+	EX	(SP),HL
+J$02D8:	EXX
+	EX	AF,AF'
+	PUSH	IY
+	POP	AF
+	PUSH	IX
+	POP	HL
+	CALL	C.0353
+;
+	JP	M,J$02EF
+;
+	IN	A,(0A8H)
+	PUSH	AF
+	AND	C
+	OR	B
+	EXX
+	JP	J$F38C
+;
+;	-----------------
+J$02EF:	PUSH	AF
+	AND	03H	; 3 
+	JR	NZ,J$02FA
+;
+	LD	A,H
+	AND	0C0H
+	JP	Z,J$01B6
+;
+J$02FA:	POP	AF
+	CALL	C.0378
+;
+	PUSH	AF
+	POP	IY
+I$0300	EQU	$-1
+	PUSH	HL
+	PUSH	BC
+	LD	C,A
+	LD	B,00H
+	LD	A,L
+	AND	H
+	OR	D
+	LD	HL,D.FCC5
+	ADD	HL,BC
+	LD	(HL),A
+	PUSH	HL
+	EX	AF,AF'
+	EXX
+	CALL	C.0217
+;
+	EXX
+	EX	AF,AF'
+	POP	HL
+	POP	BC
+	POP	DE
+	LD	A,I
+	PUSH	AF
+	LD	A,B
+	AND	3FH	; "?"
+	OR	C
+	DI
+	OUT	(0A8H),A
+	LD	A,E
+	LD	(D.FFFF),A
+	LD	A,B
+	OUT	(0A8H),A
+	LD	(HL),E
+	POP	AF
+	JP	PO,J$0330
+;
+	EI
+J$0330:	EX	AF,AF'
+	EXX
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0333:	CALL	C.0353
+;
+	JP	M,J$0340
+;
+	IN	A,(0A8H)
+	AND	C
+	OR	B
+	OUT	(0A8H),A
+	RET
+;
+;	-----------------
+J$0340:	PUSH	HL
+	CALL	C.0378
+;
+	LD	C,A
+	LD	B,00H
+	LD	A,L
+	AND	H
+	OR	D
+	LD	HL,D.FCC5
+	ADD	HL,BC
+	LD	(HL),A
+	POP	HL
+	LD	A,C
+	JR	C.0333
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0353:	DI
+	PUSH	AF
+	LD	A,H
+	RLCA
+	RLCA
+	AND	03H	; 3 
+	LD	E,A
+	LD	A,0C0H
+J$035D:	RLCA
+	RLCA
+	DEC	E
+	JP	P,J$035D
+;
+	LD	E,A
+	CPL
+	LD	C,A
+	POP	AF
+	PUSH	AF
+	AND	03H	; 3 
+	INC	A
+	LD	B,A
+	LD	A,0ABH
+J$036E:	ADD	A,55H	; "U"
+	DJNZ	J$036E
+;
+	LD	D,A
+	AND	E
+	LD	B,A
+	POP	AF
+	AND	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0378:	PUSH	AF
+	LD	A,D
+	AND	0C0H
+	LD	C,A
+	POP	AF
+	PUSH	AF
+	LD	D,A
+	IN	A,(0A8H)
+	LD	B,A
+	AND	3FH	; "?"
+	OR	C
+	OUT	(0A8H),A
+	LD	A,D
+	RRCA
+	RRCA
+	AND	03H	; 3 
+	LD	D,A
+	LD	A,0ABH
+J$0390:	ADD	A,55H	; "U"
+	DEC	D
+	JP	P,J$0390
+;
+	AND	E
+	LD	D,A
+	LD	A,E
+	CPL
+	LD	H,A
+	LD	A,(D.FFFF)
+	CPL
+	LD	L,A
+	AND	H
+	OR	D
+	LD	(D.FFFF),A
+	LD	A,B
+	OUT	(0A8H),A
+	POP	AF
+	AND	03H	; 3 
+	RET
+;
+;	-----------------
+J$03AC:	DI
+	LD	C,00H
+I$03AF:	LD	DE,D.FCC1
+	LD	HL,I$FCC9
+J$03B5:	LD	A,(DE)
+	OR	C
+	LD	C,A
+	PUSH	DE
+J$03B9:	PUSH	HL
+	LD	HL,I.0000
+	CALL	C.7E1A
+;
+	PUSH	HL
+	LD	HL,I$4443
+	RST	20H
+;
+	POP	HL
+	LD	B,00H
+	JR	NZ,J$03EF
+;
+	CALL	C.7E1A
+;
+	PUSH	HL
+	PUSH	BC
+	PUSH	DE
+	POP	IX
+	LD	A,C
+I$03D3:	PUSH	AF
+	POP	IY
+	CALL	NZ,C.0217
+;
+	POP	BC
+	POP	HL
+	CALL	C.7E1A
+;
+	ADD	A,0FFH
+	RR	B
+	CALL	C.7E1A
+;
+	ADD	A,0FFH
+	RR	B
+	SRL	B
+	LD	DE,I.FFF8
+	ADD	HL,DE
+J$03EF:	EX	(SP),HL
+	LD	(HL),B
+	EX	(SP),HL
+	POP	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	A,C
+	AND	A
+	LD	DE,I$000C
+	JP	P,J$040A
+;
+	ADD	A,04H	; 4 
+	LD	C,A
+	CP	90H
+	JR	C,J$03B9
+;
+	AND	03H	; 3 
+	LD	C,A
+	LD	A,19H
+J$040A	EQU	$-1
+	POP	DE
+	INC	DE
+	INC	C
+	LD	A,C
+	CP	04H	; 4 
+	JR	C,J$03B5
+;
+	JP	J$7D75
+;
+;	-----------------
+J$0416:	XOR	A
+	OUT	(0FFH),A
+	INC	A
+	OUT	(0FEH),A
+	INC	A
+	OUT	(0FDH),A
+	INC	A
+	OUT	(0FCH),A
+	LD	A,08H	; 8 
+	OUT	(0BBH),A
+	LD	A,82H
+	OUT	(0ABH),A
+	XOR	A
+	OUT	(0A8H),A
+	LD	A,50H	; "P"
+	OUT	(0AAH),A
+	LD	DE,D.FFFF
+	XOR	A
+	LD	C,A
+J$0436:	OUT	(0A8H),A
+	SLA	C
+	LD	B,00H
+	LD	HL,D.FFFF
+I$043E	EQU	$-1
+	LD	(HL),0F0H
+	LD	A,(HL)
+	SUB	0FH	; 15 
+	JR	NZ,J.0451
+;
+	LD	(HL),A
+	LD	A,(HL)
+	INC	A
+	JR	NZ,J.0451
+;
+	INC	B
+	SET	0,C
+J$044E:	LD	(D.FFFF),A
+J.0451:	LD	HL,I$BF00
+J.0454:	LD	A,(HL)
+	CPL
+	LD	(HL),A
+I$0457:	CP	(HL)
+	CPL
+	LD	(HL),A
+	JR	NZ,J$0463
+;
+	INC	L
+	JR	NZ,J.0454
+;
+	DEC	H
+	JP	M,J.0454
+;
+J$0463:	LD	L,00H
+	INC	H
+	LD	A,L
+	SUB	E
+	LD	A,H
+	SBC	A,D
+	JR	NC,J$0476
+;
+	EX	DE,HL
+	LD	A,(D.FFFF)
+	CPL
+	LD	L,A
+	IN	A,(0A8H)
+	LD	H,A
+	LD	SP,HL
+J$0476:	LD	A,B
+	AND	A
+	JR	Z,J$0484
+;
+	LD	A,(D.FFFF)
+	CPL
+	ADD	A,10H	; 16 
+	CP	40H	; "@"
+	JR	C,J$044E
+;
+J$0484:	IN	A,(0A8H)
+	ADD	A,50H	; "P"
+	JR	NC,J$0436
+;
+	LD	HL,I.0000
+	ADD	HL,SP
+	LD	A,H
+	OUT	(0A8H),A
+	LD	A,L
+	LD	(D.FFFF),A
+	LD	A,C
+	RLCA
+	RLCA
+	RLCA
+	RLCA
+	LD	C,A
+	LD	DE,D.FFFF
+	IN	A,(0A8H)
+	AND	3FH	; "?"
+J$04A2:	OUT	(0A8H),A
+	LD	B,00H
+	RLC	C
+	JR	NC,J$04B4
+;
+	INC	B
+	LD	A,(D.FFFF)
+	CPL
+	AND	3FH	; "?"
+J$04B1:	LD	(D.FFFF),A
+J$04B4:	LD	HL,I$FE00
+J.04B7:	LD	A,(HL)
+	CPL
+	LD	(HL),A
+	CP	(HL)
+	CPL
+	LD	(HL),A
+	JR	NZ,J$04C8
+;
+	INC	L
+	JR	NZ,J.04B7
+;
+	DEC	H
+	LD	A,H
+	CP	0C0H
+	JR	NC,J.04B7
+;
+J$04C8:	LD	L,00H
+	INC	H
+	LD	A,L
+	SUB	E
+	LD	A,H
+	SBC	A,D
+	JR	NC,J$04DB
+;
+	EX	DE,HL
+	LD	A,(D.FFFF)
+	CPL
+	LD	L,A
+	IN	A,(0A8H)
+	LD	H,A
+	LD	SP,HL
+J$04DB:	LD	A,B
+	AND	A
+	JR	Z,J$04E7
+;
+	LD	A,(D.FFFF)
+	CPL
+	ADD	A,40H	; "@"
+	JR	NC,J$04B1
+;
+J$04E7:	IN	A,(0A8H)
+	ADD	A,40H	; "@"
+	JR	NC,J$04A2
+;
+	JP	J$7B61
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.04F0:	LD	A,(D.FBB1)
+	AND	A
+	RET	NZ
+;
+	PUSH	HL
+	LD	HL,D.FC9B
+	DI
+	LD	A,(HL)
+	EI
+	LD	(HL),00H
+	POP	HL
+	AND	A
+	RET	Z
+;
+	CP	03H	; 3 
+	JR	Z,J$0521
+;
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C.0A37
+;
+	LD	HL,D.FC9B
+J$050E:	DI
+	LD	A,(HL)
+	EI
+	LD	(HL),00H
+	AND	A
+	JR	Z,J$050E
+;
+	PUSH	AF
+	CALL	C.0A84
+;
+	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	CP	03H	; 3 
+	RET	NZ
+;
+J$0521:	PUSH	HL
+	CALL	C.055D
+;
+	CALL	C.0549
+;
+	JR	NC,J$0534
+;
+	LD	HL,D.FC6A
+	DI
+	CALL	C.0EF1
+;
+	EI
+	POP	HL
+	RET
+;
+;	-----------------
+J$0534:	CALL	C.089E
+;
+	LD	A,(D.FCC1)
+	LD	H,40H	; "@"
+	CALL	C.0333
+;
+	POP	HL
+	JP	J$0F98
+;
+;	-----------------
+?.0543:	DEFB	0,0
+	PUSH	BC
+	JP	J.63E6
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0549:	LD	A,(D.FC6A)
+	RRCA
+	RET	NC
+;
+	LD	HL,(D$FC6B)
+	LD	A,H
+	OR	L
+	RET	Z
+;
+	LD	HL,(D.F41C)
+	INC	HL
+	LD	A,H
+	OR	L
+	RET	Z
+;
+	SCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.055D:	LD	HL,(D.F3F8)
+	LD	(D.F3FA),HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0564:	IN	A,(0AAH)
+	AND	0F0H
+	OR	07H	; 7 
+	OUT	(0AAH),A
+	IN	A,(0A9H)
+	AND	10H	; 16 
+	RET	NZ
+;
+	IN	A,(0AAH)
+	DEC	A
+	OUT	(0AAH),A
+	IN	A,(0A9H)
+	AND	02H	; 2 
+	RET	NZ
+;
+	PUSH	HL
+	LD	HL,(D.F3F8)
+	LD	(D.F3FA),HL
+	POP	HL
+	LD	A,(D.FBE1)
+	AND	0EFH
+	LD	(D.FBE1),A
+	LD	A,14H	; 20 
+	CALL	C$141C
+	SCF
+	RET
+;
+;	-----------------
+J$0592:	LD	A,07H	; 7 
+	LD	E,80H
+	CALL	C.1102
+;
+	LD	A,0FH	; 15 
+	LD	E,0CFH
+	CALL	C.1102
+;
+	LD	A,0BH	; 11 
+	LD	E,A
+	CALL	C.1102
+;
+	CALL	C.110C
+;
+	AND	40H	; "@"
+	LD	(D.FCAD),A
+	LD	A,0FFH
+	OUT	(90H),A
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.05B2:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	LD	HL,D.FB3F
+	LD	B,71H	; "q"
+	XOR	A
+J$05BC:	LD	(HL),A
+	INC	HL
+	DJNZ	J$05BC
+;
+	LD	DE,I$F975
+	LD	B,7FH
+	LD	HL,DBUF
+J$05C8:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	CALL	C$14D8
+;
+	POP	AF
+	ADD	A,08H	; 8 
+	LD	E,00H
+	CALL	C.1102
+;
+	SUB	08H	; 8 
+	PUSH	AF
+	LD	L,0FH	; 15 
+	CALL	C.0C11
+;
+	EX	DE,HL
+	LD	HL,I$05FD
+	LD	BC,CPMADR
+	LDIR
+	POP	AF
+	POP	BC
+	POP	HL
+	POP	DE
+	ADD	HL,DE
+	EX	DE,HL
+	INC	A
+	CP	03H	; 3 
+	JR	C,J$05C8
+;
+	LD	A,07H	; 7 
+	LD	E,0B8H
+	CALL	C.1102
+;
+	JP	J.0937
+;
+;	-----------------
+I$05FD:	INC	B
+	INC	B
+	LD	A,B
+	ADC	A,B
+	RST	38H
+	NOP
+J$0603:	LD	A,(D.F3E0)
+	OR	40H	; "@"
+	JR	J$060F
+;
+;	-----------------
+J$060A:	LD	A,(D.F3E0)
+	AND	0BFH
+J$060F:	LD	B,A
+	LD	C,01H	; 1 
+J.0612:	LD	A,C
+	AND	A
+	JR	NZ,J$061D
+;
+	LD	A,(D.F3DF)
+	XOR	B
+	RRCA
+	JR	NC,J.0629
+;
+J$061D:	CP	08H	; 8 
+	JR	C,J.0629
+;
+	PUSH	IX
+	LD	IX,I$012D
+	JR	J.0644
+;
+;	-----------------
+J.0629:	LD	A,B
+	DI
+	OUT	(99H),A
+	LD	A,C
+	OR	80H
+	EI
+	OUT	(99H),A
+	PUSH	HL
+	LD	A,B
+	LD	B,00H
+	LD	HL,D.F3DF
+	ADD	HL,BC
+	LD	(HL),A
+	POP	HL
+	RET
+;
+;	-----------------
+J$063E:	PUSH	IX
+	LD	IX,I$00D5
+J.0644:	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$0647:	PUSH	IX
+	LD	IX,I$00D9
+	JR	J.0644
+;
+;	-----------------
+J$064F:	PUSH	IX
+	LD	IX,I$00DD
+	JR	J.0644
+;
+;	-----------------
+J$0657:	PUSH	IX
+	LD	IX,I$00E1
+	JR	J.0644
+;
+;	-----------------
+J$065F:	PUSH	IX
+	LD	IX,I$00E5
+	JR	J.0644
+;
+;	-----------------
+J$0667:	PUSH	IX
+	LD	IX,I$00E9
+	JR	J.0644
+;
+;	-----------------
+J$066F:	PUSH	IX
+	LD	IX,I$00ED
+	JR	J.0644
+;
+;	-----------------
+J$0677:	PUSH	IX
+	LD	IX,I$00F1
+	JR	J.0644
+;
+;	-----------------
+J$067F:	PUSH	IX
+	LD	IX,I$00F5
+	JR	J.0644
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0687:	EX	DE,HL
+	LD	A,C
+	OR	A
+	LD	A,B
+	LD	B,C
+	RET	Z
+;
+	INC	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.068F:	EX	DE,HL
+	LD	A,(D.FCAF)
+	SUB	05H	; 5 
+	JR	C,J$06A6
+;
+	AND	02H	; 2 
+	LD	A,H
+	JR	NZ,J$069D
+;
+	RRA
+J$069D:	RRA
+	LD	H,A
+	LD	A,00H
+	LD	L,A
+	ADC	A,A
+	ADD	HL,DE
+	LD	D,A
+	RET
+;
+;	-----------------
+J$06A6:	LD	D,00H
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.06A9:	PUSH	BC
+	LD	B,A
+	LD	A,(D.FCAF)
+I$06AE:	CP	05H	; 5 
+	LD	A,B
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.06B3:	PUSH	BC
+	PUSH	DE
+	PUSH	HL
+	LD	A,(D.FAF6)
+	AND	A
+	LD	D,A
+	CALL	NZ,C.068F
+;
+	LD	A,H
+	AND	3FH	; "?"
+	OR	40H	; "@"
+	JR	J$06D3
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.06C5:	PUSH	BC
+	PUSH	DE
+	PUSH	HL
+	LD	A,(D.FAF6)
+	AND	A
+	LD	D,A
+	CALL	NZ,C.068F
+;
+	LD	A,H
+	AND	3FH	; "?"
+J$06D3:	PUSH	AF
+	LD	A,H
+	AND	0C0H
+	OR	D
+	RLCA
+	RLCA
+	DI
+	OUT	(99H),A
+	LD	A,8EH
+	OUT	(99H),A
+	LD	A,L
+	OUT	(99H),A
+	POP	AF
+	EI
+	OUT	(99H),A
+	POP	HL
+	POP	DE
+	POP	BC
+	RET
+;
+;	-----------------
+J$06EC:	LD	L,A
+	LD	H,00H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	CALL	C.070C
+;
+	CP	08H	; 8 
+	JR	Z,J$06FB
+;
+	ADD	HL,HL
+	ADD	HL,HL
+J$06FB:	EX	DE,HL
+	LD	HL,(D$F926)
+	ADD	HL,DE
+	RET
+;
+;	-----------------
+J$0701:	LD	L,A
+	LD	H,00H
+	ADD	HL,HL
+	ADD	HL,HL
+	EX	DE,HL
+	LD	HL,(D$F928)
+	ADD	HL,DE
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.070C:	LD	A,(D.F3E0)
+	RRCA
+	RRCA
+	LD	A,08H	; 8 
+	RET	NC
+;
+	LD	A,20H	; " "
+	RET
+;
+;	-----------------
+?.0717:	CALL	C$FDC7
+;
+	LD	HL,(D.F924)
+	CALL	C.07F4
+;
+	LD	A,(D.F91F)
+	LD	HL,(D.F920)
+	LD	BC,I$0800
+	PUSH	AF
+J$072A:	POP	AF
+	PUSH	AF
+	PUSH	BC
+	DI
+	CALL	C.01F5
+;
+	EI
+	POP	BC
+	OUT	(98H),A
+	INC	HL
+	DEC	BC
+	LD	A,C
+	OR	B
+	JR	NZ,J$072A
+;
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.073D:	LD	A,(D.FCAF)
+	CP	04H	; 4 
+	JR	NC,J.075A
+;
+	LD	A,(D.FAFC)
+	AND	08H	; 8 
+	JR	NZ,J.075A
+;
+	CALL	C.0808
+;
+	EX	(SP),HL
+	EX	(SP),HL
+J$0750:	IN	A,(98H)
+	LD	(DE),A
+	INC	DE
+	DEC	BC
+	LD	A,C
+	OR	B
+	JR	NZ,J$0750
+;
+	RET
+;
+;	-----------------
+J.075A:	CALL	C.06C5
+;
+	CALL	C.0687
+;
+	LD	C,98H
+J$0762:	INIR
+	DEC	A
+	JR	NZ,J$0762
+;
+	EX	DE,HL
+	RET
+;
+;	-----------------
+J$0769:	PUSH	AF
+	CALL	C.06B3
+;
+	EX	(SP),HL
+	EX	(SP),HL
+	POP	AF
+	OUT	(98H),A
+	RET
+;
+;	-----------------
+?.0773:	DEFB	0,0,0,0
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0777:	PUSH	IX
+	LD	IX,I$0115
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0780:	EX	DE,HL
+	LD	A,(D.FCAF)
+	CP	04H	; 4 
+	JR	NC,J.079C
+;
+	LD	A,(D.FAFC)
+	AND	08H	; 8 
+	JR	NZ,J.079C
+;
+	CALL	C.07F4
+;
+J$0792:	LD	A,(DE)
+	OUT	(98H),A
+	INC	DE
+	DEC	BC
+	LD	A,C
+	OR	B
+	JR	NZ,J$0792
+;
+	RET
+;
+;	-----------------
+J.079C:	CALL	C.06B3
+;
+	CALL	C.0687
+;
+	LD	C,98H
+J$07A4:	OTIR
+	DEC	A
+	JR	NZ,J$07A4
+;
+	EX	DE,HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$07AB:	LD	H,00H
+	LD	L,A
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	EX	DE,HL
+	LD	HL,(D.F920)
+	ADD	HL,DE
+	LD	DE,I.FC40
+	LD	B,08H	; 8 
+J$07BB:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	A,(D.F91F)
+	CALL	C.01F5
+;
+	EI
+	POP	BC
+	POP	DE
+	POP	HL
+	LD	(DE),A
+	INC	DE
+	INC	HL
+	DJNZ	J$07BB
+;
+	RET
+;
+;	-----------------
+?.07CE:	PUSH	IX
+	LD	IX,I$0119
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.07D7:	PUSH	AF
+	CALL	C.07F4
+;
+	EX	(SP),HL
+	EX	(SP),HL
+	POP	AF
+	OUT	(98H),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.07E1:	CALL	C.0808
+;
+	EX	(SP),HL
+	EX	(SP),HL
+	IN	A,(98H)
+	RET
+;
+;	-----------------
+J$07E9:	CALL	C.06C5
+;
+	EX	(SP),HL
+	EX	(SP),HL
+	IN	A,(98H)
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.07F1:	CALL	C.0B98
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.07F4:	XOR	A
+	DI
+	OUT	(99H),A
+I$07F8:	LD	A,8EH
+	OUT	(99H),A
+	LD	A,L
+	OUT	(99H),A
+	LD	A,H
+I$0800:	AND	3FH	; "?"
+	OR	40H	; "@"
+	OUT	(99H),A
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0808:	XOR	A
+	DI
+	OUT	(99H),A
+	LD	A,8EH
+	OUT	(99H),A
+	LD	A,L
+	OUT	(99H),A
+	LD	A,H
+	AND	3FH	; "?"
+	OUT	(99H),A
+	EI
+	RET
+;
+;	-----------------
+J$081A:	LD	A,(D.FCAF)
+	DEC	A
+	JP	M,J$0881
+;
+	PUSH	AF
+	CALL	C$088E
+;
+	POP	AF
+	RET	NZ
+;
+	LD	A,(D.F3E9)
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	LD	HL,I.F3EA
+	OR	(HL)
+	LD	HL,(D$F3BF)
+	LD	BC,C.0020
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0838:	PUSH	AF
+	JR	J$0841
+;
+;	-----------------
+J$083B:	PUSH	AF
+	CALL	C.06A9
+J$083E	EQU	$-1
+;
+	JR	C,J$0853
+;
+J$0841:	CALL	C.06B3
+;
+	LD	A,C
+	OR	A
+	JR	Z,J$0849
+;
+	INC	B
+J$0849:	POP	AF
+J.084A:	OUT	(98H),A
+	DEC	C
+	JP	NZ,J.084A
+;
+	DJNZ	J.084A
+;
+	RET
+;
+;	-----------------
+J$0853:	POP	AF
+	PUSH	HL
+	PUSH	DE
+	LD	E,A
+	LD	A,H
+	AND	3FH	; "?"
+	LD	H,A
+	PUSH	HL
+	ADD	HL,BC
+	DEC	HL
+	LD	A,H
+	CP	40H	; "@"
+	POP	HL
+	JR	C,J$087A
+;
+	PUSH	BC
+	XOR	A
+	SUB	L
+	LD	C,A
+	LD	A,40H	; "@"
+	SBC	A,H
+	LD	B,A
+	LD	A,E
+	CALL	C.0838
+;
+	POP	BC
+	ADD	HL,BC
+	LD	C,L
+	LD	A,H
+	SUB	40H	; "@"
+	LD	B,A
+	LD	HL,I.0000
+J$087A:	LD	A,E
+	CALL	C.0838
+;
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+J$0881:	LD	A,(D.F3E9)
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	LD	HL,I.F3EA
+	OR	(HL)
+	JR	J$0891
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$088E:	LD	A,(D$F3EB)
+J$0891:	LD	B,A
+	LD	C,07H	; 7 
+	JP	J.0612
+;
+;	-----------------
+J$0897:	RET	NZ
+;
+	PUSH	HL
+	CALL	C$0777
+;
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.089E:	CALL	C.0B4E
+;
+	RET	C
+;
+	LD	A,(D$FCB0)
+	CALL	C$FDBD
+;
+	PUSH	IX
+	LD	IX,I$01B5
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$08B1:	PUSH	IX
+	LD	IX,I$00D1
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.08BA:	CALL	C$FFB6
+;
+	PUSH	AF
+J$08BE:	CALL	C.0564
+;
+	JR	C,J$08D5
+;
+	CALL	C.08E1
+;
+I$08C6:	JR	Z,J$08BE
+;
+	POP	AF
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$08C9:	PUSH	AF
+	OUT	(91H),A
+	XOR	A
+	OUT	(90H),A
+	DEC	A
+	OUT	(90H),A
+	POP	AF
+	AND	A
+	RET
+;
+;	-----------------
+J$08D5:	XOR	A
+	LD	(D.F415),A
+	LD	A,0DH	; 13 
+	CALL	C$08C9
+;
+	POP	AF
+	SCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.08E1:	CALL	C$FFBB
+;
+	IN	A,(90H)
+	RRCA
+	RRCA
+	CCF
+	SBC	A,A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.08EB:	LD	A,1BH
+	RST	18H
+;
+	LD	A,59H	; "Y"
+	RST	18H
+;
+	LD	A,L
+	ADD	A,1FH
+	RST	18H
+;
+	LD	A,H
+	ADD	A,1FH
+	RST	18H
+;
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.08FA:	PUSH	HL
+	PUSH	AF
+	LD	HL,I$FCA6
+	XOR	A
+	CP	(HL)
+	LD	(HL),A
+	JR	Z,J$0911
+;
+	POP	AF
+	SUB	40H	; "@"
+	CP	20H	; " "
+	JR	C,J$090F
+;
+	ADD	A,40H	; "@"
+J$090D:	CP	A
+	SCF
+J$090F:	POP	HL
+	RET
+;
+;	-----------------
+J$0911:	POP	AF
+	CP	01H	; 1 
+	JR	NZ,J$090D
+;
+	LD	(HL),A
+	POP	HL
+	RET
+;
+;	-----------------
+J.0919:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	CALL	C$FDA4
+;
+	CALL	C.0B4E
+;
+	JR	NC,J.0937
+;
+	CALL	C.0A8B
+;
+	POP	AF
+	PUSH	AF
+	CALL	C.093C
+;
+	CALL	C.0A3E
+;
+	LD	A,(D.F3DD)
+	DEC	A
+	LD	(D$F661),A
+J.0937:	POP	AF
+J.0938:	POP	BC
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.093C:	CALL	C.08FA
+;
+	RET	NC
+;
+	LD	C,A
+	JR	NZ,J$0950
+;
+	LD	HL,D.FCA7
+	LD	A,(HL)
+	AND	A
+	JP	NZ,J$09EC
+;
+	LD	A,C
+	CP	20H	; " "
+	JR	C,J$0971
+;
+J$0950:	LD	HL,(D.F3DC)
+	CP	7FH
+	JP	Z,J$0AFA
+;
+	CALL	C.0B8D
+;
+	CALL	C.0AA1
+;
+	RET	NZ
+;
+	XOR	A
+	CALL	C$0BDB
+;
+	LD	H,01H	; 1 
+	CALL	C$0ABE
+;
+	RET	NZ
+;
+	CALL	C.0AC6
+;
+	LD	L,01H	; 1 
+	JP	C.0AE5
+;
+;	-----------------
+J$0971:	LD	HL,C.098A
+	LD	C,0CH	; 12 
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0976:	INC	HL
+	INC	HL
+	AND	A
+	DEC	C
+	RET	M
+;
+	CP	(HL)
+	INC	HL
+	JR	NZ,C.0976
+;
+	LD	C,(HL)
+	INC	HL
+	LD	B,(HL)
+	LD	HL,(D.F3DC)
+	CALL	C.098A
+;
+	XOR	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.098A:	PUSH	BC
+	RET
+;
+;	-----------------
+?.098C:	RLCA
+	INC	DE
+	LD	DE,I$A908
+	LD	A,(BC)
+	ADD	HL,BC
+	ADC	A,0AH	; 10 
+	LD	A,(BC)
+	LD	H,L
+	ADD	HL,BC
+	DEC	BC
+	CALL	C,C.0C0A
+;
+	ADC	A,07H	; 7 
+	DEC	C
+	SBC	A,0AH	; 10 
+	DEC	DE
+	AND	09H	; 9 
+	INC	E
+	CP	B
+	LD	A,(BC)
+	DEC	E
+	XOR	C
+	LD	A,(BC)
+	LD	E,0B4H
+	LD	A,(BC)
+	RRA
+I$09AE:	CP	(HL)
+	LD	A,(BC)
+	LD	L,D
+	ADC	A,07H	; 7 
+	LD	B,L
+	ADC	A,07H	; 7 
+	LD	C,E
+	DEC	B
+	DEC	BC
+	LD	C,D
+	ADD	HL,DE
+	DEC	BC
+	LD	L,H
+	INC	BC
+	DEC	BC
+	LD	C,H
+	XOR	0AH	; 10 
+	LD	C,L
+	JP	PO,J$590A
+;
+	EX	(SP),HL
+	ADD	HL,BC
+	LD	B,C
+	OR	H
+	LD	A,(BC)
+	LD	B,D
+	CP	(HL)
+	LD	A,(BC)
+	LD	B,E
+	AND	C
+	LD	A,(BC)
+	LD	B,H
+	OR	D
+	LD	A,(BC)
+	LD	C,B
+	CALL	C,C$780A
+;
+	ADD	IX,BC
+	LD	A,C
+	RET	PO
+;
+	ADD	HL,BC
+	LD	A,01H	; 1 
+	LD	BC,I$023E
+	LD	BC,I$043E
+	LD	BC,I$FF3E
+	LD	(D.FCA7),A
+	RET
+;
+;	-----------------
+J$09EC:	JP	P,J$09FA
+;
+	LD	(HL),00H
+	LD	A,C
+	LD	HL,I$09AE
+	LD	C,0FH	; 15 
+	JP	C.0976
+;
+;	-----------------
+J$09FA:	DEC	A
+	JR	Z,J$0A1B
+;
+	DEC	A
+	JR	Z,J$0A25
+;
+	DEC	A
+	LD	(HL),A
+	LD	A,(D.F3B0)
+	LD	DE,D.F3DD
+	JR	Z,J$0A10
+;
+	LD	(HL),03H	; 3 
+	CALL	C.0BE2
+;
+	DEC	DE
+J$0A10:	LD	B,A
+	LD	A,C
+	SUB	20H	; " "
+	CP	B
+	INC	A
+	LD	(DE),A
+	RET	C
+;
+	LD	A,B
+	LD	(DE),A
+	RET
+;
+;	-----------------
+J$0A1B:	LD	(HL),A
+	LD	A,C
+	SUB	34H	; "4"
+	JR	Z,J$0A2C
+;
+	DEC	A
+	JR	Z,J$0A33
+;
+	RET
+;
+;	-----------------
+J$0A25:	LD	(HL),A
+	LD	A,C
+	SUB	34H	; "4"
+	JR	NZ,J$0A30
+;
+	INC	A
+J$0A2C:	LD	(D.FCAA),A
+	RET
+;
+;	-----------------
+J$0A30:	DEC	A
+	RET	NZ
+;
+	INC	A
+J$0A33:	LD	(D.FCA9),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0A37:	LD	A,(D.FCA9)
+	AND	A
+	RET	NZ
+;
+	JR	J$0A43
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0A3E:	LD	A,(D.FCA9)
+	AND	A
+	RET	Z
+;
+J$0A43:	CALL	C$FDA9
+;
+	CALL	C.0B4E
+;
+	RET	NC
+;
+	LD	HL,(D.F3DC)
+	PUSH	HL
+	CALL	C.0B83
+;
+	LD	(D.FBCC),A
+	LD	L,A
+	LD	H,00H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	EX	DE,HL
+	LD	HL,(D.F924)
+	PUSH	HL
+	ADD	HL,DE
+	CALL	C$0B54
+;
+	LD	HL,I$FC1F
+	LD	B,08H	; 8 
+	LD	A,(D.FCAA)
+	AND	A
+	JR	Z,J.0A70
+;
+	LD	B,03H	; 3 
+J.0A70:	LD	A,(HL)
+	CPL
+	LD	(HL),A
+	DEC	HL
+	DJNZ	J.0A70
+;
+	POP	HL
+	LD	BC,I$07F8
+	ADD	HL,BC
+	CALL	C$0B6B
+;
+	POP	HL
+	LD	C,0FFH
+	JP	C.0B8D
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0A84:	LD	A,(D.FCA9)
+	AND	A
+	RET	NZ
+;
+	JR	J$0A90
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0A8B:	LD	A,(D.FCA9)
+	AND	A
+	RET	Z
+;
+J$0A90:	CALL	C$FDAE
+;
+	CALL	C.0B4E
+;
+	RET	NC
+;
+	LD	HL,(D.F3DC)
+	LD	A,(D.FBCC)
+	LD	C,A
+	JP	C.0B8D
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0AA1:	LD	A,(D.F3B0)
+	CP	H
+	RET	Z
+;
+	INC	H
+	JR	C.0AC6
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0AA9:	CALL	C$0AB2
+;
+	RET	NZ
+;
+	LD	A,(D.F3B0)
+	LD	H,A
+	LD	DE,I$3E25
+C$0AB2	EQU	$-2
+	DEC	L
+	RET	Z
+;
+	JR	C.0AC6
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0AB8:	CALL	C.0AA1
+;
+	RET	NZ
+;
+	LD	H,01H	; 1 
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0ABE:	CALL	C.0BE2
+;
+	CP	L
+	RET	Z
+;
+	JR	C,J$0ACA
+;
+	INC	L
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0AC6:	LD	(D.F3DC),HL
+	RET
+;
+;	-----------------
+J$0ACA:	DEC	L
+	XOR	A
+	JR	C.0AC6
+;
+;	-----------------
+J$0ACE:	LD	A,20H	; " "
+	CALL	C.093C
+;
+	LD	A,(D.F3DD)
+	DEC	A
+	AND	07H	; 7 
+	JR	NZ,J$0ACE
+;
+	RET
+;
+;	-----------------
+?.0ADC:	LD	L,01H	; 1 
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0ADE:	LD	H,01H	; 1 
+	JR	C.0AC6
+;
+;	-----------------
+?.0AE2:	CALL	C.0ADE
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0AE5:	PUSH	IX
+	LD	IX,I$0121
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+?.0AEE:	CALL	C.0ADE
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0AF1:	PUSH	IX
+	LD	IX,I$0125
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$0AFA:	CALL	C.0AA9
+;
+	RET	Z
+;
+	LD	C,20H	; " "
+	JP	C.0B8D
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0B03:	LD	H,01H	; 1 
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0B05:	CALL	C.0BD9
+;
+	PUSH	HL
+	CALL	C.07F1
+;
+	POP	HL
+J$0B0D:	LD	A,20H	; " "
+	OUT	(98H),A
+	INC	H
+	LD	A,(D.F3B0)
+	CP	H
+	JR	NC,J$0B0D
+;
+	RET
+;
+;	-----------------
+J$0B19:	PUSH	HL
+	CALL	C.0B05
+;
+	POP	HL
+	CALL	C.0BE2
+;
+	CP	L
+	RET	C
+;
+	RET	Z
+;
+	LD	H,01H	; 1 
+	INC	L
+	JR	J$0B19
+;
+;	-----------------
+J$0B29:	CALL	C$FDB8
+;
+	XOR	A
+	CALL	C$0B4B
+;
+	RET	NC
+;
+	PUSH	HL
+	LD	HL,(D.F3B1)
+	CALL	C$0B03
+;
+	POP	HL
+	RET
+;
+;	-----------------
+J$0B3A:	LD	A,(D.F3DE)
+	AND	A
+	RET	Z
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0B3F:	CALL	C$FDB3
+;
+	PUSH	IX
+	LD	IX,I$011D
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0B4B:	LD	(D.F3DE),A
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0B4E:	LD	A,(D.FCAF)
+	CP	02H	; 2 
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0B54:	PUSH	HL
+	LD	C,08H	; 8 
+	JR	J$0B61
+;
+;	-----------------
+?.0B59:	PUSH	HL
+	CALL	C.0B96
+;
+	LD	A,(D.F3B0)
+	LD	C,A
+J$0B61:	LD	B,00H
+	LD	DE,I.FC18
+	CALL	C.073D
+;
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0B6B:	PUSH	HL
+	LD	C,08H	; 8 
+	JR	J$0B78
+;
+;	-----------------
+?.0B70:	PUSH	HL
+	CALL	C.0B96
+;
+	LD	A,(D.F3B0)
+	LD	C,A
+J$0B78:	LD	B,00H
+	EX	DE,HL
+	LD	HL,I.FC18
+	CALL	C.0780
+;
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0B83:	PUSH	HL
+	CALL	C.0B98
+;
+	CALL	C.07E1
+;
+	LD	C,A
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0B8D:	PUSH	HL
+	CALL	C.07F1
+;
+	LD	A,C
+	OUT	(98H),A
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0B96:	LD	H,01H	; 1 
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0B98:	PUSH	BC
+	DEC	H
+	DEC	L
+	LD	E,H
+	LD	H,00H
+	LD	D,H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	LD	C,L
+	LD	B,H
+	ADD	HL,HL
+	ADD	HL,HL
+	LD	A,(D.FCAF)
+	AND	A
+	LD	A,(D.F3B0)
+	JR	Z,J$0BB3
+;
+	SBC	A,22H	; """
+	JR	J.0BC0
+;
+;	-----------------
+J$0BB3:	CP	29H	; ")"
+	JR	C,J$0BBD
+;
+	ADD	HL,BC
+	ADD	HL,HL
+	SBC	A,52H	; "R"
+	JR	J.0BC0
+;
+;	-----------------
+J$0BBD:	ADD	HL,BC
+	SBC	A,2AH	; "*"
+J.0BC0:	ADD	HL,DE
+	CPL
+	AND	A
+	RRA
+	LD	E,A
+	ADD	HL,DE
+	EX	DE,HL
+	LD	HL,(D$F922)
+	ADD	HL,DE
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0BCD:	PUSH	HL
+	LD	DE,D.FBB1
+	LD	H,00H
+	ADD	HL,DE
+	LD	A,(HL)
+	EX	DE,HL
+	POP	HL
+	AND	A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0BD9:	LD	A,0AFH
+C$0BDA	EQU	$-1
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0BDB:	PUSH	AF
+	CALL	C.0BCD
+;
+	POP	AF
+	LD	(DE),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0BE2:	LD	A,(D.F3DE)
+	PUSH	HL
+	LD	HL,D.F3B1
+	ADD	A,(HL)
+	POP	HL
+	RET
+;
+;	-----------------
+J$0BEC:	LD	C,A
+	DI
+	IN	A,(0AAH)
+	AND	0F0H
+	ADD	A,C
+	OUT	(0AAH),A
+	EI
+	IN	A,(0A9H)
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0BF9:	CALL	C$FEDF
+;
+	PUSH	HL
+	LD	HL,(D$F864)
+	LD	A,L
+	OR	H
+	POP	HL
+	RET
+;
+;	-----------------
+J$0C04:	LD	A,H
+	SUB	D
+	RET	NZ
+;
+	LD	A,L
+	SUB	E
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0C0A:	LD	L,02H	; 2 
+	JR	C.0C11
+;
+;	-----------------
+J$0C0E:	LD	A,(D$FB38)
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0C11:	PUSH	DE
+	LD	DE,D.FB41
+	LD	H,00H
+	ADD	HL,DE
+	OR	A
+	JR	Z,J$0C22
+	LD	DE,I$0025
+J$0C1E:	ADD	HL,DE
+	DEC	A
+	JR	NZ,J$0C1E
+J$0C22:	POP	DE
+	RET
+
+J$0C24:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	CALL	C.1070			; hangul1 ROM ?
+	CALL	NZ,C$1122		; yep, hangul CNVCHR
+	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	PUSH	IX
+	LD	IX,I$0089		; GRPPRT
+	JP	J.0295			; SUBROM
+
+?.0C3B:	NOP
+
+J$0C3C:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	EXX
+	EX	AF,AF'
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	PUSH	IY
+	PUSH	IX
+	CALL	C$FD9A
+;
+	CALL	C$1479
+;
+	JP	P,J.0D02
+;
+	CALL	C$FD9F
+;
+	EI
+	LD	(D$F3E7),A
+	AND	20H	; " "
+	LD	HL,I$FC6D
+	CALL	NZ,C.0EF1
+;
+	LD	HL,(D.FCA2)
+	DEC	HL
+	LD	A,H
+	OR	L
+	JR	NZ,J$0C73
+;
+	LD	HL,I$FC7F
+	CALL	C.0EF1
+;
+	LD	HL,(D$FCA0)
+J$0C73:	LD	(D.FCA2),HL
+	LD	HL,(D.FC9E)
+	INC	HL
+	LD	(D.FC9E),HL
+	LD	A,(D.FB3F)
+	LD	C,A
+	XOR	A
+J$0C82:	RR	C
+	PUSH	AF
+	PUSH	BC
+	CALL	C,C$1131
+;
+	POP	BC
+	POP	AF
+	INC	A
+	CP	03H	; 3 
+	JR	C,J$0C82
+;
+	LD	HL,I$F3F6
+	DEC	(HL)
+	JR	NZ,J.0D02
+;
+	LD	(HL),02H	; 2 
+	XOR	A
+	CALL	C.1202
+;
+	AND	30H	; "0"
+	PUSH	AF
+	LD	A,01H	; 1 
+	CALL	C.1202
+;
+	AND	30H	; "0"
+	RLCA
+	RLCA
+	POP	BC
+	OR	B
+	PUSH	AF
+	CALL	C.121C
+;
+	AND	01H	; 1 
+	POP	BC
+	OR	B
+	LD	C,A
+	LD	HL,I$F3E8
+	XOR	(HL)
+	AND	(HL)
+	LD	(HL),C
+	LD	C,A
+	RRCA
+	LD	HL,I$FC70
+	CALL	C,C.0EF1
+;
+	RL	C
+	LD	HL,I$FC7C
+	CALL	C,C.0EF1
+;
+	RL	C
+	LD	HL,I$FC76
+	CALL	C,C.0EF1
+;
+	RL	C
+	LD	HL,I$FC79
+	CALL	C,C.0EF1
+;
+	RL	C
+	LD	HL,I$FC73
+	CALL	C,C.0EF1
+;
+	XOR	A
+	LD	(D.FBD9),A
+	CALL	C$0D12
+;
+	JR	NZ,J.0D02
+;
+	LD	HL,D.F3F7
+I$0CEC	EQU	$-1
+	DEC	(HL)
+	JR	NZ,J.0D02
+;
+	LD	(HL),01H	; 1 
+	LD	HL,I.FBDA
+	LD	DE,I$FBDB
+	LD	BC,I$000A
+	LD	(HL),0FFH
+	LDIR
+	CALL	C.0D4E
+;
+J.0D02:	POP	IX
+	POP	IY
+	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	EX	AF,AF'
+	EXX
+	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0D12:	IN	A,(0AAH)
+	AND	0F0H
+	LD	C,A
+	LD	B,0BH	; 11 
+	LD	HL,I.FBE5
+J$0D1C:	LD	A,C
+	OUT	(0AAH),A
+	IN	A,(0A9H)
+	LD	(HL),A
+	INC	C
+	INC	HL
+	DJNZ	J$0D1C
+;
+	LD	A,(D$FBB0)
+	AND	A
+	JR	Z,J.0D3A
+;
+	LD	A,(D.FBEB)
+	CP	0E8H
+	JR	NZ,J.0D3A
+;
+	LD	IX,I$409B
+	JP	J.02BF
+;
+;	-----------------
+J.0D3A:	LD	DE,I.FBE5
+	LD	B,0BH	; 11 
+J$0D3F:	DEC	DE
+	DEC	HL
+	LD	A,(DE)
+	CP	(HL)
+	JR	NZ,J$0D49
+;
+	DJNZ	J$0D3F
+;
+	JR	C.0D4E
+;
+;	-----------------
+J$0D49:	LD	A,14H	; 20 
+	LD	(D.F3F7),A
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0D4E:	LD	B,0BH	; 11 
+	LD	HL,I.FBDA
+	LD	DE,I.FBE5
+J$0D56:	LD	A,(DE)
+	LD	C,A
+	XOR	(HL)
+	AND	(HL)
+	LD	(HL),C
+	CALL	NZ,C$0D89
+;
+	INC	DE
+	INC	HL
+	DJNZ	J$0D56
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0D62:	LD	HL,(D.F3FA)
+	LD	A,(D.F3F8)
+	SUB	L
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0D6A:	EI
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C.0B4E
+;
+	JR	NC,J$0D82
+;
+	LD	A,(D$FBCD)
+	LD	HL,D.FBEB
+	XOR	(HL)
+	LD	HL,D.F3DE
+	AND	(HL)
+	RRCA
+	CALL	C,C.0B3F
+;
+J$0D82:	CALL	C$0D62
+;
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$0D89:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	LD	A,0BH	; 11 
+	SUB	B
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	LD	C,A
+	LD	B,08H	; 8 
+	POP	AF
+J$0D97:	RRA
+	PUSH	BC
+	PUSH	AF
+	CALL	C,C$0E3B
+;
+	POP	AF
+	POP	BC
+	INC	C
+	DJNZ	J$0D97
+;
+	JP	J.0938
+;
+;	-----------------
+I$0DA5:	LD	A,(BC)
+	LD	H,A
+	LD	C,16H
+	AND	C
+	LD	C,30H	; "0"
+	LD	A,(HL)
+	LD	C,33H	; "3"
+	DJNZ	J$0DC0
+;
+	INC	(HL)
+	LD	(HL),0FH	; 15 
+	DEC	(HL)
+	RRA
+	RRCA
+	LD	A,(D$1438)
+	INC	A
+	DJNZ	J$0DCC
+;
+	DEC	A
+	LD	B,(HL)
+	RRCA
+J$0DC0:	LD	B,C
+	DJNZ	J$0DD2
+;
+	LD	B,D
+	LD	B,0FH	; 15 
+	RST	38H
+	DJNZ	J$0DD8
+;
+I$0DC9:	RST	38H
+	LD	HL,I.2322
+J$0DCC	EQU	$-1
+	INC	H
+	DEC	H
+	LD	H,27H	; "'"
+	JR	Z,J$0DFC
+J$0DD2	EQU	$-1
+;
+I$0DD3:	LD	D,L
+	RRCA
+	LD	D,L
+	RRCA
+	SUB	E
+J$0DD8:	LD	C,95H
+	LD	C,0FDH
+I$0DDB	EQU	$-1
+	DEC	C
+	POP	AF
+	DEC	C
+	PUSH	HL
+	DEC	C
+	EXX
+	DEC	C
+I$0DE3:	DEC	L
+	LD	E,(HL)
+	LD	E,H
+	LD	B,B
+	LD	E,E
+	DEC	SP
+	LD	A,(D.2C5D)
+	LD	L,2FH	; "/"
+	RST	38H
+	DEC	A
+	LD	A,(HL)
+	LD	A,H
+	LD	H,B
+	LD	A,E
+	DEC	HL
+	LD	HL,(D.3C7D)
+	LD	A,3FH	; "?"
+	LD	E,A
+	DEC	L
+J$0DFC:	LD	E,1CH
+	NOP
+	DEC	DE
+	DEC	SP
+	LD	A,(D$2C1D)
+	LD	L,2FH	; "/"
+	RST	38H
+	DEC	A
+	LD	E,1CH
+	NOP
+	DEC	DE
+	DEC	HL
+	LD	HL,(D$3C1D)
+	LD	A,3FH	; "?"
+	RRA
+	DEFB	0,0,0,0,0,0,0,0,0,0
+	DEC	DE
+	ADD	HL,BC
+	NOP
+	EX	AF,AF'
+	JR	J$0E30
+;
+;	-----------------
+?.0E23:	JR	NZ,J$0E31
+;
+	LD	(DE),A
+	LD	A,A
+	DEC	E
+	LD	E,1FH
+	INC	E
+	LD	HL,(D$2F2B)
+	JR	NC,J$0E61
+;
+J$0E30:	LD	(D.3433),A
+J$0E31	EQU	$-2
+	DEC	(HL)
+	LD	(HL),37H	; "7"
+	JR	C,J$0E71
+;
+	DEC	L
+	INC	L
+	LD	L,79H	; "y"
+C$0E3B	EQU	$-1
+	CP	0FFH
+	RET	Z
+;
+	LD	HL,I$0DA5
+	CALL	C$FDCC
+;
+	CP	30H	; "0"
+	JR	NC,J.0E5C
+;
+	LD	A,(D.FBEB)
+	RRCA
+	RRCA
+	JR	NC,J$0E5B
+;
+	RRCA
+	JP	NC,J$107D
+;
+	LD	A,(D.FCAC)
+	AND	A
+	JP	NZ,J$0F83
+;
+J$0E5B:	LD	A,C
+J.0E5C:	CP	(HL)
+	INC	HL
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+J$0E61:	INC	HL
+	PUSH	DE
+	RET	C
+;
+	POP	DE
+	JR	J.0E5C
+;
+;	-----------------
+?.0E67:	ADD	A,30H	; "0"
+	LD	B,A
+	LD	A,(D.FBEB)
+	RRCA
+	LD	A,B
+	JR	C,J.0E7B
+;
+J$0E71:	LD	B,00H
+	LD	HL,I$0DC9
+	ADD	HL,BC
+	LD	A,(HL)
+	CP	0FFH
+	RET	Z
+;
+J.0E7B:	JP	C.0F55
+;
+;	-----------------
+?.0E7E:	LD	A,(D.FBEB)
+	AND	03H	; 3 
+	ADD	A,A
+	LD	E,A
+	LD	D,00H
+	LD	HL,I$0DD3
+	ADD	HL,DE
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	LD	A,C
+	SUB	15H
+	JP	(HL)
+;
+;	-----------------
+?.0E93:	ADD	A,20H	; " "
+	LD	B,A
+	LD	A,(D.FCAB)
+	CPL
+	AND	20H	; " "
+	XOR	B
+	ADD	A,40H	; "@"
+	JR	J.0E7B
+;
+;	-----------------
+?.0EA1:	LD	HL,I$0DDB
+	LD	A,(D.FBEB)
+	AND	03H	; 3 
+	ADD	A,A
+	LD	E,A
+	LD	D,00H
+	ADD	HL,DE
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	LD	E,C
+	ADD	HL,DE
+	LD	A,(HL)
+	CP	0FFH
+	JP	NZ,C.0F55
+;
+	RET
+;
+;	-----------------
+J.0EBB:	LD	A,(D.FBEB)
+	RRCA
+	JR	C,J$0EC5
+;
+	LD	A,C
+	ADD	A,05H	; 5 
+	LD	C,A
+J$0EC5:	LD	E,C
+	LD	D,00H
+	LD	HL,I$FB99
+	ADD	HL,DE
+	LD	A,(HL)
+	AND	A
+	JR	NZ,J$0EE3
+;
+J$0ED0:	EX	DE,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	LD	DE,I$F52F
+	ADD	HL,DE
+	EX	DE,HL
+J$0EDA:	LD	A,(DE)
+	AND	A
+	RET	Z
+;
+	CALL	C.0F55
+;
+	INC	DE
+	JR	J$0EDA
+;
+;	-----------------
+J$0EE3:	LD	HL,(D.F41C)
+	INC	HL
+	LD	A,H
+	OR	L
+	JR	Z,J$0ED0
+;
+	LD	HL,I$FBAD
+	ADD	HL,DE
+	ADD	HL,DE
+	ADD	HL,DE
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0EF1:	LD	A,(HL)
+	AND	01H	; 1 
+	RET	Z
+;
+	LD	A,(HL)
+	OR	04H	; 4 
+	CP	(HL)
+	RET	Z
+;
+	LD	(HL),A
+	XOR	05H	; 5 
+	RET	NZ
+;
+	LD	A,(D.FBD8)
+	INC	A
+	LD	(D.FBD8),A
+	RET
+;
+;	-----------------
+?.0F06:	LD	A,(D.FBEB)
+	RRCA
+	LD	A,0CH	; 12 
+	SBC	A,00H
+	JR	C.0F55
+;
+;	-----------------
+?.0F10:	CALL	C$FDD1
+;
+	LD	E,A
+	LD	D,00H
+	LD	HL,I$0DE3
+	ADD	HL,DE
+	LD	A,(HL)
+	AND	A
+	RET	Z
+;
+	JR	C.0F55
+;
+;	-----------------
+?.0F1F:	LD	HL,D.FCAC
+	LD	A,(HL)
+	CPL
+	LD	(HL),A
+	LD	A,0FH	; 15 
+	OUT	(0A0H),A
+	IN	A,(0A2H)
+	AND	7FH
+	LD	B,A
+	LD	A,(HL)
+	CPL
+	AND	80H
+	OR	B
+	OUT	(0A1H),A
+	RET
+;
+;	-----------------
+?.0F36:	LD	HL,D.FCAB
+	LD	A,(HL)
+	CPL
+	LD	(HL),A
+	CPL
+J$0F3D:	AND	A
+	LD	A,0CH	; 12 
+	JR	Z,J$0F43
+;
+	INC	A
+J$0F43:	OUT	(0ABH),A
+	RET
+;
+;	-----------------
+?.0F46:	LD	A,(D.FBEB)
+	RRCA
+	RRCA
+	LD	A,03H	; 3 
+	JR	NC,J$0F50
+;
+	INC	A
+J$0F50:	LD	(D.FC9B),A
+	JR	C,J$0F64
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.0F55:	LD	HL,(D.F3F8)
+	LD	(HL),A
+	CALL	C.10C2
+;
+	LD	A,(D.F3FA)
+	CP	L
+	RET	Z
+;
+	LD	(D.F3F8),HL
+J$0F64:	LD	A,(D$F3DB)
+	AND	A
+	RET	Z
+;
+	LD	A,(D.FBD9)
+	AND	A
+	RET	NZ
+;
+	LD	A,0FH	; 15 
+	LD	(D.FBD9),A
+	OUT	(0ABH),A
+	LD	A,0AH	; 10 
+J$0F77:	DEC	A
+	JR	NZ,J$0F77
+;
+J$0F7A:	AND	A
+	LD	A,0EH	; 14 
+	JR	Z,J$0F80
+;
+	INC	A
+J$0F80:	OUT	(0ABH),A
+	RET
+;
+;	-----------------
+J$0F83:	LD	A,(D.FBEB)
+	RRCA
+	LD	HL,I$0FA6
+	JR	C,J$0F8F
+;
+	LD	HL,I$0FD6
+J$0F8F:	LD	B,00H
+	ADD	HL,BC
+	LD	A,(HL)
+	AND	A
+	RET	Z
+;
+	JP	C.0F55
+;
+;	-----------------
+J$0F98:	PUSH	HL
+	CALL	C$141F
+	POP	HL
+	XOR	A
+	LD	SP,(D$F6B1)
+	PUSH	BC
+	JP	J.63E6
+;
+;	-----------------
+I$0FA6:	JR	NC,J$0FD9
+;
+	LD	(D.3433),A
+	DEC	(HL)
+	LD	(HL),37H	; "7"
+	JR	C,J$0FE9
+;
+	DEC	L
+	LD	E,(HL)
+	LD	E,H
+	LD	B,B
+	LD	E,E
+	DEC	SP
+	LD	A,(D.2C5D)
+	LD	L,2FH	; "/"
+	NOP
+	ADC	A,H
+	AND	H
+	SUB	H
+	SUB	C
+	ADC	A,C
+	ADC	A,E
+	SBC	A,B
+	AND	C
+	SBC	A,E
+	SBC	A,L
+	SBC	A,C
+	AND	(HL)
+	AND	L
+	AND	E
+	SBC	A,D
+	SBC	A,(HL)
+	ADC	A,L
+	ADD	A,(HL)
+	ADC	A,B
+	ADC	A,A
+	SBC	A,A
+	SUB	A
+	SUB	D
+	SUB	(HL)
+	AND	D
+	SUB	L
+I$0FD6:	NOP
+	LD	HL,I.2322
+J$0FD9	EQU	$-1
+	INC	H
+	DEC	H
+	LD	H,27H	; "'"
+	JR	Z,J$1009
+;
+	DEC	A
+	LD	A,(HL)
+	LD	A,H
+	LD	H,B
+	LD	A,E
+	DEC	HL
+	LD	HL,(D.3C7D)
+J$0FE9:	LD	A,3FH	; "?"
+	LD	E,A
+	DEFB	0,0,0,0
+	ADC	A,D
+	DEFB	0,0,0,0,0,0,0,0,0
+	SBC	A,H
+	AND	B
+	ADC	A,(HL)
+	ADD	A,A
+	NOP
+	SUB	B
+	DEFB	0,0
+	SUB	E
+	DEFB	0,0,0
+
+;	  Subroutine change to korean screen mode
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$1006:	CALL	C.1070			; hangul1 ROM ?
+J$1009:	RET	Z			; nope, quit
+	PUSH	IX
+	LD	IX,I$4023		; change to korean screen mode
+	JR	J.103C			; execute hangul1
+
+;	  Subroutine hangul BIOS 0189H
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$1012:	CALL	C.1070			; hangul1 ROM ?
+	RET	Z			; nope, quit
+	PUSH	IX
+	LD	IX,I$4026
+	JR	J.103C			; execute hangul1
+
+;	  Subroutine hangul BIOS 018CH
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$101E:	CALL	C.1070			; hangul1 ROM ?
+	RET	Z			; nope, quit
+	PUSH	IX
+	LD	IX,I$4032
+	JR	J.103C			; execute hangul1
+
+;	  Subroutine hangul BIOS 018FH
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$102A:	CALL	C.1070			; hangul1 ROM ?
+	RET	Z			; nope, quit
+	PUSH	IX
+	LD	IX,I$402C
+	JR	J.103C			; execute hangul1
+
+;	  Subroutine hangul BIOS 0192H
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$1036:	PUSH	IX
+	LD	IX,I$4029
+J.103C:	JP	J.01A4			; execute hangul1
+
+J$103F:	LD	A,01H	; 1 
+	DI
+	OUT	(99H),A
+	LD	A,8FH
+	OUT	(99H),A
+	IN	A,(99H)
+	PUSH	AF
+	XOR	A
+	OUT	(99H),A
+	LD	A,8FH
+	OUT	(99H),A
+	POP	AF
+	BIT	7,A
+	JR	Z,J$105C
+	LD	HL,I.FAFF
+	SET	7,(HL)
+J$105C:	IN	A,(99H)
+	AND	A
+	RET
+;
+;	-----------------
+?.1060:	CP	14H	; 20 
+	JR	NC,J$1068
+;
+J.1064:	CALL	C$7B3E
+;
+	RET
+;
+;	-----------------
+J$1068:	CP	18H
+	JR	NC,J.1064
+	SUB	0CH	; 12 
+	JR	J.1064
+
+;	  Subroutine hangul1 ROM ?
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.1070:	PUSH	BC
+	LD	B,A
+	LD	A,(SLTWRK+4)		; slot id hangul1 ROM
+	CP	0
+	LD	A,B
+	POP	BC
+	RET
+;
+;	-----------------
+?.107A:	CP	E
+	DEFB	0DDH		; << Illegal Op Code Byte >>
+;	-----------------
+;
+	XOR	A
+J$107D:	LD	B,00H
+	LD	HL,I$1092
+	ADD	HL,BC
+	LD	A,(HL)
+	AND	A
+	RET	Z
+;
+	CP	80H
+	PUSH	AF
+	LD	A,01H	; 1 
+	CALL	C,C.0F55
+;
+	POP	AF
+	JP	C.0F55
+;
+;	-----------------
+I$1092:	DEFB	0,0,0,0,0,0,0,0,0,0
+	LD	D,A
+	DEFB	0,0,0
+	ADD	A,H
+	ADD	A,D
+	ADD	A,C
+	ADD	A,L
+	DEFB	0,0
+	ADD	A,B
+	ADD	A,E
+	NOP
+	LD	E,E
+	LD	E,D
+	LD	D,H
+	LD	E,B
+	LD	D,L
+	LD	D,E
+	NOP
+	LD	D,(HL)
+	DEFB	0,0,0,0,0,0
+	LD	D,B
+	NOP
+	LD	D,D
+	NOP
+	LD	E,C
+	NOP
+	LD	D,C
+	NOP
+	LD	E,H
+	DEFB	0,0
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.10C2:	INC	HL
+	LD	A,L
+	CP	18H
+	RET	NZ
+;
+	LD	HL,I$FBF0
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.10CB:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C$FDC2
+;
+	CALL	C.0D6A
+;
+	JR	NZ,J$10E1
+;
+	CALL	C.0A37
+;
+J$10D9:	CALL	C.0D6A
+;
+	JR	Z,J$10D9
+;
+	CALL	C.0A84
+;
+J$10E1:	LD	HL,D.FC9B
+	LD	A,(HL)
+	CP	04H	; 4 
+	JR	NZ,J$10EB
+;
+	LD	(HL),00H
+J$10EB:	LD	HL,(D.F3FA)
+	LD	C,(HL)
+	CALL	C.10C2
+;
+	LD	(D.F3FA),HL
+	LD	A,C
+	JP	J.0938
+;
+;	-----------------
+J$10F9:	PUSH	HL
+	LD	HL,I.0000
+	CALL	C.04F0
+;
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1102:	DI
+	OUT	(0A0H),A
+	PUSH	AF
+	LD	A,E
+	EI
+	OUT	(0A1H),A
+	POP	AF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.110C:	LD	A,0EH	; 14 
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.110E:	OUT	(0A0H),A
+	IN	A,(0A2H)
+	RET
+;
+;	-----------------
+J$1113:	PUSH	IX
+	LD	IX,I$017D
+	JP	J.0295			; SUBROM
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$111C:	CALL	C.1070			; hangul1 ROM ?
+	JP	Z,J$00AB		; nope, CNVCHR
+
+;	  Subroutine hangul CNVCHR
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$1122:	LD	IX,I$401F
+
+;	  Subroutine execute hangul2
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$1126:	LD	C,A
+	LD	A,(SLTWRK+5)		; slot id hangul2 ROM
+	PUSH	AF
+	POP	IY
+	LD	A,C
+	JP	C.001C
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$1131:	LD	B,A
+	CALL	C.0C0A
+	DEC	HL
+	LD	D,(HL)
+	DEC	HL
+	LD	E,(HL)
+	DEC	DE
+	LD	(HL),E
+	INC	HL
+	LD	(HL),D
+	LD	A,D
+	OR	E
+	RET	NZ
+;
+	LD	A,B
+	LD	(D.FB3E),A
+	CALL	C.11D8
+;
+	CP	0FFH
+	JR	Z,J$11A6
+;
+	LD	D,A
+	AND	0E0H
+	RLCA
+	RLCA
+	RLCA
+	LD	C,A
+	LD	A,D
+	AND	1FH
+	LD	(HL),A
+	CALL	C.11D8
+;
+	DEC	HL
+	LD	(HL),A
+	INC	C
+J.115C:	DEC	C
+	RET	Z
+;
+	CALL	C.11D8
+;
+	LD	D,A
+	AND	0C0H
+	JR	NZ,J$1177
+;
+	CALL	C.11D8
+;
+	LD	E,A
+	LD	A,B
+	RLCA
+	CALL	C.1102
+;
+	INC	A
+	LD	E,D
+	CALL	C.1102
+;
+	DEC	C
+	JR	J.115C
+;
+;	-----------------
+J$1177:	LD	H,A
+	AND	80H
+	JR	Z,J$118B
+;
+	LD	E,D
+	LD	A,B
+	ADD	A,08H	; 8 
+	CALL	C.1102
+;
+	LD	A,E
+	AND	10H	; 16 
+	LD	A,0DH	; 13 
+	CALL	NZ,C.1102
+;
+J$118B:	LD	A,H
+	AND	40H	; "@"
+	JR	Z,J.115C
+;
+	CALL	C.11D8
+;
+	LD	D,A
+	CALL	C.11D8
+;
+	LD	E,A
+	LD	A,0BH	; 11 
+	CALL	C.1102
+;
+	INC	A
+	LD	E,D
+	CALL	C.1102
+;
+	DEC	C
+	DEC	C
+	JR	J.115C
+;
+;	-----------------
+J$11A6:	LD	A,B
+	ADD	A,08H	; 8 
+	LD	E,00H
+	CALL	C.1102
+;
+	INC	B
+	LD	HL,D.FB3F
+	XOR	A
+	SCF
+J$11B4:	RLA
+	DJNZ	J$11B4
+;
+	AND	(HL)
+	XOR	(HL)
+	LD	(HL),A
+J$11BA:	LD	A,(D.FB3F)
+	OR	A
+	RET	NZ
+;
+	LD	HL,I$FB40
+	LD	A,(HL)
+	OR	A
+	RET	Z
+;
+	DEC	(HL)
+	LD	HL,I$0001
+	LD	(D.FB41),HL
+	LD	(D$FB66),HL
+	LD	(D$FB8B),HL
+	LD	A,07H	; 7 
+	LD	(D.FB3F),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.11D8:	LD	A,(D.FB3E)
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C$14AB
+;
+	JP	J.0938
+;
+;	-----------------
+J$11E4:	DEC	A
+	JP	M,J$11F6
+;
+	CALL	C.1202
+;
+	LD	HL,I$1229
+J$11EE:	AND	0FH	; 15 
+	LD	E,A
+	LD	D,00H
+	ADD	HL,DE
+	LD	A,(HL)
+	RET
+;
+;	-----------------
+J$11F6:	CALL	C.121C
+;
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	LD	HL,I$1239
+	JR	J$11EE
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1202:	LD	B,A
+	LD	A,0FH	; 15 
+	DI
+	CALL	C.110E
+;
+	DJNZ	J$1211
+;
+	AND	0DFH
+	OR	4CH	; "L"
+	JR	J$1215
+;
+;	-----------------
+J$1211:	AND	0AFH
+	OR	03H	; 3 
+J$1215:	OUT	(0A1H),A
+	CALL	C.110C
+;
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.121C:	DI
+	IN	A,(0AAH)
+	AND	0F0H
+	ADD	A,08H	; 8 
+	OUT	(0AAH),A
+	IN	A,(0A9H)
+	EI
+	RET
+;
+;	-----------------
+I$1229:	NOP
+	DEC	B
+	LD	BC,I$0300
+	INC	B
+	LD	(BC),A
+	INC	BC
+	RLCA
+	LD	B,08H	; 8 
+	RLCA
+	NOP
+	DEC	B
+	LD	BC,I.0000
+I$1239	EQU	$-1
+	INC	BC
+	DEC	B
+	INC	B
+	LD	BC,I$0002
+	INC	BC
+	RLCA
+	NOP
+	LD	B,05H	; 5 
+	EX	AF,AF'
+	LD	BC,I$0007
+J$1249:	DEC	A
+	JP	M,J$1262
+;
+	PUSH	AF
+	AND	01H	; 1 
+	CALL	C.1202
+;
+	POP	BC
+	DEC	B
+	DEC	B
+	LD	B,10H	; 16 
+	JP	M,J$125D
+;
+	LD	B,20H	; " "
+J$125D:	AND	B
+J$125E:	SUB	01H	; 1 
+	SBC	A,A
+	RET
+;
+;	-----------------
+J$1262:	CALL	C.121C
+;
+	AND	01H	; 1 
+	JR	J$125E
+;
+;	-----------------
+J$1269:	INC	A
+	AND	A
+	RRA
+	PUSH	AF
+	LD	B,A
+	XOR	A
+	SCF
+J$1270:	RLA
+	DJNZ	J$1270
+;
+	LD	B,A
+	POP	AF
+	LD	C,10H	; 16 
+	LD	DE,I$03AF
+	JR	NC,J$1281
+;
+	LD	C,20H	; " "
+	LD	DE,I$4C9F
+J$1281:	LD	A,0FH	; 15 
+	DI
+	CALL	C.110E
+;
+	AND	E
+	OR	D
+	OR	C
+	OUT	(0A1H),A
+	XOR	C
+	OUT	(0A1H),A
+	LD	A,0EH	; 14 
+	OUT	(0A0H),A
+	LD	C,00H
+J$1295:	IN	A,(0A2H)
+	AND	B
+	JR	Z,J$129F
+;
+	INC	C
+	JP	NZ,J$1295
+;
+	DEC	C
+J$129F:	EI
+	LD	A,C
+	RET
+;
+;	-----------------
+J$12A2:	CP	08H	; 8 
+	JR	C,J$12AF
+;
+	PUSH	IX
+	LD	IX,I$01AD
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$12AF:	CP	04H	; 4 
+	LD	DE,I$0CEC
+	JR	C,J$12BB
+;
+	LD	DE,I$03D3
+	SUB	04H	; 4 
+J$12BB:	DEC	A
+	JP	M,J$12C8
+;
+	DEC	A
+	LD	A,(D.FC9D)
+	RET	M
+;
+	LD	A,(D.FC9C)
+	RET	Z
+;
+J$12C8:	PUSH	AF
+	EX	DE,HL
+	LD	(D.F866),HL
+	SBC	A,A
+	CPL
+	AND	40H	; "@"
+	LD	C,A
+	LD	A,0FH	; 15 
+	DI
+	CALL	C.110E
+;
+	AND	0BFH
+	OR	C
+	OUT	(0A1H),A
+	POP	AF
+	JP	M,J.12EB
+;
+	CALL	C.110C
+;
+	EI
+	AND	08H	; 8 
+	SUB	01H	; 1 
+	SBC	A,A
+	RET
+;
+;	-----------------
+J.12EB:	LD	C,00H
+	CALL	C.1335
+;
+	CALL	C.1335
+;
+	JR	C,J.131D
+;
+	CALL	C.1323
+;
+	JR	C,J.131D
+;
+	PUSH	DE
+	CALL	C.1323
+;
+	POP	BC
+	JR	C,J.131D
+;
+	LD	A,B
+	SUB	D
+	JR	NC,J$1307
+;
+	CPL
+	INC	A
+J$1307:	CP	05H	; 5 
+	JR	NC,J.12EB
+;
+	LD	A,C
+	SUB	E
+	JR	NC,J$1311
+;
+	CPL
+	INC	A
+J$1311:	CP	05H	; 5 
+	JR	NC,J.12EB
+;
+	LD	A,D
+	LD	(D.FC9D),A
+	LD	A,E
+	LD	(D.FC9C),A
+J.131D:	EI
+	LD	A,H
+	SUB	01H	; 1 
+	SBC	A,A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1323:	LD	C,0AH	; 10 
+	CALL	C.1335
+;
+	RET	C
+;
+	LD	D,L
+	PUSH	DE
+	LD	C,00H
+	CALL	C.1335
+;
+	POP	DE
+	LD	E,L
+	XOR	A
+	LD	H,A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1335:	CALL	C$135E
+;
+	LD	B,08H	; 8 
+	LD	D,C
+J$133B:	RES	0,D
+	RES	2,D
+	CALL	C.1370
+;
+	CALL	C.110C
+;
+	LD	H,A
+	RRA
+	RRA
+	RRA
+	RL	L
+	SET	0,D
+	SET	2,D
+	CALL	C.1370
+;
+	DJNZ	J$133B
+;
+	SET	4,D
+	SET	5,D
+	CALL	C.1370
+;
+	LD	A,H
+	RRA
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$135E:	LD	A,35H	; "5"
+	OR	C
+	LD	D,A
+	CALL	C.1370
+;
+J$1365:	CALL	C.110C
+;
+	AND	02H	; 2 
+	JR	Z,J$1365
+;
+	RES	4,D
+	RES	5,D
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1370:	PUSH	HL
+	PUSH	DE
+	LD	HL,(D.F866)
+	LD	A,L
+	CPL
+	AND	D
+	LD	D,A
+	LD	A,0FH	; 15 
+	OUT	(0A0H),A
+	IN	A,(0A2H)
+	AND	L
+	OR	D
+	OR	H
+	OUT	(0A1H),A
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+J$1387:	AND	A
+	JP	M,J$1395
+;
+J$138B:	JR	NZ,J$1390
+;
+	LD	A,09H	; 9 
+	JP	NZ,J$083E
+J$1390	EQU	$-2
+;
+	OUT	(0ABH),A
+	RET
+;
+;	-----------------
+J$1395:	IN	A,(0AAH)
+	AND	10H	; 16 
+	JR	J$138B
+;
+;	-----------------
+J$139B:	CALL	C$FDD6
+;
+	RETN
+J$13A0:	LD	HL,I$F87F
+	LD	B,9FH
+	PUSH	HL
+	XOR	A
+J$13A7:	LD	(HL),A
+	INC	HL
+	DJNZ	J$13A7
+;
+	POP	HL
+	LD	B,0AH	; 10 
+	LD	DE,I$13C3
+J$13B1:	LD	C,10H	; 16 
+J$13B3:	LD	A,(DE)
+	INC	DE
+	LD	(HL),A
+	INC	HL
+	DEC	C
+	OR	A
+	JR	NZ,J$13B3
+;
+	PUSH	BC
+	LD	B,00H
+	ADD	HL,BC
+	POP	BC
+	DJNZ	J$13B1
+;
+	RET
+;
+;	-----------------
+I$13C3:	LD	H,E
+	LD	L,A
+	LD	L,H
+	LD	L,A
+	LD	(HL),D
+	JR	NZ,J$13CA
+;
+J$13CA:	LD	H,C
+	LD	(HL),L
+	LD	(HL),H
+	LD	L,A
+	JR	NZ,J$13D0
+;
+J$13D0:	LD	H,A
+	LD	L,A
+	LD	(HL),H
+	LD	L,A
+	JR	NZ,J$13D6
+;
+J$13D6:	LD	L,H
+	LD	L,C
+	LD	(HL),E
+	LD	(HL),H
+	JR	NZ,J$13DC
+;
+J$13DC:	LD	(HL),D
+	LD	(HL),L
+	LD	L,(HL)
+	DEC	C
+	NOP
+	LD	H,E
+	LD	L,A
+	LD	L,H
+	LD	L,A
+	LD	(HL),D
+	JR	NZ,J$1419
+;
+	DEC	(HL)
+	INC	L
+	INC	(HL)
+	INC	L
+	SCF
+	DEC	C
+	NOP
+	LD	H,E
+	LD	L,H
+	LD	L,A
+	LD	H,C
+	LD	H,H
+	LD	(D$6300),HL
+	LD	L,A
+	LD	L,(HL)
+	LD	(HL),H
+	DEC	C
+	NOP
+	LD	L,H
+	LD	L,C
+	LD	(HL),E
+	LD	(HL),H
+	LD	L,0DH	; 13 
+	LD	E,1EH
+	NOP
+	INC	C
+	LD	(HL),D
+	LD	(HL),L
+	LD	L,(HL)
+	DEC	C
+	NOP
+J$140B:	IN	A,(99H)
+	RET
+;
+;	-----------------
+J$140E:	IN	A,(0A8H)
+	RET
+;
+;	-----------------
+J$1411:	OUT	(0A8H),A
+	RET
+
+J$1414:	CALL	C$FFA7
+	RET
+
+J$1418:	CALL	C$FFAC
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$141C:	LD	(D.F3F7),A
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$141F:	CALL	C.1070			; hangul1 ROM ?
+	RET	Z			; nope, quit
+	PUSH	IX
+	LD	IX,I$4035
+	JP	J.01A4			; execute hangul
+
+?.142C:	CALL	C.1070			; hangul1 ROM ?
+	JR	Z,J$1434		; nope,
+	CALL	C$1455
+J$1434:	CALL	C$00C9			; FNKSB
+	RET
+
+D$1438:	LD	A,(D.FCAD)
+	CP	02H	; 2 
+	JP	C,J.0EBB
+	CP	05H	; 5 
+	JP	NC,J.0EBB
+	CALL	C.1070			; hangul1 ROM ?
+	JP	Z,J.0EBB		; nope,
+	LD	A,C
+	PUSH	IX
+	LD	IX,I$4053
+	JP	J.01A4			; execute hangul
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$1455:	PUSH	IX
+	LD	IX,I$4050
+	JP	J.01A4			; execute hangul
+
+;	  Subroutine hangul BIOS 0195H
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$145E:	CALL	C.1070			; hangul1 ROM ?
+	RET	Z			; nope, quit
+	LD	IX,I$401C
+	JP	J$1126			; execute hangul2
+
+;	  Subroutine hangul BIOS 0183H
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$1469:	CALL	C.1070			; hangul1 ROM ?
+	RET	Z			; nope, quit
+	PUSH	IX
+	LD	IX,I$4020
+	JP	J.01A4			; execute hangul
+
+?.1476:	DEFB	0,0,0
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$1479:	IN	A,(0BAH)
+	AND	10H	; 16 
+	JR	NZ,J$148C
+	LD	HL,I.FAFF
+	SET	7,(HL)
+	LD	A,20H	; " "
+	OUT	(0BBH),A
+	OR	08H	; 8 
+	OUT	(0BBH),A
+J$148C:	JP	J$103F
+
+?.148F:	RET
+
+J$1490:	CALL	C.14F8
+	LD	A,B
+	INC	A
+	INC	HL
+	AND	(HL)
+	CP	C
+	RET	Z
+	PUSH	HL
+	DEC	HL
+	DEC	HL
+	DEC	HL
+	EX	(SP),HL
+	INC	HL
+	LD	C,A
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	LD	B,00H
+	ADD	HL,BC
+	LD	(HL),E
+	POP	HL
+	LD	(HL),C
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$14AB:	CALL	C.14F8
+	LD	(HL),00H
+	JR	NZ,J$14CF
+	LD	A,C
+	CP	B
+	RET	Z
+	INC	HL
+	INC	A
+	AND	(HL)
+	DEC	HL
+	DEC	HL
+	PUSH	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	C,A
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	LD	B,00H
+	ADD	HL,BC
+	LD	A,(HL)
+	POP	HL
+	LD	(HL),C
+	OR	A
+	RET	NZ
+	INC	A
+	LD	A,00H
+	RET
+
+J$14CF:	LD	C,A
+	LD	B,00H
+	LD	HL,I$F970
+	ADD	HL,BC
+	LD	A,(HL)
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$14D8:	PUSH	BC
+	CALL	C.1502
+	LD	(HL),B
+	INC	HL
+	LD	(HL),B
+	INC	HL
+	LD	(HL),B
+	INC	HL
+	POP	AF
+	LD	(HL),A
+	INC	HL
+	LD	(HL),E
+	INC	HL
+	LD	(HL),D
+	RET
+
+J$14E9:	CALL	C.14F8
+	LD	A,B
+	INC	A
+	INC	HL
+	AND	(HL)
+	LD	B,A
+	LD	A,C
+	SUB	B
+	AND	(HL)
+	LD	L,A
+	LD	H,00H
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.14F8:	CALL	C.1502
+	LD	B,(HL)
+	INC	HL
+	LD	C,(HL)
+	INC	HL
+	LD	A,(HL)
+	OR	A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.1502:	RLCA
+	LD	B,A
+	RLCA
+	ADD	A,B
+	LD	C,A
+	LD	B,00H
+	LD	HL,(D$F3F3)
+	ADD	HL,BC
+	RET
+
+;	  Subroutine GRPPRT
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$150E:	CALL	C.06A9
+	JR	C,J$151C
+	JP	J$0C24
+;
+;	-----------------
+?.1516:	DEFB	0,0,0,0,0,0
+
+J$151C:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	CALL	C$111C
+;
+	JR	NC,J.1587
+;
+	JR	NZ,J$152F
+;
+	CP	0DH	; 13 
+	JR	Z,J.158A
+;
+	CP	20H	; " "
+	JR	C,J.1587
+;
+J$152F:	CALL	C$07AB
+;
+	LD	A,(D.F3E9)
+	LD	(D.F3F2),A
+	LD	HL,(D.FCB9)
+	EX	DE,HL
+	LD	BC,(D.FCB7)
+	CALL	C.15A5
+;
+	JR	NC,J.1587
+;
+	CALL	C.1604
+;
+	LD	DE,I.FC40
+	LD	C,08H	; 8 
+J$154D:	LD	B,08H	; 8 
+	CALL	C.1651
+;
+	PUSH	HL
+	PUSH	AF
+	LD	A,(DE)
+J$1555:	ADD	A,A
+	PUSH	AF
+	CALL	C,C.16C3
+;
+	CALL	C.1735
+;
+	POP	HL
+	JR	C,J$1564
+;
+	PUSH	HL
+	POP	AF
+	DJNZ	J$1555
+;
+J$1564:	POP	AF
+	POP	HL
+	CALL	C.1658
+;
+	CALL	C.17B4
+;
+	JR	C,J$1572
+;
+	INC	DE
+	DEC	C
+	JR	NZ,J$154D
+;
+J$1572:	CALL	C.15FB
+;
+	LD	A,(D.FCB7)
+	JR	Z,J$1580
+;
+	ADD	A,20H	; " "
+	JR	C,J.158A
+;
+	JR	J$1584
+;
+;	-----------------
+J$1580:	ADD	A,08H	; 8 
+	JR	C,J.158A
+;
+J$1584:	LD	(D.FCB7),A
+J.1587:	JP	J.0937
+;
+;	-----------------
+J.158A:	XOR	A
+	LD	(D.FCB7),A
+	CALL	C.15FB
+;
+	LD	A,(D.FCB9)
+	JR	Z,J$1599
+;
+	ADD	A,20H	; " "
+	LD	BC,I$08C6
+J$1599	EQU	$-2
+	CP	0C0H
+	JR	C,J$15A0
+;
+	XOR	A
+J$15A0:	LD	(D.FCB9),A
+	JR	J.1587
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.15A5:	PUSH	HL
+	PUSH	BC
+	LD	B,01H	; 1 
+	EX	DE,HL
+	LD	A,H
+	ADD	A,A
+	JR	NC,J$15B3
+;
+	LD	HL,I.0000
+	JR	J$15C4
+;
+;	-----------------
+J$15B3:	LD	DE,I$00C0
+	LD	A,(D.FCAF)
+	CP	05H	; 5 
+	JR	C,J$15BF
+;
+	LD	E,0D4H
+J$15BF:	RST	20H
+;
+	JR	C,J$15C6
+;
+	EX	DE,HL
+	DEC	HL
+J$15C4:	LD	B,00H
+J$15C6:	EX	(SP),HL
+	LD	A,H
+	ADD	A,A
+	JR	NC,J$15D0
+;
+	LD	HL,I.0000
+	JR	J$15E3
+;
+;	-----------------
+J$15D0:	LD	DE,I.0100
+	LD	A,(D.FCAF)
+	AND	07H	; 7 
+	CP	06H	; 6 
+	JR	C,J$15DE
+;
+	LD	D,02H	; 2 
+J$15DE:	RST	20H
+;
+	JR	C,J$15E5
+;
+	EX	DE,HL
+	DEC	HL
+J$15E3:	LD	B,00H
+J$15E5:	POP	DE
+	LD	A,(D.FCAF)
+	CP	03H	; 3 
+	JR	NZ,J$15F5
+;
+	SRL	L
+	SRL	L
+	SRL	E
+	SRL	E
+J$15F5:	LD	A,B
+	RRCA
+	LD	B,H
+	LD	C,L
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.15FB:	LD	A,(D.FCAF)
+	CP	04H	; 4 
+	RET	Z
+;
+	CP	02H	; 2 
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1604:	LD	A,(D.FCAF)
+	CP	05H	; 5 
+	JR	NC,J$163E
+;
+	CP	03H	; 3 
+	JR	Z,J$1648
+;
+	PUSH	BC
+	LD	D,C
+	LD	A,C
+	AND	07H	; 7 
+	LD	C,A
+	LD	HL,I$1636
+	ADD	HL,BC
+	LD	A,(HL)
+	LD	(D.F92C),A
+	LD	A,E
+	RRCA
+	RRCA
+	RRCA
+	AND	1FH
+	LD	B,A
+	LD	A,D
+	AND	0F8H
+	LD	C,A
+	LD	A,E
+	AND	07H	; 7 
+	OR	C
+	LD	C,A
+	LD	HL,(D.F3CB)
+	ADD	HL,BC
+	LD	(D.F92A),HL
+	POP	BC
+	RET
+;
+;	-----------------
+I$1636:	ADD	A,B
+	LD	B,B
+	JR	NZ,J$164A
+;
+	EX	AF,AF'
+	INC	B
+	LD	(BC),A
+	LD	BC,I$6960
+J$163E	EQU	$-2
+	LD	(D.F92A),HL
+	LD	A,E
+	LD	(D.F92C),A
+	RET
+;
+;	-----------------
+J$1648:	PUSH	IX
+J$164A:	LD	IX,I$0091
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1651:	LD	A,(D.F92C)
+	LD	HL,(D.F92A)
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1658:	LD	(D.F92C),A
+	LD	(D.F92A),HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.165F:	CALL	C.06A9
+;
+	JR	C,J$166D
+;
+J$1664:	PUSH	IX
+	LD	IX,I$0095
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$166D:	CALL	C.15FB
+;
+	JR	NZ,J$1664
+;
+	PUSH	BC
+	PUSH	HL
+	CALL	C.1651
+;
+	LD	B,A
+	CALL	C.07E1
+;
+	AND	B
+	PUSH	AF
+	LD	BC,I.2000
+	ADD	HL,BC
+	CALL	C.07E1
+;
+	LD	B,A
+	POP	AF
+	LD	A,B
+	JR	Z,J$168D
+;
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+J$168D:	AND	0FH	; 15 
+	POP	HL
+	POP	BC
+	RET
+;
+;	-----------------
+J$1692:	CALL	C$169A
+;
+	RET	C
+;
+	LD	(D.F3F2),A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$169A:	PUSH	AF
+	LD	A,(D.FCAF)
+	CP	06H	; 6 
+	JR	Z,J$16AE
+;
+	CP	08H	; 8 
+	JR	Z,J$16AB
+;
+	POP	AF
+	CP	10H	; 16 
+	CCF
+	RET
+;
+;	-----------------
+J$16AB:	POP	AF
+	AND	A
+	RET
+;
+;	-----------------
+J$16AE:	POP	AF
+	CP	20H	; " "
+	CCF
+	RET	C
+;
+	CP	10H	; 16 
+	JR	C,J$16BA
+;
+	AND	0FH	; 15 
+	RET
+;
+;	-----------------
+J$16BA:	AND	03H	; 3 
+	PUSH	BC
+	LD	B,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,B
+	POP	BC
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.16C3:	LD	A,(D.FCAF)
+	CP	05H	; 5 
+	JR	NC,J$16E7
+;
+	CP	03H	; 3 
+	JR	Z,J$16DE
+;
+	PUSH	HL
+	PUSH	BC
+	PUSH	DE
+	LD	A,(D.F92C)
+	LD	HL,(D.F92A)
+	CALL	C.18A6
+;
+	POP	DE
+	POP	BC
+	POP	HL
+	RET
+;
+;	-----------------
+J$16DE:	PUSH	IX
+	LD	IX,I$009D
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$16E7:	LD	HL,(D.F92A)
+	LD	A,(D.F92C)
+	PUSH	AF
+J$16EE:	DI
+	LD	A,02H	; 2 
+	OUT	(99H),A
+	LD	A,8FH
+	OUT	(99H),A
+	PUSH	HL
+	POP	HL
+	IN	A,(99H)
+	PUSH	AF
+	XOR	A
+	OUT	(99H),A
+	LD	A,8FH
+I$1700	EQU	$-1
+	OUT	(99H),A
+	POP	AF
+	EI
+	RRCA
+	JR	C,J$16EE
+;
+	DI
+	LD	A,24H	; "$"
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	LD	A,L
+	OUT	(9BH),A
+	LD	A,H
+	OUT	(9BH),A
+	POP	AF
+	OUT	(9BH),A
+	LD	A,(D.FAF6)
+	OUT	(9BH),A
+	LD	A,2CH	; ","
+	OUT	(99H),A
+	LD	A,91H
+	OUT	(99H),A
+	LD	A,(D.F3F2)
+	OUT	(9BH),A
+	XOR	A
+	OUT	(9BH),A
+	LD	A,50H	; "P"
+	OUT	(9BH),A
+	EI
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1735:	CALL	C.15FB
+;
+	JR	Z,J$1743
+;
+	PUSH	IX
+	LD	IX,I$00A1
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$1743:	PUSH	HL
+	CALL	C.1651
+;
+	RRCA
+	JR	NC,J.17AE
+;
+	LD	A,L
+	AND	0F8H
+	CP	0F8H
+	LD	A,80H
+	JR	NZ,J$176B
+;
+	JP	J.181C
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1756:	CALL	C.15FB
+;
+	JR	Z,J$1764
+;
+	PUSH	IX
+	LD	IX,I$00A5
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$1764:	PUSH	HL
+	CALL	C.1651
+;
+	RRCA
+	JR	NC,J.17AE
+;
+J$176B:	PUSH	DE
+	LD	DE,I.0008
+	JR	J$17A9
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$1771:	CALL	C.15FB
+;
+	JR	Z,J$177F
+;
+	PUSH	IX
+	LD	IX,I$00A9
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$177F:	PUSH	HL
+	CALL	C.1651
+;
+	RLCA
+	JR	NC,J.17AE
+;
+	LD	A,L
+	AND	0F8H
+	LD	A,01H	; 1 
+	JR	NZ,J$17A5
+;
+	JP	J.181C
+;
+;	-----------------
+J$1790:	CALL	C.15FB
+;
+	JR	Z,J$179E
+;
+	PUSH	IX
+	LD	IX,I$00AD
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$179E:	PUSH	HL
+	CALL	C.1651
+;
+	RLCA
+	JR	NC,J.17AE
+;
+J$17A5:	PUSH	DE
+	LD	DE,I.FFF8
+J$17A9:	ADD	HL,DE
+	LD	(D.F92A),HL
+	POP	DE
+J.17AE:	LD	(D.F92C),A
+	AND	A
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.17B4:	CALL	C.15FB
+;
+	JR	Z,J$17C2
+;
+	PUSH	IX
+	LD	IX,I$00B1
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$17C2:	PUSH	HL
+	PUSH	DE
+	LD	HL,(D.F92A)
+	PUSH	HL
+	LD	HL,(D.F3CB)
+	LD	DE,I$1700
+	ADD	HL,DE
+	EX	DE,HL
+	POP	HL
+	RST	20H
+;
+	JR	C,J.17EF
+;
+	LD	A,L
+	INC	A
+	AND	07H	; 7 
+	JR	NZ,J.17EF
+;
+	JR	J$181B
+;
+;	-----------------
+J$17DC:	CALL	C.15FB
+;
+	JR	Z,J$17EA
+;
+	PUSH	IX
+	LD	IX,I$00B5
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$17EA:	PUSH	HL
+	PUSH	DE
+	LD	HL,(D.F92A)
+J.17EF:	INC	HL
+	LD	A,L
+	LD	DE,I$00F8
+	JR	J$1837
+;
+;	-----------------
+J$17F6:	CALL	C.15FB
+;
+	JR	Z,J$1804
+;
+	PUSH	IX
+	LD	IX,I$00B9
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$1804:	PUSH	HL
+	PUSH	DE
+	LD	HL,(D.F92A)
+	PUSH	HL
+	LD	HL,(D.F3CB)
+	LD	DE,I.0100
+	ADD	HL,DE
+	EX	DE,HL
+	POP	HL
+	RST	20H
+;
+	JR	NC,J.1832
+;
+	LD	A,L
+	AND	07H	; 7 
+	JR	NZ,J.1832
+;
+J$181B:	POP	DE
+J.181C:	SCF
+	POP	HL
+	RET
+;
+;	-----------------
+J$181F:	CALL	C.15FB
+;
+	JR	Z,J$182D
+;
+	PUSH	IX
+	LD	IX,I$00BD
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$182D:	PUSH	HL
+	PUSH	DE
+	LD	HL,(D.F92A)
+J.1832:	LD	A,L
+	DEC	HL
+	LD	DE,I$FF08
+J$1837:	AND	07H	; 7 
+	JR	NZ,J$183C
+;
+	ADD	HL,DE
+J$183C:	LD	(D.F92A),HL
+	AND	A
+	POP	DE
+	POP	HL
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1843:	CALL	C.15FB
+;
+	JP	NZ,J.18F5
+;
+	PUSH	HL
+	CALL	C.1651
+;
+	EX	(SP),HL
+	ADD	A,A
+	JR	C,J$1869
+;
+	PUSH	AF
+	LD	BC,D.FFFF
+	RRCA
+J$1856:	ADD	HL,BC
+	JR	NC,J$189E
+;
+	RRCA
+	JR	NC,J$1856
+;
+	POP	AF
+	DEC	A
+	EX	(SP),HL
+	PUSH	HL
+	CALL	C.18A6
+;
+	POP	HL
+	LD	DE,I.0008
+	ADD	HL,DE
+	EX	(SP),HL
+J$1869:	LD	A,L
+	AND	07H	; 7 
+	LD	C,A
+	LD	A,H
+	RRCA
+	LD	A,L
+	RRA
+	RRCA
+	RRCA
+	AND	3FH	; "?"
+	POP	HL
+	LD	B,A
+	JR	Z,J$188D
+;
+J$1879:	XOR	A
+	CALL	C.07D7
+;
+	LD	DE,I.2000
+	ADD	HL,DE
+	LD	A,(D.F3F2)
+	CALL	C.07D7
+;
+	LD	DE,I$2008
+	ADD	HL,DE
+	DJNZ	J$1879
+;
+J$188D:	DEC	C
+	RET	M
+;
+	PUSH	HL
+	LD	HL,I$1897
+	ADD	HL,BC
+	LD	A,(HL)
+	JR	J$18A5
+;
+;	-----------------
+I$1897:	ADD	A,B
+	RET	NZ
+;
+	RET	PO
+;
+	RET	P
+;
+	RET	M
+;
+	CALL	M,C$87FE
+J$189E	EQU	$-1
+;
+	DEC	A
+	CPL
+	LD	B,A
+	POP	AF
+	DEC	A
+	AND	B
+J$18A5:	POP	HL
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.18A6:	LD	B,A
+	CALL	C.07E1
+;
+	LD	C,A
+	LD	DE,I.2000
+	ADD	HL,DE
+	CALL	C.07E1
+;
+	PUSH	AF
+	AND	0FH	; 15 
+	LD	E,A
+	POP	AF
+	SUB	E
+	LD	D,A
+	LD	A,(D.F3F2)
+	CP	E
+	JR	Z,J$18D8
+;
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	CP	D
+	JR	Z,C.18DC
+;
+	PUSH	AF
+	LD	A,B
+	OR	C
+	CP	0FFH
+	JR	Z,J$18E4
+;
+	PUSH	HL
+	PUSH	DE
+	CALL	C.18DC
+;
+	POP	DE
+	POP	HL
+	POP	AF
+	OR	E
+	JR	J.18F2
+;
+;	-----------------
+J$18D8:	LD	A,B
+	CPL
+	AND	C
+	LD	DE,I$B178
+C.18DC	EQU	$-2
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$18DE:	LD	DE,I.2000
+	ADD	HL,DE
+	JR	J.18F2
+;
+;	-----------------
+J$18E4:	POP	AF
+	LD	A,B
+	CPL
+	PUSH	HL
+	PUSH	DE
+	CALL	C$18DE
+;
+	POP	DE
+	POP	HL
+	LD	A,(D.F3F2)
+	OR	D
+J.18F2:	JP	C.07D7
+;
+;	-----------------
+J.18F5:	PUSH	HL
+	CALL	C.16C3
+;
+	CALL	C.1756
+;
+	POP	HL
+	DEC	L
+	JR	NZ,J.18F5
+;
+	RET
+;
+;	-----------------
+J$1901:	LD	HL,(D$F40B)
+	EX	DE,HL
+	LD	HL,(D$F40D)
+	RET
+;
+;	-----------------
+J$1909:	PUSH	AF
+	CALL	C.15FB
+;
+	JR	Z,J$1915
+;
+	POP	AF
+	CP	10H	; 16 
+	CCF
+	JR	J$191A
+;
+;	-----------------
+J$1915:	POP	AF
+	LD	A,(D.F3F2)
+	AND	A
+J$191A:	LD	(D.FCB2),A
+	RET
+;
+;	-----------------
+J$191E:	LD	HL,I.0000
+	LD	C,L
+	CALL	C.15FB
+;
+	JR	Z,J$1930
+;
+	PUSH	IX
+	LD	IX,I$00C1
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$1930:	LD	A,B
+	LD	(D.F866),A
+	XOR	A
+	LD	(D.F869),A
+	LD	A,(D.FCB2)
+	LD	B,A
+J$193C:	CALL	C.165F
+;
+	CP	B
+	JR	NZ,J$194F
+;
+	DEC	DE
+	LD	A,D
+	OR	E
+	RET	Z
+;
+	CALL	C.1735
+;
+	JR	NC,J$193C
+;
+	LD	DE,I.0000
+	RET
+;
+;	-----------------
+J$194F:	CALL	C.19D1
+;
+	PUSH	DE
+	CALL	C.1651
+;
+	LD	(D.F942),HL
+	LD	(D.F944),A
+	LD	DE,I.0000
+J$195F:	INC	DE
+	CALL	C.1735
+;
+	JR	C,J.1970
+;
+	CALL	C.165F
+;
+	CP	B
+	JR	Z,J.1970
+;
+	CALL	C.19D1
+;
+	JR	J$195F
+;
+;	-----------------
+J.1970:	PUSH	DE
+	CALL	C.1651
+;
+	PUSH	HL
+	PUSH	AF
+	LD	HL,(D.F942)
+	LD	A,(D.F944)
+	CALL	C.1658
+;
+	EX	DE,HL
+	LD	(D.F867),HL
+	LD	A,(D.F866)
+	AND	A
+	CALL	NZ,C.1843
+;
+	POP	AF
+	POP	HL
+	CALL	C.1658
+;
+	POP	HL
+	POP	DE
+	JP	J$19CC
+;
+;	-----------------
+J$1994:	LD	HL,I.0000
+	LD	C,L
+	CALL	C.15FB
+;
+	JR	Z,J$19A6
+;
+	PUSH	IX
+	LD	IX,I$00C5
+	JP	J.0295			; SUBROM
+;
+;	-----------------
+J$19A6:	XOR	A
+	LD	(D.F869),A
+	LD	A,(D.FCB2)
+	LD	B,A
+J$19AE:	CALL	C$1771
+;
+	JR	C,J$19C2
+;
+	CALL	C.165F
+;
+	CP	B
+	JR	Z,J$19BF
+;
+	CALL	C.19D1
+;
+	INC	HL
+	JR	J$19AE
+;
+;	-----------------
+J$19BF:	CALL	C.1756
+;
+J$19C2:	PUSH	HL
+	LD	DE,(D.F867)
+	ADD	HL,DE
+	CALL	C.1843
+;
+	POP	HL
+J$19CC:	LD	A,(D.F869)
+	LD	C,A
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.19D1:	PUSH	HL
+	LD	HL,D.F3F2
+	CP	(HL)
+	POP	HL
+	RET	Z
+;
+	INC	A
+	LD	(D.F869),A
+	RET
+;
+;	-----------------
+J$19DD:	PUSH	BC
+	PUSH	AF
+	LD	BC,I.0000
+J$19E2:	DEC	BC
+	LD	A,B
+	OR	C
+	JR	NZ,J$19E2
+;
+	POP	AF
+	POP	BC
+J$19E9:	PUSH	AF
+	LD	A,09H	; 9 
+	OUT	(0ABH),A
+	POP	AF
+	EI
+	RET
+;
+;	-----------------
+J$19F1:	OR	A
+	PUSH	AF
+	LD	A,08H	; 8 
+	OUT	(0ABH),A
+	LD	HL,I.0000
+J$19FA:	DEC	HL
+	LD	A,H
+	OR	L
+	JR	NZ,J$19FA
+;
+	POP	AF
+	LD	A,(D$F40A)
+	JR	Z,J$1A07
+;
+	ADD	A,A
+	ADD	A,A
+J$1A07:	LD	B,A
+	LD	C,00H
+	DI
+J$1A0B:	CALL	C.1A4D
+;
+	CALL	C$1A3F
+;
+	DEC	BC
+	LD	A,B
+	OR	C
+	JR	NZ,J$1A0B
+;
+	JP	C.0564
+;
+;	-----------------
+J$1A19:	LD	HL,(D.F406)
+	PUSH	AF
+	LD	A,L
+	SUB	0EH	; 14 
+	LD	L,A
+	CALL	C.1A50
+;
+	POP	AF
+	LD	B,08H	; 8 
+J$1A27:	RRCA
+	CALL	C,C.1A40
+;
+	CALL	NC,C$1A39
+;
+	DJNZ	J$1A27
+;
+	CALL	C.1A40
+;
+	CALL	C.1A40
+;
+	JP	C.0564
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$1A39:	LD	HL,(D.F406)
+	CALL	C.1A50
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$1A3F:	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1A40:	CALL	C.1A4D
+;
+	EX	(SP),HL
+	EX	(SP),HL
+	DEFB	0,0,0,0
+	CALL	C.1A4D
+;
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1A4D:	LD	HL,(D$F408)
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1A50:	PUSH	AF
+J$1A51:	DEC	L
+	JP	NZ,J$1A51
+;
+	LD	A,0BH	; 11 
+	OUT	(0ABH),A
+J$1A59:	DEC	H
+	JP	NZ,J$1A59
+;
+	LD	A,0AH	; 10 
+	OUT	(0ABH),A
+	POP	AF
+	RET
+;
+;	-----------------
+J$1A63:	LD	A,08H	; 8 
+	OUT	(0ABH),A
+	DI
+	LD	A,0EH	; 14 
+	OUT	(0A0H),A
+J.1A6C:	LD	HL,I$0457
+J$1A6F:	LD	D,C
+	CALL	C.1B34
+;
+	RET	C
+;
+	LD	A,C
+	CP	0DEH
+	JR	NC,J.1A6C
+;
+	CP	05H	; 5 
+	JR	C,J.1A6C
+;
+	SUB	D
+	JR	NC,J$1A82
+;
+	CPL
+	INC	A
+J$1A82:	CP	04H	; 4 
+	JR	NC,J.1A6C
+;
+	DEC	HL
+	LD	A,H
+	OR	L
+	JR	NZ,J$1A6F
+;
+	LD	HL,I.0000
+	LD	B,L
+	LD	D,L
+J$1A90:	CALL	C.1B34
+;
+	RET	C
+;
+	ADD	HL,BC
+	DEC	D
+	JP	NZ,J$1A90
+;
+	LD	BC,I$06AE
+	ADD	HL,BC
+	LD	A,H
+	RRA
+	AND	7FH
+	LD	D,A
+	ADD	HL,HL
+	LD	A,H
+	SUB	D
+	LD	D,A
+	SUB	06H	; 6 
+	LD	(D.FCA4),A
+	LD	A,D
+	ADD	A,A
+	LD	B,00H
+J$1AAF:	SUB	03H	; 3 
+	INC	B
+	JR	NC,J$1AAF
+;
+	LD	A,B
+	SUB	03H	; 3 
+	LD	(D.FCA5),A
+	OR	A
+	RET
+;
+;	-----------------
+J$1ABC:	LD	A,(D.FCA4)
+	LD	D,A
+J$1AC0:	CALL	C.0564
+;
+	RET	C
+;
+	IN	A,(0A2H)
+	RLCA
+	JR	NC,J$1AC0
+;
+J$1AC9:	CALL	C.0564
+;
+	RET	C
+;
+	IN	A,(0A2H)
+	RLCA
+	JR	C,J$1AC9
+;
+	LD	E,00H
+	CALL	C.1B1F
+;
+J.1AD7:	LD	B,C
+	CALL	C.1B1F
+;
+	RET	C
+;
+	LD	A,B
+	ADD	A,C
+	JP	C,J.1AD7
+;
+	CP	D
+	JR	C,J.1AD7
+;
+	LD	L,08H	; 8 
+J$1AE6:	CALL	C$1B03
+;
+	CP	04H	; 4 
+	CCF
+	RET	C
+;
+	CP	02H	; 2 
+	CCF
+	RR	D
+	LD	A,C
+	RRCA
+	CALL	NC,C.1B23
+;
+	CALL	C.1B1F
+;
+	DEC	L
+	JP	NZ,J$1AE6
+;
+	CALL	C.0564
+;
+	LD	A,D
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$1B03:	LD	A,(D.FCA5)
+	LD	B,A
+	LD	C,00H
+J.1B09:	IN	A,(0A2H)
+	XOR	E
+	JP	P,J$1B17
+;
+	LD	A,E
+	CPL
+	LD	E,A
+	INC	C
+	DJNZ	J.1B09
+;
+	LD	A,C
+	RET
+;
+;	-----------------
+J$1B17:	DEFB	0,0,0,0
+	DJNZ	J.1B09
+;
+	LD	A,C
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1B1F:	CALL	C.0564
+;
+	RET	C
+;
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1B23:	LD	C,00H
+J.1B25:	INC	C
+	JR	Z,J$1B32
+;
+	IN	A,(0A2H)
+	XOR	E
+	JP	P,J.1B25
+;
+	LD	A,E
+	CPL
+	LD	E,A
+	RET
+;
+;	-----------------
+J$1B32:	DEC	C
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1B34:	CALL	C.0564
+;
+	RET	C
+;
+	IN	A,(0A2H)
+	RLCA
+	JR	C,C.1B34
+;
+	LD	E,00H
+	CALL	C.1B23
+;
+	JP	J.1B25
+;
+;	-----------------
+J$1B45:	PUSH	AF
+	CALL	C$FEE4
+;
+	CALL	C.0BF9
+;
+	JR	Z,J$1B56
+;
+	POP	AF
+	LD	IX,I$6C48
+	JP	J.02BF
+;
+;	-----------------
+J$1B56:	LD	A,(D$F416)
+	OR	A
+	JR	Z,J$1BBB
+;
+	LD	A,(D$F418)
+	AND	A
+	JR	NZ,J.1BAB
+;
+	POP	AF
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.1B63:	PUSH	AF
+	CP	09H	; 9 
+	JR	NZ,J$1B76
+;
+J$1B68:	LD	A,20H	; " "
+	CALL	C.1B63
+;
+	LD	A,(D.F415)
+	AND	07H	; 7 
+	JR	NZ,J$1B68
+;
+	POP	AF
+	RET
+;
+;	-----------------
+J$1B76:	SUB	0DH	; 13 
+	JR	Z,J$1B84
+;
+	JR	C,J.1B87
+;
+	CP	13H	; 19 
+	JR	C,J.1B87
+;
+	LD	A,(D.F415)
+	INC	A
+J$1B84:	LD	(D.F415),A
+J.1B87:	JP	J.1BAB
+;
+;	-----------------
+?.1B8A:	DEFB	0,0,0
+	POP	AF
+	CALL	C.08FA
+;
+	RET	NC
+;
+	JR	NZ,J.1BB7
+;
+	AND	A
+	JP	P,J.1BAC
+;
+	CP	86H
+	JR	C,J.1BB7
+;
+	CP	0A0H
+J$1B9D	EQU	$-1
+	JR	NC,J$1BA4
+;
+	ADD	A,20H	; " "
+	JR	J.1BAC
+;
+;	-----------------
+J$1BA4:	CP	0E0H
+	JR	C,J.1BAC
+;
+	SUB	20H	; " "
+	JR	C,J$1B9D
+J.1BAB	EQU	$-1
+;
+J.1BAC:	CALL	C.08BA
+;
+	RET	NC
+;
+	LD	IX,I$73B2
+	JP	J.02BF
+;
+;	-----------------
+J.1BB7:	LD	A,20H	; " "
+	JR	J.1BAC
+;
+;	-----------------
+J$1BBB:	POP	AF
+	JP	J.0919
+;
+;	-----------------
+?.1BBF	EQU	$
+	DEFS	0441H,00H
+I.2000	EQU	$
+	DEFS	0008H,00H
+I$2008	EQU	$
+	DEFS	031AH,00H
+I.2322	EQU	$
+	DEFS	009DH,00H
+;	-----------------
+;
+J$23BF:	CALL	C$FDDB
+;
+	LD	A,(D.F6AA)
+	AND	A
+	JR	NZ,J.23D5
+;
+	LD	L,00H
+	JR	J$23E0
+;
+;	-----------------
+J$23CC:	CALL	C$FDE0
+;
+	LD	A,3FH	; "?"
+	RST	18H
+;
+	LD	A,20H	; " "
+	RST	18H
+;
+J.23D5:	CALL	C$FDE5
+;
+	LD	HL,(D.F3DC)
+	DEC	L
+	CALL	NZ,C.0BD9
+;
+	INC	L
+J$23E0:	LD	(D.FBCA),HL
+	XOR	A
+	LD	(D.FC9B),A
+J$23E7:	CALL	C.10CB
+;
+	LD	HL,I$2437
+	LD	C,0BH	; 11 
+	CALL	C.0976
+;
+	PUSH	AF
+	CALL	NZ,C.23FF
+;
+	POP	AF
+	JR	NC,J$23E7
+;
+	LD	HL,I$F55D
+	RET	Z
+;
+	CCF
+	RET
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.23FF:	PUSH	AF
+	CP	09H	; 9 
+	JR	NZ,J$2413
+;
+	POP	AF
+J$2405:	LD	A,20H	; " "
+	CALL	C.23FF
+;
+	LD	A,(D.F3DD)
+	DEC	A
+	AND	07H	; 7 
+	JR	NZ,J$2405
+;
+	RET
+;
+;	-----------------
+J$2413:	POP	AF
+	LD	HL,D.FCA8
+	CP	01H	; 1 
+	JR	Z,J$2426
+;
+	CP	20H	; " "
+	JR	C,J$2428
+;
+	PUSH	AF
+	LD	A,(HL)
+	AND	A
+	CALL	NZ,C$24F2
+;
+	POP	AF
+J$2426:	RST	18H
+;
+	RET
+;
+;	-----------------
+J$2428:	LD	(HL),00H
+	RST	18H
+;
+	LD	A,3EH	; ">"
+J$242C	EQU	$-1
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.242D:	XOR	A
+	PUSH	AF
+	CALL	C.0A8B
+;
+	POP	AF
+	LD	(D.FCAA),A
+	JP	C.0A3E
+I$2437	EQU	$-2
+;
+;	-----------------
+?.2439:	EX	AF,AF'
+	LD	H,C
+	DEC	H
+	LD	(DE),A
+	PUSH	HL
+	INC	H
+	DEC	DE
+	CP	23H	; "#"
+	LD	(BC),A
+	LD	C,26H	; "&"
+	LD	B,0F8H
+	DEC	H
+	LD	C,0D7H
+	DEC	H
+	DEC	B
+	CP	C
+	DEC	H
+	INC	BC
+	PUSH	BC
+	INC	H
+	DEC	C
+	LD	E,D
+	INC	H
+	DEC	D
+	XOR	(HL)
+	DEC	H
+	LD	A,A
+	LD	D,B
+	DEC	H
+	CALL	C.266C
+;
+	LD	A,(D.F6AA)
+	AND	A
+	JR	Z,J$2465
+;
+	LD	H,01H	; 1 
+J$2465:	PUSH	HL
+	CALL	C.0A8B
+;
+	POP	HL
+	LD	DE,D.F55E
+	LD	B,0FEH
+	DEC	L
+J$2470:	INC	L
+J$2471:	PUSH	DE
+	PUSH	BC
+	CALL	C.0B83
+;
+	POP	BC
+	POP	DE
+	AND	A
+	JR	Z,J$248F
+;
+	CP	20H	; " "
+	JR	NC,J$248A
+;
+	DEC	B
+	JR	Z,J.249F
+;
+	LD	C,A
+	LD	A,01H	; 1 
+	LD	(DE),A
+	INC	DE
+	LD	A,C
+	ADD	A,40H	; "@"
+J$248A:	LD	(DE),A
+	INC	DE
+	DEC	B
+	JR	Z,J.249F
+;
+J$248F:	INC	H
+	LD	A,(D.F3B0)
+	CP	H
+	JR	NC,J$2471
+;
+	PUSH	DE
+	CALL	C.0BCD
+;
+	POP	DE
+	LD	H,01H	; 1 
+	JR	Z,J$2470
+;
+J.249F:	DEC	DE
+	LD	A,(DE)
+	CP	20H	; " "
+	JR	Z,J.249F
+;
+	PUSH	HL
+	PUSH	DE
+	CALL	C.0A3E
+;
+	POP	DE
+	POP	HL
+	INC	DE
+	XOR	A
+	LD	(DE),A
+J.24AF:	LD	A,0DH	; 13 
+	AND	A
+J$24B2:	PUSH	AF
+	CALL	C.0BD9
+;
+	CALL	C.08EB
+;
+	LD	A,0AH	; 10 
+	RST	18H
+;
+	XOR	A
+	LD	(D.FCA8),A
+	POP	AF
+	SCF
+	POP	HL
+	RET
+;
+;	-----------------
+J$24C4:	INC	L
+	CALL	C.0BCD
+;
+	JR	Z,J$24C4
+;
+	CALL	C.242D
+;
+	XOR	A
+	LD	(D.F55E),A
+	LD	H,01H	; 1 
+	PUSH	HL
+	CALL	C.05B2
+;
+	CALL	C.0549
+;
+	POP	HL
+	JR	C,J.24AF
+;
+	LD	A,(D.FBB1)
+	AND	A
+	JR	NZ,J.24AF
+;
+	JR	J$24B2
+;
+;	-----------------
+?.24E5:	LD	HL,D.FCA8
+	LD	A,(HL)
+	XOR	0FFH
+	LD	(HL),A
+	JP	Z,C.242D
+;
+	JP	J$242C
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$24F2:	CALL	C.0A8B
+;
+	LD	HL,(D.F3DC)
+	LD	C,20H	; " "
+J$24FA:	PUSH	HL
+J$24FB:	PUSH	BC
+	CALL	C.0B83
+;
+	POP	DE
+	PUSH	BC
+	LD	C,E
+	CALL	C.0B8D
+;
+	POP	BC
+	LD	A,(D.F3B0)
+	INC	H
+	CP	H
+	LD	A,D
+	JR	NC,J$24FB
+;
+	POP	HL
+	CALL	C.0BCD
+;
+	JR	Z,J$254B
+;
+	LD	A,C
+	CP	20H	; " "
+	PUSH	AF
+	JR	NZ,J.2524
+;
+	LD	A,(D.F3B0)
+	CP	H
+	JR	Z,J.2524
+;
+	POP	AF
+	JP	C.0A3E
+;
+;	-----------------
+J.2524:	CALL	C$0BDA
+;
+	INC	L
+	PUSH	BC
+	PUSH	HL
+	CALL	C.0BE2
+;
+	CP	L
+	JR	C,J$2535
+;
+	CALL	C$0AF1
+;
+	JR	J$2544
+;
+;	-----------------
+J$2535:	LD	HL,D.F3DC
+	DEC	(HL)
+	JR	NZ,J$253C
+;
+	INC	(HL)
+J$253C:	LD	L,01H	; 1 
+	CALL	C.0AE5
+;
+	POP	HL
+	DEC	L
+	PUSH	HL
+J$2544:	POP	HL
+	POP	BC
+	POP	AF
+	JP	Z,C.0A3E
+;
+	DEC	L
+J$254B:	INC	L
+	LD	H,01H	; 1 
+	JR	J$24FA
+;
+;	-----------------
+?.2550:	LD	A,(D.F3B0)
+	CP	H
+	JR	NZ,J$255B
+;
+	CALL	C.0BCD
+;
+	JR	NZ,J.2595
+;
+J$255B:	LD	A,1CH
+	RST	18H
+;
+	LD	HL,(D.F3DC)
+	PUSH	HL
+	CALL	C.0A8B
+;
+	POP	HL
+	DEC	H
+	JP	NZ,J$257A
+;
+	INC	H
+	PUSH	HL
+	DEC	L
+	JR	Z,J.2579
+;
+	LD	A,(D.F3B0)
+	LD	H,A
+	CALL	C.0BCD
+;
+	JR	NZ,J.2579
+;
+	EX	(SP),HL
+J.2579:	POP	HL
+J$257A:	LD	(D.F3DC),HL
+J$257D:	LD	A,(D.F3B0)
+	CP	H
+	JR	Z,J.2595
+;
+	INC	H
+J$2584:	CALL	C.0B83
+;
+	DEC	H
+	CALL	C.0B8D
+;
+	INC	H
+	INC	H
+	LD	A,(D.F3B0)
+	INC	A
+	CP	H
+	JR	NZ,J$2584
+;
+	DEC	H
+J.2595:	LD	C,20H	; " "
+	CALL	C.0B8D
+;
+	CALL	C.0BCD
+;
+	JP	NZ,C.0A3E
+;
+	PUSH	HL
+	INC	L
+	LD	H,01H	; 1 
+	CALL	C.0B83
+;
+	EX	(SP),HL
+	CALL	C.0B8D
+;
+	POP	HL
+	JR	J$257D
+;
+;	-----------------
+?.25AE:	CALL	C.0A8B
+;
+	CALL	C.266C
+;
+	LD	(D.F3DC),HL
+	JR	J.25BE
+;
+;	-----------------
+?.25B9:	PUSH	HL
+	CALL	C.0A8B
+;
+	POP	HL
+J.25BE:	CALL	C.0BCD
+;
+	PUSH	AF
+	CALL	C.0B05
+;
+	POP	AF
+	JR	NZ,J.25CD
+;
+	LD	H,01H	; 1 
+	INC	L
+	JR	J.25BE
+;
+;	-----------------
+J.25CD:	CALL	C.0A3E
+;
+	XOR	A
+	LD	(D.FCA8),A
+	JP	C.242D
+;
+;	-----------------
+?.25D7:	CALL	C.0A8B
+;
+	LD	HL,(D.F3DC)
+	DEC	L
+J$25DE:	INC	L
+	CALL	C.0BCD
+;
+	JR	Z,J$25DE
+;
+	LD	A,(D.F3B0)
+	LD	H,A
+	INC	H
+J$25E9:	DEC	H
+	JR	Z,J$25F3
+;
+	CALL	C.0B83
+;
+	CP	20H	; " "
+	JR	Z,J$25E9
+;
+J$25F3:	CALL	C.0AB8
+;
+	JR	J.25CD
+;
+;	-----------------
+?.25F8:	CALL	C.0A8B
+;
+	CALL	C.2634
+;
+J$25FE:	CALL	C.2624
+;
+	JR	Z,J.25CD
+;
+	JR	C,J$25FE
+;
+J$2605:	CALL	C.2624
+;
+	JR	Z,J.25CD
+;
+	JR	NC,J$2605
+;
+	JR	J.25CD
+;
+;	-----------------
+?.260E:	CALL	C.0A8B
+;
+J$2611:	CALL	C.2634
+;
+	JR	Z,J.25CD
+;
+	JR	NC,J$2611
+;
+J$2618:	CALL	C.2634
+;
+	JR	Z,J.25CD
+;
+	JR	C,J$2618
+;
+	CALL	C.0AB8
+;
+	JR	J.25CD
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.2624:	LD	HL,(D.F3DC)
+	CALL	C.0AB8
+;
+	CALL	C.0BE2
+;
+	LD	E,A
+	LD	A,(D.F3B0)
+	LD	D,A
+	JR	J$263D
+;
+;	-----------------
+;
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C.2634:	LD	HL,(D.F3DC)
+	CALL	C.0AA9
+;
+	LD	DE,I$0101
+J$263D:	LD	HL,(D.F3DC)
+	RST	20H
+;
+	RET	Z
+;
+	LD	DE,I$2668
+	PUSH	DE
+	CALL	C.0B83
+;
+	CP	30H	; "0"
+	CCF
+	RET	NC
+;
+	CP	3AH	; ":"
+	RET	C
+;
+	CP	41H	; "A"
+	CCF
+	RET	NC
+;
+	CP	5BH	; "["
+	RET	C
+;
+	CP	61H	; "a"
+	CCF
+	RET	NC
+;
+	CP	7BH	; "{"
+	RET	C
+;
+	CP	86H
+	CCF
+	RET	NC
+;
+	CP	0A0H
+	RET	C
+;
+	CP	0A6H
+	CCF
+I$2668:	LD	A,00H
+	INC	A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.266C:	DEC	L
+	JR	Z,J$2674
+;
+	CALL	C.0BCD
+;
+	JR	Z,C.266C
+;
+J$2674:	INC	L
+	LD	A,(D.FBCA)
+	CP	L
+	LD	H,01H	; 1 
+	RET	NZ
+;
+	LD	HL,(D.FBCA)
+	RET
+
+	END

@@ -5015,7 +5015,7 @@ C2431:	LD	HL,(D3438+2)
         AND	40H			; RAM
         LD	(IY+8),A
         RET
-;	-----------------
+
 J2467:	ADD	HL,HL
         ADD	HL,HL
         ADD	HL,HL
@@ -5380,7 +5380,7 @@ J2682:	CALL	C2585
 
 J2689:	POP	BC
 J268A:	JP	C2575
-;	-----------------
+
 J268D:	JP	J257E
 
 ;	  Subroutine function 6, record PCM sample
