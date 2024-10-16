@@ -44,7 +44,6 @@ I$6545	EQU	6545H	; ----I
 STRINI	EQU	6627H	; ----I
 I$6678	EQU	6678H	; ----I
 FRESTR	EQU	67D0H	; ----I
-I$6A00	EQU	6A00H	; ----I
 FILEVL	EQU	6A0EH	; ----I
 I$6B24	EQU	6B24H	; ----I
 DERNMF	EQU	6E6BH	; ----I
@@ -81,8 +80,7 @@ D$F3B2	EQU	0F3B2H	; --S--
 D.F3B3	EQU	0F3B3H	; ---LI
 D.F3B5	EQU	0F3B5H	; --SL-
 D.F3B7	EQU	0F3B7H	; ---L-
-D.F3B9	EQU	0F3B9H	; --SLI
-D.F3BA	EQU	0F3BAH	; --S--
+TXTATR	EQU	0F3B9H	; --SLI
 D.F3BD	EQU	0F3BDH	; ---L-
 D.F3BF	EQU	0F3BFH	; ---L-
 D.F3C1	EQU	0F3C1H	; ---L-
@@ -99,7 +97,7 @@ D.F3D7	EQU	0F3D7H	; ---L-
 D.F3D9	EQU	0F3D9H	; ---L-
 D.F3DB	EQU	0F3DBH	; --SL-
 D.F3DC	EQU	0F3DCH	; --SL-
-D.F3DE	EQU	0F3DEH	; --SL-
+CNSDFG	EQU	0F3DEH	; --SL-
 D.F3DF	EQU	0F3DFH	; --SLI
 D.F3E0	EQU	0F3E0H	; --SL-
 D.F3E1	EQU	0F3E1H	; --SL-
@@ -183,22 +181,19 @@ D.F954	EQU	0F954H	; --SL-
 D.F955	EQU	0F955H	; --SL-
 J$FA80	EQU	0FA80H	; J----
 D.FAF5	EQU	0FAF5H	; --SL-
-D.FAF6	EQU	0FAF6H	; --SL-
-D.FAF7	EQU	0FAF7H	; --S-I
+ACPAGE	EQU	0FAF6H	; --SL-
+AVCSAV	EQU	0FAF7H	; --S-I
 EXBRSA	EQU	0FAF8H	; --SL-
-D$FAF9	EQU	0FAF9H	; --S--
-D.FAFC	EQU	0FAFCH	; --SLI
-D.FAFE	EQU	0FAFEH	; --SL-
-D.FAFF	EQU	0FAFFH	; --SLI
-D.FB00	EQU	0FB00H	; --SL-
-D.FB01	EQU	0FB01H	; --SL-
-D.FB02	EQU	0FB02H	; --SL-
-I$FBB1	EQU	0FBB1H	; ----I
-I$FBB2	EQU	0FBB2H	; ----I
+CHRCNT	EQU	0FAF9H	; --S--
+MODE	EQU	0FAFCH	; --SLI
+XSAVE	EQU	0FAFEH	; --SL-
+YSAVE	EQU	0FB00H	; --SL-
+LOGOPR	EQU	0FB02H	; --SL-
+LINTTB	EQU	0FBB2H	; ----I
 I$FBCA	EQU	0FBCAH	; ----I
 D$FBCD	EQU	0FBCDH	; --S--
 D.FBD9	EQU	0FBD9H	; --SL-
-D.FBEB	EQU	0FBEBH	; ---L-
+NEWKEY	EQU	0FBE5H	; ---L-
 I$FBF0	EQU	0FBF0H	; ----I
 LINWRK	EQU	0FC18H	; --SLI
 I.FC1A	EQU	0FC1AH	; ----I
@@ -211,11 +206,17 @@ D.FC34	EQU	0FC34H	; --SLI
 D.FC35	EQU	0FC35H	; --SL-
 D.FC36	EQU	0FC36H	; ---L-
 D.FC38	EQU	0FC38H	; --SLI
-D.FC40	EQU	0FC40H	; --S-I
+PATWRK	EQU	0FC40H	; --S-I
 D$FC9B	EQU	0FC9BH	; ---L-
 I$FCA6	EQU	0FCA6H	; ----I
-D.FCAC	EQU	0FCACH	; --SL-
+KANAST	EQU	0FCACH	; --SL-
 KANAMD	EQU	0FCADH	; --SL-
+; hangul mode
+; 0	hangul in TEXT2 mode
+; 1	hangul in TEXT2 mode, no LPTOUT/CHGET handling
+; 2	hangul in TEXT2 mode
+; 3	hangul in GRAPHIC5 mode, 80 colums
+; 4	hangul in GRAPHIC5 mode, 64 colums
 SCRMOD	EQU	0FCAFH	; --SL-
 D.FCB0	EQU	0FCB0H	; --SL-
 D.FCB2	EQU	0FCB2H	; --SL-
@@ -239,12 +240,11 @@ SLTWRK	EQU	0FD09H	; --SLI
 ; SLTWRK+6                              b7-b0    = slot id hangul3 ROM
 
 I.FD89	EQU	0FD89H	; ----I
-D$FDA4	EQU	0FDA4H	; ---L-
+H.CHPU	EQU	0FDA4H	; ---L-
 C$FDC7	EQU	0FDC7H	; -C---
 J$FDD6	EQU	0FDD6H	; J----
 I.FE00	EQU	0FE00H	; ----I
-D$FEFD	EQU	0FEFDH	; --S--
-D$FEFF	EQU	0FEFFH	; --S--
+H.ERRP	EQU	0FEFDH	; --S--
 I$FF08	EQU	0FF08H	; ----I
 C$FF2A	EQU	0FF2AH	; -C---
 C$FF48	EQU	0FF48H	; -C---
@@ -252,7 +252,7 @@ D$FFA7	EQU	0FFA7H	; ---L-
 I$FFDE	EQU	0FFDEH	; ----I
 I$FFDF	EQU	0FFDFH	; ----I
 D.FFE7	EQU	0FFE7H	; ---LI
-D.FFE8	EQU	0FFE8H	; --SLI
+RG9SAV	EQU	0FFE8H	; --SLI
 D$FFE9	EQU	0FFE9H	; --S--
 D$FFEA	EQU	0FFEAH	; --S--
 D$FFF1	EQU	0FFF1H	; --S--
@@ -262,9 +262,9 @@ I$FFFD	EQU	0FFFDH	; ----I
 D.FFFF	EQU	0FFFFH	; --SLI
 
         DEFB    "CD"
-        DEFW    C.0336
-        DEFW    C.1649
-        DEFW    C.36D5
+        DEFW    C.0336                  ; INIT
+        DEFW    C.1649                  ; CALL statement
+        DEFW    C.36D5                  ; BASIC DEVICE
 
         JP      C.1D32
 
@@ -386,6 +386,7 @@ FCB2:	EI
 ?.0089:	EI
         JP	J$110E
 
+S.SCALXY:
 ?.008D:	EI
         JP	C.12C4
 
@@ -464,6 +465,7 @@ I$00C9:	EI
 ?.00F1:	EI
         JP	C.0C22
 
+S.CLRSPR:
 ?.00F5:	EI
         JP	C.06F5
 
@@ -488,13 +490,15 @@ I$0101:	EI
 ?.0111:	EI
         JP	C.0953
 
+S.CLS:
 ?.0115:	EI
         JP	C.07FE
 
+S.CLRTXT:
 ?.0119:	EI
         JP	C.0864
 
-; DSPFNK
+S.DSPFNK:
 ?.011D:	EI
         JP	J$2AC3			; japanese MSX2: 0D52
 
@@ -517,11 +521,13 @@ I$0101:	EI
 C.0131:	EI
         JP	C.298B
 
+S.KYKKLOK:
 ?.0135:	EI
         JP	J$3F04
 
+S.PUTCHR:
 ?.0139:	EI
-        JP	J$3CC9
+        JP	J$3CC9                  ; now where, PUTCHR not valid
 
 ?.013D:	EI
 	JP	C.06A8
@@ -544,9 +550,11 @@ I$0141:	EI
 ?.0155:	EI
         JP	J$1DF6
 
+S.SCREEN:
 ?.0159:	EI
         JP	J$1EE5
 
+S.WIDTH:
 ?.015D:	EI
         JP	J$1FDF
 
@@ -915,23 +923,23 @@ C.0336:	LD	HL,I$29F6
         LDIR
         XOR	A
         LD	(D.FAF5),A
-        LD	(D.FAF6),A
+        LD	(ACPAGE),A              ; active page = 0
         CALL	C$0512
         LD	(EXBRSA),A              ; store slotid sub ROM
         LD	H,A
         LD	L,0F7H
-        LD	(D$FEFD),HL
+        LD	(H.ERRP+0),HL
         LD	HL,I$3D47		; japanese MSX: 3C11
-        LD	(D$FEFF),HL
+        LD	(H.ERRP+2),HL
         LD	A,(EXPTBL+0)
         LD	(D.FFF7),A
         LD	A,2CH	; ","
-        LD	(D.FAFF),A
+        LD	(XSAVE+1),A
         LD	A,26H	; "&"
-        LD	(D.FB01),A
+        LD	(YSAVE+1),A
         LD	A,0D7H			; japanese MSX: D3
         OUT	(0F7H),A
-        LD	(D.FAF7),A
+        LD	(AVCSAV),A
         XOR	A
         LD	C,0FFH
         OUT	(0D8H),A
@@ -1071,7 +1079,7 @@ J$044D:	OUT	(0B5H),A
         LD	A,1                             ; 24-hour clock
         JP	C.1A59                          ; write nibble to RP-501
 
-;       Subroutine      S.SETSCR (setup screen for basicstart)
+;       Subroutine      S.SETSCR (setup screen for BASIC start)
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -1093,33 +1101,33 @@ J$0480:	XOR	A
 ;       Inputs          Cx set for normal functionkeys display, Cx reset for disabled functionkey display
 ;       Outputs         _______________________
 
-C.0481:	PUSH	AF
+C.0481:	PUSH	AF                      ; store function key display flag
         CALL	C.1CF7                  ; select RP-501 bank 2
         LD	B,3                     ; nibble = 3
         CALL	C.1CD2                  ; read nibble from RP-501, next nibble
         LD	C,A
-        AND	01H	; 1 
-        POP	DE
-        PUSH	AF
-        PUSH	DE
-        PUSH	BC
+        AND	01H
+        POP	DE                      ; restore function key display flag
+        PUSH	AF                      ; store screen mode
+        PUSH	DE                      ; store function key display flag
+        PUSH	BC                      ; store nibble
         LD	A,C
         RLCA
         RLCA
-        AND	08H	; 8 
+        AND	08H
         LD	C,A
-        LD	A,(D.FFE8)
+        LD	A,(RG9SAV)
         AND	0F7H
-        OR	C
+        OR	C                       ; update IL
         LD	B,A
-        LD	C,09H	; 9 
+        LD	C,9                     ; VDP register = 9
         CALL	C.0647
-        POP	BC
+        POP	BC                      ; restore nibble
         CALL	C.1CDB                  ; read byte from RP-501, update nibble
-        LD	E,A
-        POP	AF
-        PUSH	DE
-        PUSH	AF
+        LD	E,A                     ; screen width
+        POP	AF                      ; restore function key display flag
+        PUSH	DE                      ; store screen width
+        PUSH	AF                      ; store function key display flag
         CALL	C.1CD2                  ; read nibble from RP-501, next nibble
         LD	(D.F3E9),A
         LD	(D.F3F2),A
@@ -1132,11 +1140,10 @@ C.0481:	PUSH	AF
         RRC	C
         SBC	A,A
         LD	B,A
-        POP	AF
+        POP	AF                      ; restore function key display flag
         JR	NC,J$04CC
-;
         LD	A,B
-J$04CC:	LD	(D.F3DE),A
+J$04CC:	LD	(CNSDFG),A              ; update function key display flag
         RRC	C			; japanese MSX2: CB 49
         SBC	A,A
         LD	(D.F3DB),A
@@ -1152,8 +1159,8 @@ J$04E3:	LD	DE,I.F406
         RRC	C
         SBC	A,A
         LD	(D.F417),A
-        POP	DE
-        POP	AF
+        POP	DE                      ; restore screen width
+        POP	AF                      ; restore screen mode
         LD	(D.FCB0),A
         LD	(SCRMOD),A
         PUSH	DE
@@ -1416,14 +1423,14 @@ J.0618:	CALL	C.0262
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$061D:	LD	(D.F3DE),A
+C$061D:	LD	(CNSDFG),A
 
-;	  Subroutine __________________________
+;	  Subroutine in text screen mode ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.0620:	LD	A,(SCRMOD)
-        CP	02H	; 2 
+        CP	2
         RET
 
 ;	  Subroutine __________________________
@@ -1435,12 +1442,12 @@ I$0627	EQU	$-2
         CP	04H	; 4 
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine bitmap screen mode ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.062C:	LD	A,(SCRMOD)
-        CP	05H	; 5 
+        CP	5
         RET
 
 J.0632:	CALL	C.1034
@@ -1469,17 +1476,15 @@ C.0647:	LD	A,I
         LD	A,C
         AND	A
         JR	NZ,J.0680
-;
         LD	A,B
         LD	HL,D.F3DF
         XOR	(HL)
         AND	01H	; 1 
         JR	Z,J.0680
-;
-        LD	HL,D.FFE8
+        LD	HL,RG9SAV
         LD	A,(HL)
         AND	0CFH
-        LD	(HL),A
+        LD	(HL),A                  ; synchronization mode = internal
         LD	A,B
         AND	01H	; 1 
         RRCA
@@ -1490,7 +1495,7 @@ C.0647:	LD	A,I
         PUSH	BC
         LD	B,A
         LD	C,09H	; 9 
-        LD	HL,D.FAF7
+        LD	HL,AVCSAV
         LD	A,(HL)
         AND	3FH	; "?"
         LD	(HL),A
@@ -1602,12 +1607,11 @@ J$06F0:	POP	HL
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine S.CLRSPR
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.06F5:	CALL	C$0701
-;
         PUSH	HL
         LD	HL,C.0000
         CALL	C.08E3
@@ -1813,8 +1817,8 @@ C.07D9:	LD	H,00H
         EX	DE,HL
         LD	HL,(D.F920)
         ADD	HL,DE
-        LD	DE,D.FC40
-        LD	B,08H	; 8 
+        LD	DE,PATWRK
+        LD	B,8
         LD	A,(D.F91F)
 J$07EC:	PUSH	AF
         PUSH	HL
@@ -1833,13 +1837,11 @@ J$07EC:	PUSH	AF
         DJNZ	J$07EC
 ;
         RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine S.CLS
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.07FE:	CALL	C.0626
 I.0800	EQU	$-1
 ;
@@ -1853,7 +1855,7 @@ I.0800	EQU	$-1
 ;
         JP	NC,C.08AD
 ;
-        JR	C.0864
+        JR	C.0864                  ; S.CLRTXT
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -1863,7 +1865,7 @@ C.0811:	PUSH	AF
         PUSH	BC
         PUSH	DE
         PUSH	HL
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         LD	A,(D.F3EA)
         CALL	C$084B
@@ -1873,7 +1875,7 @@ I$081E:	CALL	C.29EB
         XOR	A
         LD	H,A
         LD	L,A
-        CALL	C.29A5
+        CALL	C.29A5                  ; setup DX,DY
 ;
         XOR	A
         CALL	C.29DB
@@ -1885,31 +1887,27 @@ I$081E:	CALL	C.29EB
 ;
         LD	DE,I.0200
 J$0838:	LD	HL,I.00D4
-        CALL	C.29C4
-;
+        CALL	C.29C4                  ; setup NX,NY
         LD	A,0C0H
         CALL	C.29E3
 ;
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         POP	HL
         POP	DE
         POP	BC
         POP	AF
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$084B:	LD	B,A
         LD	A,(SCRMOD)
         CP	08H	; 8 
         LD	A,B
         RET	Z
-;
         RLCA
         RLCA
         RLCA
@@ -1920,52 +1918,44 @@ C$084B:	LD	B,A
         CP	06H	; 6 
         LD	A,B
         RET	NZ
-;
         RRCA
         RRCA
         OR	B
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine S.CLRTXT
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.0864:	JP	J$1068			; japanese MSX2: LD A,(SCRMOD)
 
-?.0867:	AND	A
+?.0867:	AND	A                       ; text screen mode flag
 J$0868:	LD	HL,(D.F922)
-        JR	NZ,J$087E
-;
+        JR	NZ,J$087E               ; TEXT32 mode,
         LD	A,(D.F3B0)
-        CP	29H	; ")"
-        JR	NC,J$0879
-;
-        LD	BC,I$03C0
+        CP	40+1                    ; TEXT80 mode ?
+        JR	NC,J$0879               ; yep,
+        LD	BC,40*24
         JR	J.0881
-;
-;	-----------------
-J$0879:	LD	BC,I$0780
+
+J$0879:	LD	BC,80*24
         JR	J.0881
-;
-;	-----------------
-J$087E:	LD	BC,I$0300
+
+J$087E:	LD	BC,32*24
 J.0881:	LD	A," "
         CALL	C.0977                  ; fill VRAM
         CALL	C$08C1
-        LD	HL,I$FBB2
-        LD	B,18H
+        LD	HL,LINTTB
+        LD	B,24
 J$088E:	LD	(HL),B
         INC	HL
         DJNZ	J$088E
-;
         JP	J$0571
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.0895:	CALL	C.099C
         LD	BC,I$1800
         PUSH	BC
@@ -2111,11 +2101,10 @@ J$08FB:	PUSH	AF
 ;
 C.0914:	LD	A,(SCRMOD)
         LD	C,A
-        LD	A,(D.FAF6)
-        AND	A
+        LD	A,(ACPAGE)
+        AND	A                       ; active page 0 ?
         LD	HL,I$0925
-        JP	NZ,J$09CA
-;
+        JP	NZ,J$09CA               ; nope,
         EX	DE,HL
         LD	D,A
         RET
@@ -2141,9 +2130,8 @@ I$0925:	SCF
         ADD	HL,BC
         LD	A,(D.F3B0)
 I$093A:	CP	29H	; ")"
-        LD	A,(D.FAF6)
+        LD	A,(ACPAGE)              ; active page
         JR	C,J$0947
-;
         JR	J$0946
 ;
 ;	-----------------
@@ -2169,12 +2157,9 @@ J$0947:	ADD	A,A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C.0953:	CALL	C.062C
-;
-        JP	NC,J$0997
-;
+C.0953:	CALL	C.062C                  ; bitmap screen mode ?
+        JP	NC,J$0997               ; yep,
         CALL	C.09A5
-;
         DEC	A
         JP	M,J$098A
 ;
@@ -2326,7 +2311,7 @@ J$0A08:	LD	(D.F924),HL
 ;
 J$0A0E:	CALL	C.0953
 ;
-        CALL	C.0864
+        CALL	C.0864                  ; S.CLRTXT
 ;
         CALL	C$078A
 ;
@@ -2493,11 +2478,11 @@ C.0B14:	LD	L,0
 C.0B22:	LD	(SCRMOD),A
         XOR	A
         LD	(D.FAF5),A
-        LD	(D.FAF6),A
+        LD	(ACPAGE),A              ; active page = 0
         LD	HL,I.0100
         LD	(D.F40B),HL
         LD	(D.F40D),HL
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
         CALL	C.063C                  ; disable screen display
         LD	B,00
         LD	C,17H
@@ -2507,8 +2492,7 @@ C.0B22:	LD	(SCRMOD),A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.0B42:	CALL	C.0D2D
-;
+C.0B42:	CALL	C.0D2D                  ; screen lines = 192
         LD	A,(D.F3B0)
         CP	29H	; ")"
         LD	B,00H
@@ -2565,8 +2549,7 @@ J$0B72:	LD	A,(D.FAF5)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C.0B9C:	CALL	C.0D2D
-;
+C.0B9C:	CALL	C.0D2D                  ; screen lines = 192
         LD	BC,C.0000
         CALL	C.0D3F
 ;
@@ -2619,7 +2602,7 @@ C$0BD9:	LD	A,03H	; 3
         LD	BC,I$0400
 J$0BE0:	CALL	C.0D3F
 ;
-        CALL	C.0D2D
+        CALL	C.0D2D                  ; screen lines = 192
 ;
         LD	A,(D.FAF5)
         LD	C,A
@@ -2662,7 +2645,7 @@ J.0C1C:	CALL	C$0D0B
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C.0C22:	CALL	C.0D2D
+C.0C22:	CALL	C.0D2D                  ; screen lines = 192
 ;
         LD	BC,C.0008
         CALL	C.0D3F
@@ -2698,7 +2681,7 @@ C.0C22:	CALL	C.0D2D
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C$0C56:	CALL	C.0D36
+C$0C56:	CALL	C.0D36                  ; screen lines = 212
 ;
         LD	BC,I.0600
         CALL	C.0D3F
@@ -2723,18 +2706,14 @@ J$0C76:	LD	E,00H
         CALL	C$0D08
 ;
         JP	J.06CA
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine setup for GRAPHIC 5 mode (screenmode 6)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$0C80:	CALL	C.0D36
-;
+
+C$0C80:	CALL	C.0D36                  ; screen lines = 212
         LD	BC,I.0800
         CALL	C.0D3F
-;
         LD	HL,I.0200
         LD	(D.F40B),HL
         LD	HL,DBUF
@@ -2747,11 +2726,9 @@ C$0C80:	CALL	C.0D36
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C$0C97:	CALL	C.0D36
-;
+C$0C97:	CALL	C.0D36                  ; screen lines = 212
         LD	BC,I$0A00
         CALL	C.0D3F
-;
         LD	HL,I.0200
         LD	(D.F40B),HL
         LD	HL,DBUF
@@ -2780,11 +2757,10 @@ J$0CAC:	LD	A,(D.FAF5)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C$0CC7:	CALL	C.0D36
+C$0CC7:	CALL	C.0D36                  ; screen lines = 212
 ;
         LD	BC,I.0E00
         CALL	C.0D3F
-;
         LD	A,(D.F3E1)
         SRL	A
         LD	(D.F3E1),A
@@ -2892,35 +2868,29 @@ C.0D20:	LD	L,A
         LD	(D$F3E5),A
         LD	A,L
         RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine screen lines = 192
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.0D2D:	LD	A,(D.FFE8)
+
+C.0D2D:	LD	A,(RG9SAV)
         AND	7FH
-        LD	(D.FFE8),A
+        LD	(RG9SAV),A
         RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine screen lines = 212
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.0D36:	LD	A,(D.FFE8)
+
+C.0D36:	LD	A,(RG9SAV)
         OR	80H
-        LD	(D.FFE8),A
+        LD	(RG9SAV),A
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.0D3F:	LD	A,(D.F3DF)
         AND	0F1H
         OR	B
@@ -2930,13 +2900,11 @@ C.0D3F:	LD	A,(D.F3DF)
         OR	C
         LD	(D.F3E0),A
         RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine S.DSPFNK
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$0D52:	LD	A,0FFH
         CALL	C$061D
         RET	NC
@@ -2944,34 +2912,28 @@ C$0D52:	LD	A,0FFH
         LD	A,(D.F3DC)
         LD	HL,D.F3B1
         CP	(HL)
-        LD	A,0AH	; 10 
+        LD	A,10                    ; LF
         JR	NZ,J$0D65
         RST	18H
-J$0D65:	LD	A,(D.FBEB)
-        RRCA
+J$0D65:	LD	A,(NEWKEY+6)
+        RRCA                            ; SHIFT key pressed ?
         LD	HL,I$F87F
-        LD	A,01H	; 1 
-        JR	C,J$0D74
+        LD	A,1
+        JR	C,J$0D74                ; nope,
         LD	HL,I$F8CF
         XOR	A
 J$0D74:	LD	(D$FBCD),A
         CALL	C.0DE2
-;
-        LD	C,05H	; 5 
+        LD	C,5
         LD	A,(D.F3B0)
-        CP	29H	; ")"
+        CP	40+1
         JR	NC,J$0DA2
-;
         CALL	C.0DF0
-;
         JR	C,J$0D9A
-;
 J$0D88:	PUSH	BC
-        LD	C,00H
-J$0D8B:	CALL	C.2C34
-;
+        LD	C,0
+J$0D8B:	CALL	C.2C34                  ; put char in LINWRK if printable
         DJNZ	J$0D8B
-;
         LD	A,10H	; 16 
         SUB	C
         LD	C,A
@@ -2980,38 +2942,29 @@ J$0D8B:	CALL	C.2C34
         POP	BC
         DEC	C
         JR	NZ,J$0D88
-;
 J$0D9A:	LD	HL,(D.F3B1)
         CALL	C.0ED7
-;
         POP	HL
         RET
-;
-;	-----------------
-J$0DA2:	PUSH	AF
+
+$0DA2:	PUSH	AF
         CALL	C.0DF0
-;
         POP	AF
-        SUB	28H	; "("
+        SUB	40
 J$0DA9:	PUSH	BC
-        LD	C,00H
+        LD	C,0
 J$0DAC:	PUSH	AF
-        CALL	C.2C34
-;
+        CALL	C.2C34                  ; put char in LINWRK if printable
         POP	AF
         DEC	A
         CALL	Z,C.0DD2
-;
         DJNZ	J$0DAC
-;
         DEC	A
         JR	NZ,J$0DBE
-;
         CALL	C.0DD2
-;
         DEC	DE
 J$0DBE:	EX	AF,AF'
-        LD	A,10H	; 16 
+        LD	A,16
         SUB	C
         LD	C,A
         ADD	HL,BC
@@ -3020,10 +2973,8 @@ J$0DBE:	EX	AF,AF'
         POP	BC
         DEC	C
         JR	NZ,J$0DA9
-;
         LD	HL,(D.F3B1)
         CALL	C.0EF2
-;
         POP	HL
         RET
 ;
@@ -3044,30 +2995,25 @@ C.0DD2:	PUSH	BC
         POP	BC
         LD	A,0FFH
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.0DE2:	LD	DE,LINWRK
         PUSH	DE
-        LD	B,28H	; "("
-        LD	A,20H	; " "
+        LD	B,40
+        LD	A," "
 J$0DEA:	LD	(DE),A
         INC	DE
         DJNZ	J$0DEA
-;
         POP	DE
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.0DF0:	SUB	04H	; 4 
         RET	C
 ;
@@ -3085,14 +3031,10 @@ J.0DFE:	LD	A,(HL)
         INC	HL
 I.0E00:	INC	C
         CALL	C.12A5
-;
         JR	NC,J.0DFE
-;
         JR	NZ,J$0E0C
-;
         CP	20H	; " "
         JR	C,J$0E0D
-;
 J$0E0C:	LD	(DE),A
 J$0E0D:	INC	DE
         RET
@@ -3108,9 +3050,8 @@ J$0E0F:	CALL	C.0F00
         PUSH	HL
         PUSH	AF
         LD	C,A
-        LD	B,00H
+        LD	B,0
         CALL	C.0F0A
-;
         LD	L,E
         LD	H,D
         INC	HL
@@ -3179,9 +3120,8 @@ J$0E5D:	CALL	C.0F00
         PUSH	HL
         PUSH	AF
         LD	C,A
-        LD	B,00H
+        LD	B,0
         CALL	C.0F0A
-;
         LD	L,E
         LD	H,D
         PUSH	HL
@@ -3256,16 +3196,13 @@ C.0EAF	EQU	$-1
 J$0EBF:	LD	B,A
 J$0EC0:	LD	DE,LINWRK
         CALL	C.0F22
-;
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.0EC8:	PUSH	HL
         LD	A,(D.F3B0)
         SUB	28H	; "("
@@ -3292,13 +3229,11 @@ C.0ED8	EQU	$-1
         POP	AF
         LD	A,(D.F3B0)
         JR	NZ,J$0EE8
-;
-        SUB	28H	; "("
+        SUB	40
 J$0EE8:	LD	B,A
 J$0EE9:	EX	DE,HL
         LD	HL,LINWRK
         CALL	C.0F2B
-;
         POP	HL
         RET
 ;
@@ -3323,30 +3258,27 @@ C.0EF2:	PUSH	HL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C.0F00:	LD	A,(D.F3DE)
+C.0F00:	LD	A,(CNSDFG)
         PUSH	HL
         LD	HL,D.F3B1
         ADD	A,(HL)
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.0F0A:	PUSH	HL
-        LD	DE,I$FBB1
-        LD	H,00H
+        LD	DE,LINTTB-1
+        LD	H,0
         ADD	HL,DE
         LD	A,(HL)
         EX	DE,HL
         POP	HL
         AND	A
         RET
-;
-;	-----------------
+
 J$0F16:	PUSH	HL
         CALL	C.0F35
 ;
@@ -3643,7 +3575,7 @@ J$1046:	RET
         RET
 
 ;	  Subroutine S.KNJPRT
-;	     Inputs  ________________________
+;	     Inputs  BC = hangul code, A = display mode
 ;	     Outputs ________________________
 
 J.1049:	PUSH	HL
@@ -3651,65 +3583,59 @@ J$104A:	PUSH	DE
         PUSH	BC
         PUSH	AF
         PUSH	BC
-        LD	A,B
-        CALL	C.1061
+        LD	A,B                     ; first byte of double byte hangul
+        CALL	C.1061                  ; graphic print hangul byte
         POP	BC
         POP	AF
         PUSH	AF
-        LD	(D.FC40),A
-        LD	A,C
-        CALL	C.1061
+        LD	(PATWRK+0),A            ; store display mode
+        LD	A,C                     ; first byte of double byte hangul
+        CALL	C.1061                  ; graphic print hangul byte
         POP	AF
         POP	BC
         POP	DE
         POP	HL
         RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine graphic print hangul byte
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.1061:	LD	IX,I$0195
+
+C.1061:	LD	IX,I$0195               ; graphic print hangul byte
         JP	CALSLT
 
+; patch S.CLRTXT
+
 J$1068:	LD	A,(KANAMD)
-        CP	03H	; 3 
-        JR	C,J.107A
-        CP	05H	; 5 
-        JR	NC,J.107A
-        LD	IX,I$0192
-        JP	CALSLT
-;
-;	-----------------
+        CP	3                       ; hangul mode 0,1 or 2 ?
+        JR	C,J.107A                ; yep, normal S.CLRTXT
+        CP	4+1                     ; illegal hangul mode ?
+        JR	NC,J.107A               ; yep, normal S.CLRTXT
+        LD	IX,I$0192               ; clear text screen hangul
+        JP	CALSLT                  ; execute in MAIN ROM
+
 J.107A:	LD	A,(SCRMOD)
-        AND	A
-        JP	J$0868
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+        AND	A                       ; text screen mode flag
+        JP	J$0868                  ; resume S.CLRTXT
+
+;	  Subroutine patch initialize BASIC screen
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$1081:	PUSH	AF
-        CP	01H	; 1 
-        JR	Z,J$108D
-;
-        LD	A,(D.FFE8)
-        BIT	3,A
-        JR	NZ,J$1091
-;
+        CP	1                       ; TEXT32 ?
+        JR	Z,J$108D                ; yep, normal
+        LD	A,(RG9SAV)
+        BIT	3,A                     ; IL = 1 ?
+        JR	NZ,J$1091               ; yep,
 J$108D:	POP	AF
         JP	C.09BF                  ; S.CHGMDP
-;
-;	-----------------
-J$1091:	LD	A,E
-        CP	65H	; "e"
-        LD	IX,I.0186               ; change to korean screen mode
+
+J$1091:	LD	A,E                     ; screen width
+        CP	65H                     ; >100 ?
+        LD	IX,I.0186               ; initialize hangul mode 3
         JR	NC,J$109E
-        LD	IX,I.0189               ; korean BIOS function
+        LD	IX,I.0189               ; initialize hangul mode 4
 J$109E:	CALL	CALSLT
         POP	AF
         RET
@@ -3757,8 +3683,8 @@ J$10D0:	LD	HL,(D.FCB9)
         LD	B,02H	; 2 
 J$10DA:	PUSH	BC
         EX	DE,HL
-        LD	DE,D.FC40
-        LD	BC,C.0008
+        LD	DE,PATWRK
+        LD	BC,8
         LDIR
         PUSH	HL
         CALL	C$112D
@@ -3827,10 +3753,8 @@ C$112D:	LD	HL,(D.FCB9)
         RET	NC
 ;
         CALL	C.1342
-;
-        LD	DE,D.FC40
-        CALL	C.2980
-;
+        LD	DE,PATWRK
+        CALL	C.2980                  ; wait for VDP command to finish
         PUSH	DE
         XOR	A
         CALL	C.29DB
@@ -3838,7 +3762,7 @@ C$112D:	LD	HL,(D.FCB9)
         CALL	C.1376
 ;
         LD	E,A
-        CALL	C.29A5
+        CALL	C.29A5                  ; setup DX,DY
 ;
         LD	A,E
         SUB	0CDH
@@ -3852,8 +3776,7 @@ C$112D:	LD	HL,(D.FCB9)
 J$115A:	LD	B,L
         LD	DE,C.0008
         LD	H,D
-        CALL	C.29C4
-;
+        CALL	C.29C4                  ; setup NX,NY
         POP	DE
         LD	A,(D.F3F2)
         LD	L,A
@@ -3868,7 +3791,7 @@ J$115A:	LD	B,L
         LD	A,L
 J$1172:	CALL	C.29EB
 ;
-        LD	A,(D.FB02)
+        LD	A,(LOGOPR)
         AND	0FH	; 15 
         OR	0B0H
         CALL	C.29E3
@@ -4020,21 +3943,19 @@ C$1224:	PUSH	HL
 ;
 J$123A:	CALL	C.07D9
 ;
-        LD	DE,D.FC40
+        LD	DE,PATWRK
         PUSH	DE
-        CALL	C.2980
-;
+        CALL	C.2980                  ; wait for VDP command to finish
         XOR	A
         CALL	C.29DB
 ;
         CALL	C.1376
 ;
-        CALL	C.29A5
+        CALL	C.29A5                  ; setup DX,DY
 ;
         LD	HL,C.0008
         LD	DE,C.0010
-        CALL	C.29C4
-;
+        CALL	C.29C4                  ; setup NX,NY
         POP	DE
         LD	HL,I$0103
         LD	A,(DE)
@@ -4126,109 +4047,87 @@ J$12BC:	POP	AF
         LD	(HL),A
         POP	HL
         RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine S.SCALXY
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.12C4:	CALL	C.062C
-;
-        JP	NC,J$1305
-;
+
+C.12C4:	CALL	C.062C                  ; bitmap screen mode ?
+        JP	NC,J$1305               ; yep,
         PUSH	HL
         PUSH	BC
-        LD	B,01H	; 1 
+        LD	B,1                     ; assume not cliped
         EX	DE,HL
         LD	A,H
         ADD	A,A
         JR	NC,J$12D8
-;
-        LD	HL,C.0000
+        LD	HL,0
         JR	J$12E0
-;
-;	-----------------
-J$12D8:	LD	DE,I$00C0
+
+J$12D8:	LD	DE,192
         RST	20H
-;
         JR	C,J$12E2
-;
         EX	DE,HL
         DEC	HL
-J$12E0:	LD	B,00H
+J$12E0:	LD	B,0                     ; clipped
 J$12E2:	EX	(SP),HL
         LD	A,H
         ADD	A,A
         JR	NC,J$12EC
-;
-        LD	HL,C.0000
+        LD	HL,0
         JR	J$12F4
-;
-;	-----------------
-J$12EC:	LD	DE,I.0100
+
+J$12EC:	LD	DE,256
         RST	20H
-;
         JR	C,J$12F6
-;
         EX	DE,HL
         DEC	HL
-J$12F4:	LD	B,00H
+J$12F4:	LD	B,0                     ; clipped
 J$12F6:	POP	DE
         SRL	L
         SRL	L
         SRL	E
         SRL	E
         LD	A,B
-        RRCA
+        RRCA                            ; clipped flag in Cx
         LD	C,L
         LD	B,H
         POP	HL
         RET
-;
-;	-----------------
+
 J$1305:	PUSH	HL
         PUSH	BC
-        LD	B,01H	; 1 
+        LD	B,1
         EX	DE,HL
         LD	A,H
         ADD	A,A
         JR	NC,J$1313
-;
-        LD	HL,C.0000
+        LD	HL,0
         JR	J$131B
-;
-;	-----------------
-J$1313:	LD	DE,I.00D4
+
+J$1313:	LD	DE,212
         RST	20H
-;
         JR	C,J$131D
-;
         EX	DE,HL
         DEC	HL
-J$131B:	LD	B,00H
+J$131B:	LD	B,0
 J$131D:	EX	(SP),HL
         LD	A,H
         ADD	A,A
         JR	NC,J$1327
-;
-        LD	HL,C.0000
+        LD	HL,0
         JR	J$1339
-;
-;	-----------------
+
 J$1327:	LD	A,(SCRMOD)
-        AND	02H	; 2 
-        LD	DE,I.0200
+        AND	02H
+        LD	DE,512
         JR	NZ,J$1334
-;
-        LD	DE,I.0100
+        LD	DE,256
 J$1334:	RST	20H
-;
         JR	C,J$133B
-;
         EX	DE,HL
         DEC	HL
-J$1339:	LD	B,00H
+J$1339:	LD	B,0
 J$133B:	LD	A,B
         RRCA
         LD	B,H
@@ -4236,9 +4135,7 @@ J$133B:	LD	A,B
         POP	DE
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
@@ -4840,7 +4737,7 @@ C$15DB:	LD	A,24H	; "$"
         OUT	(9BH),A
         LD	A,(D.F92C)
         OUT	(9BH),A
-        LD	A,(D.FAF6)
+        LD	A,(ACPAGE)              ; active page
         OUT	(9BH),A
         LD	A,E
         OUT	(9BH),A
@@ -5192,10 +5089,10 @@ J$1783:	RST	10H
         LD	B,03H	; 3 
         LD	A,(D.FCB0)
         LD	C,A
-        LD	A,(D.FFE8)
+        LD	A,(RG9SAV)
         RRCA
         RRCA
-        AND	02H	; 2 
+        AND	02H                     ; IL
         OR	C
         CALL	C$2C14
         LD	A,(D.F3B0)
@@ -5209,10 +5106,9 @@ J$17AA	EQU	$-1
         LD	A,(D.F3EB)
         CALL	C.1A59                  ; write nibble to RP-501
         LD	C,00H
-        LD	A,(D.F3DE)
+        LD	A,(CNSDFG)
         OR	A
         JR	Z,J$17BB
-;
         SET	0,C
 J$17BB:	LD	A,(D.F3DB)
         OR	A
@@ -5228,16 +5124,12 @@ J$17CB:	LD	A,(D.F3FC)
         LD	HL,I.F406
         CP	(HL)
         JR	Z,J$17D6
-;
         SET	3,C
 J$17D6:	LD	A,C
         JP	J$2C24
-;
-;	-----------------
+
 ?.17DA:	RST	08H
-;
         JR	Z,J$17AA
-;
         DEC	C
         JR	J$185B
 ;
@@ -6040,33 +5932,28 @@ J$1B6A:	JP	J$05A8
         LD	HL,I$1C68
         LD	C,02H	; 2 
 J$1B8A:	PUSH	HL
-        LD	A,(D.FAFC)
+        LD	A,(MODE)
         AND	0F9H
         OR	C
-        LD	(D.FAFC),A
+        LD	(MODE),A
         LD	HL,I.0090
         LD	A,0B4H
         CALL	C$1D2B
-;
         LD	HL,I$1C5E
         CALL	C.1C4B
-;
         POP	HL
         CALL	C.1C4B
-;
         LD	HL,I$1C6C
         CALL	C.1C4B
-;
+
 J$1BAC:	XOR	A
         OUT	(99H),A
         OUT	(99H),A
         OUT	(99H),A
-        LD	A,8EH
+        LD	A,128+14
         OUT	(99H),A
         CALL	C.1CF3                  ; select RP-501 bank 3
-;
         CALL	C.1CD0
-;
         JR	Z,J$1C35
         DEC	A
         RET	NZ
@@ -6087,20 +5974,14 @@ J$1BAC:	XOR	A
         IN	A,(7FH)
         CP	0AAH
         JR	NZ,J.1BEF
-;
         PUSH	BC
         CALL	C.1C97
-;
         POP	BC
         CALL	C.1CEA                  ; read word from RP-501, update nibble
-;
         RST	20H
-;
         RET	Z
-;
         JR	J.1C00
-;
-;	-----------------
+
 J.1BEF:	LD	A,06H	; 6 
         CALL	C.0590
 ;
@@ -6116,7 +5997,7 @@ J.1BEF:	LD	A,06H	; 6
 J.1C00:	DEFB	0,0,0,0,0,0,0
         EI
         LD	HL,I$1C54
-        CALL	C.2A4B
+        CALL	C.2A4B                  ; string to BASIC output
         LD	B,8                     ; nibble = 8
         CALL	C.1CD2                  ; read nibble from RP-501, next nibble
         DEC	A
@@ -6797,7 +6678,7 @@ C.1EDC:	PUSH	AF
 ;
         JP	J.0546
 
-;	  Subroutine SCREEN
+;	  Subroutine S.SCREEN
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -6809,7 +6690,7 @@ J$1EE5:	CP	","                     ; next operand ?
         CP	5                       ; pattern screen mode ?
         JR	C,J$1F0E                ; yep, skip VRAM size check
         PUSH	AF                      ; store screen mode
-        LD	A,(D.FAFC)
+        LD	A,(MODE)
         RRCA
         AND	03H
         LD	C,A                     ; size of VRAM
@@ -6852,8 +6733,7 @@ J$1F1D:	RST	08H
         OR	E
         LD	(D.F3E0),A
         PUSH	HL
-        CALL	C.06F5
-;
+        CALL	C.06F5                  ; S.CLRSPR
         POP	HL
         DEC	HL
         RST	10H
@@ -6902,39 +6782,32 @@ J$1F5C:	RST	08H
 ;
         CP	04H	; 4 
         JP	NC,J.0546
-;
         ADD	A,A
         BIT	1,A
         JR	Z,J$1F6B
-;
         SET	3,A
 J$1F6B:	AND	0CH	; 12 
         LD	B,A
-        LD	A,(D.FFE8)
+        LD	A,(RG9SAV)
         AND	0F3H
-        OR	B
-        LD	C,09H	; 9 
+        OR	B                       ; update IL/EO
+        LD	C,9                     ; VDP register = 9
 J$1F76:	LD	B,A
         JP	C.0647
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.1F7A:	RST	28H
-;
         DEC	A
         CP	02H	; 2 
         JP	NC,J.0546
-;
         PUSH	HL
         LD	BC,5
         AND	A
         LD	HL,D.F3FC
         JR	Z,J$1F8C
-;
         ADD	HL,BC
 J$1F8C:	LD	DE,I.F406
         LDIR
@@ -6957,7 +6830,7 @@ C.1F93:	PUSH	BC
         LD	A,01H	; 1 
         JR	NC,J.1FAD
 ;
-        LD	A,(D.FAFC)
+        LD	A,(MODE)
         AND	06H	; 6 
         CP	04H	; 4 
         LD	A,01H	; 1 
@@ -7002,80 +6875,67 @@ J$1FC7:	PUSH	DE
         LD	D,A
 J$1FD2:	LD	(D.FAF5),DE
         PUSH	HL
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         CALL	C.06A8
 ;
         POP	HL
         RET
-;
-;	-----------------
+
+;	  Subroutine S.WIDTH
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 J$1FDF:	JP	Z,J.0546
-;
         LD	A,(D.FCB0)
         AND	A
         LD	A,E
         JR	Z,J$1FEE
-;
-        CP	21H	; "!"
+        CP	32+1
         JP	NC,J.0546
-;
-J$1FEE:	CP	29H	; ")"
+J$1FEE:	CP	40+1
         JR	C,J$1FF7
-;
-        CP	51H	; "Q"
+        CP	80+1
         JP	NC,J.0546
-;
 J$1FF7:	LD	A,(D.F3B0)
         CP	E
         RET	Z
-;
 J$1FFC:	CALL	C$2D48
-;
         LD	A,E
 I$2000:	LD	(D.F3B0),A
         CALL	C.2033
-;
         LD	A,(D.FCB0)
         DEC	A
         LD	A,E
         JR	NZ,J$2014
-;
         LD	(D.F3AF),A
-        LD	A,0CH	; 12 
+        LD	A,12
         RST	18H
-;
         RET
-;
-;	-----------------
-J$2014:	LD	C,29H	; ")"
+
+J$2014:	LD	C,40+1
         LD	A,(D.F3AE)
         CP	C
         LD	A,E
         LD	(D.F3AE),A
         PUSH	AF
-        LD	A,0CH	; 12 
+        LD	A,12
         RST	18H
-;
         POP	AF
         JR	C,J$2028
-;
         CP	C
         RET	NC
-;
 I$2027:	LD	C,A
 J$2028:	CP	C
         RET	C
-;
-        PUSH	AF
-        PUSH	HL
-        XOR	A
-        CALL	C$2CA9
-;
-        POP	HL
-        POP	AF
+        PUSH	AF                      ; store screen width
+        PUSH	HL                      ; store BASIC pointer
+        XOR	A                       ; screen mode = 0
+        CALL	C$2CA9                  ; change screen mode
+        POP	HL                      ; restore BASIC pointer
+        POP	AF                      ; restore screen width
         LD	E,A
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
@@ -7161,26 +7021,20 @@ J$2081:	INC	HL
 ;
 ;	-----------------
 J$208F:	RST	10H
-;
         RST	28H
-;
         CP	20H	; " "
         JP	NC,J.0546
-;
         LD	(D.F560),A
         PUSH	HL
         PUSH	AF
         CALL	C.0775
-;
         LD	(LINWRK+0),HL
         LD	DE,I.FC1A
         LD	B,10H	; 16 
         CALL	C.0F22
-;
         POP	AF
         PUSH	AF
         CALL	C.076A
-;
         LD	(D.F55E),HL
         POP	AF
         LD	B,A
@@ -7191,17 +7045,13 @@ J$208F:	RST	10H
         LD	DE,D.F562
         PUSH	DE
         CALL	C.0F22
-;
         POP	HL
         EX	(SP),HL
         RST	08H
-;
         INC	L
         CP	2CH	; ","
         JR	Z,J$20F5
-;
         CALL	C.059C
-;
         EX	(SP),HL
         LD	(HL),E
         INC	HL
@@ -7210,7 +7060,6 @@ J$208F:	RST	10H
         LD	A,C
         LD	C,00H
         JR	NC,J$20DA
-;
         ADD	A,20H	; " "
         LD	C,80H
 J$20DA:	LD	(HL),A
@@ -7223,30 +7072,22 @@ J$20E1:	LD	A,(HL)
         LD	(HL),A
         INC	HL
         DJNZ	J$20E1
-;
         CALL	C.217A
-;
         POP	HL
         INC	HL
         EX	(SP),HL
         DEC	HL
         RST	10H
-;
         POP	BC
         JR	Z,J.212E
-;
         PUSH	BC
 J$20F5:	RST	08H
-;
         INC	L
-        CP	2CH	; ","
+        CP	","
         JR	Z,J$2119
-;
         RST	28H
-;
         AND	A
         JP	M,J.0546
-;
         PUSH	HL
         LD	HL,I.FC1A
         LD	C,A
@@ -7292,7 +7133,6 @@ J.212E:	PUSH	HL
         LD	A,(D.F560)
         SUB	1FH
         JR	Z,J.216A
-;
         LD	HL,(LINWRK+0)
         LD	A,(D.F561)
         LD	B,A
@@ -7337,26 +7177,21 @@ J.216A:	INC	A
 ;
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.217A:	LD	HL,I.FC1A
         LD	DE,(LINWRK+0)
         LD	B,10H	; 16 
         CALL	C.0F2B
-;
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$2187:	LD	HL,I.FC1A
         LD	B,10H	; 16 
 J$218C:	LD	A,(HL)
@@ -7848,7 +7683,7 @@ J$23C3:	PUSH	HL
         RST	10H
 ;
         CP	0D9H
-        LD	A,(D.FAF6)
+        LD	A,(ACPAGE)              ; active page
         JR	Z,J$23E1
 ;
         RST	08H
@@ -8004,14 +7839,14 @@ J.24A9:	CALL	C.05A2
         DEC	HL
         RST	10H
 ;
-        LD	A,(D.FAF6)
+        LD	A,(ACPAGE)              ; active page
         JR	Z,J$24CE
 ;
         RST	08H
 ;
         INC	L
         CP	2CH	; ","
-        LD	A,(D.FAF6)
+        LD	A,(ACPAGE)              ; active page
         CALL	NZ,C.060E
 ;
 J$24CE:	CALL	C.1F93
@@ -8751,7 +8586,7 @@ J$27DD	EQU	$-2
 J$27E0	EQU	$-2
 ;
 J$27E2:	OR	D
-        LD	(D.FB02),A
+        LD	(LOGOPR),A
         RET
 ;
 ;	-----------------
@@ -8845,7 +8680,7 @@ J$2849:	POP	HL
         OR	01H	; 1 
         EX	AF,AF'
 J$2852:	EX	(SP),HL
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         LD	A,24H	; "$"
         DI
@@ -8858,7 +8693,7 @@ J$2852:	EX	(SP),HL
         OUT	(9BH),A
         LD	A,L
         OUT	(9BH),A
-        LD	A,(D.FAF6)
+        LD	A,(ACPAGE)              ; active page
         OUT	(9BH),A
         LD	A,E
         OUT	(9BH),A
@@ -8873,7 +8708,7 @@ J$2852:	EX	(SP),HL
         OUT	(9BH),A
         EX	AF,AF'
         OUT	(9BH),A
-        LD	A,(D.FB02)
+        LD	A,(LOGOPR)
         AND	0FH	; 15 
         OR	70H	; "p"
         OUT	(9BH),A
@@ -8898,7 +8733,7 @@ C.2898:	CALL	C.12C4
         LD	L,C
         LD	H,B
         LD	A,E
-        CALL	C.29A5
+        CALL	C.29A5                  ; setup DX,DY
 ;
         CALL	C.25F1
 ;
@@ -8925,8 +8760,7 @@ J$28B3:	INC	HL
         EX	AF,AF'
 J$28BE:	INC	HL
         POP	DE
-        CALL	C.29C4
-;
+        CALL	C.29C4                  ; setup NX,NY
         EX	AF,AF'
         CALL	C.29DB
 ;
@@ -8934,7 +8768,7 @@ J$28BE:	INC	HL
         LD	A,(D.F3F2)
         CALL	C.29EB
 ;
-        LD	A,(D.FB02)
+        LD	A,(LOGOPR)
         AND	0FH	; 15 
         ADD	A,80H
         CALL	C.29E3
@@ -8984,7 +8818,7 @@ J.28E6:	PUSH	BC
         OUT	(99H),A
         LD	A,0AEH
         OUT	(99H),A
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         AND	10H	; 16 
         RET	Z
@@ -9020,7 +8854,7 @@ J.28E6:	PUSH	BC
 ;	     Outputs ________________________
 ;
 C$2925:	PUSH	AF
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         LD	A,20H	; " "
         DI
@@ -9033,7 +8867,7 @@ C$2925:	PUSH	AF
         OUT	(9BH),A
         LD	A,E
         OUT	(9BH),A
-        LD	A,(D.FAF6)
+        LD	A,(ACPAGE)              ; active page
         OUT	(9BH),A
         POP	AF
         OUT	(99H),A
@@ -9057,7 +8891,7 @@ C$2949:	PUSH	DE
         LD	A,40H	; "@"
         CALL	C.29E3
 ;
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         LD	A,07H	; 7 
         CALL	C.298B
@@ -9072,7 +8906,7 @@ C$2949:	PUSH	DE
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C$2961:	CALL	C.29A5
+C$2961:	CALL	C.29A5                  ; setup DX,DY
 ;
         LD	A,2CH	; ","
         DI
@@ -9083,7 +8917,7 @@ C$2961:	CALL	C.29A5
         OUT	(9BH),A
         XOR	A
         OUT	(9BH),A
-        LD	A,(D.FB02)
+        LD	A,(LOGOPR)
         AND	0FH	; 15 
         OR	50H	; "P"
         OUT	(9BH),A
@@ -9092,7 +8926,7 @@ C$2961:	CALL	C.29A5
 ;
 ;	-----------------
 ;
-;	  Subroutine __________________________
+;	  Subroutine wait for VDP command to finish
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -9130,63 +8964,57 @@ C.298B:	DI
 ;	     Outputs ________________________
 ;
 C$29A0:	PUSH	AF
-        LD	A,20H	; " "
+        LD	A,32
         JR	J$29A8
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine setup DX,DY
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.29A5:	PUSH	AF
-        LD	A,24H	; "$"
+        LD	A,36
 J$29A8:	PUSH	AF
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
         DI
         POP	AF
         OUT	(99H),A
-        LD	A,91H
+        LD	A,128+17
         OUT	(99H),A
         LD	A,L
-        OUT	(9BH),A
+        OUT	(9BH),A                 ; DX low byte
         LD	A,H
-        OUT	(9BH),A
+        OUT	(9BH),A                 ; DX high byte
         POP	AF
-        OUT	(9BH),A
-        LD	A,(D.FAF6)
-        OUT	(9BH),A
+        OUT	(9BH),A                 ; DY low byte
+        LD	A,(ACPAGE)              ; active page
+        OUT	(9BH),A                 ; DY high byte
         EI
         RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine setup NX,NY
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.29C4:	LD	A,28H	; "("
+
+C.29C4:	LD	A,40
         DI
         OUT	(99H),A
-        LD	A,91H
+        LD	A,128+17
         OUT	(99H),A
         LD	A,E
-        OUT	(9BH),A
+        OUT	(9BH),A                 ; NX low byte
         LD	A,D
-        OUT	(9BH),A
+        OUT	(9BH),A                 ; NX high byte
         LD	A,L
-        OUT	(9BH),A
+        OUT	(9BH),A                 ; NY low byte
         LD	A,H
-        OUT	(9BH),A
+        OUT	(9BH),A                 ; NY high byte
         EI
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.29DB:	PUSH	AF
         DI
         OUT	(99H),A
@@ -9263,63 +9091,59 @@ I$29F6:	DEFB	000H                    ; R#0: DG=0 (Digitize off), IE2=0 (lightpen
 ;	     Outputs ________________________
 
 C$2A0E:	CALL	C.2BE6                  ; update SLTWRK+3 from RP-501
-        CALL	C$2A54
-        XOR	A
-        CALL	C.0481                  ; setup screen with functionkeys display disabled
+        CALL	C$2A54                  ; clear all pages in screen mode 5
+        XOR	A                       ; function key display = disabled
+        CALL	C.0481                  ; initialize settings stored in clockchip
         CALL	C.0F9F                  ; S.INIPLT
         LD	HL,I$2A80               ; X2 BIOS string
-        CALL	C.2A4B
+        CALL	C.2A4B                  ; string to BASIC output
         CALL	C.2A73                  ; wait
         CALL	C$10B5                  ; test for 128KB VRAM
         LD	HL,I$2A97               ; 128K string
-        LD	C,04H	; 4 
+        LD	C,04H                   ; 128K OR mask
         JR	Z,J$2A33
         LD	HL,J.2A9D               ; 64K string
-        LD	C,02H	; 2 
-J$2A33:	LD	A,(D.FAFC)
+        LD	C,02H                   ; 64K OR mask
+J$2A33:	LD	A,(MODE)
         AND	0F9H
         OR	C
-        LD	(D.FAFC),A
-        CALL	C.2A4B
+        LD	(MODE),A
+        CALL	C.2A4B                  ; string to BASIC output
         LD	HL,J.2AA2               ; video memory string
-        CALL	C.2A4B
+        CALL	C.2A4B                  ; string to BASIC output
         CALL	C.2A73                  ; wait
-        JP	J$1BAC
+        JP	J$1BAC                  ; continue
 
-;	  Subroutine __________________________
+;	  Subroutine string to BASIC output
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.2A4B:	LD	A,(HL)
         AND	A
         RET	Z
-;
-        CALL	C.0018
-;
+        CALL	S.OUTDO
         INC	HL
         JR	C.2A4B
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine clear all pages in screen mode 5
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$2A54:	LD	A,5
         LD	(SCRMOD),A
         CALL	C.09BF                  ; S.CHGMDP
+        XOR	A                       ; active page = 0
+J$2A5D:	PUSH	AF                      ; store active page
+        LD	(ACPAGE),A              ; update active page
+        XOR	A                       ; end of statement flag
+        CALL	C.07FE                  ; S.CLS
+        CALL	C.06F5                  ; S.CLRSPR
+        POP	AF                      ; restore active page
+        INC	A                       ; next active page
+        CP	3+1                     ; done 4 pages ?
+        JR	NZ,J$2A5D               ; nope, next
         XOR	A
-J$2A5D:	PUSH	AF
-        LD	(D.FAF6),A
-        XOR	A
-        CALL	C.07FE
-        CALL	C.06F5
-        POP	AF
-        INC	A
-        CP	04H	; 4 
-        JR	NZ,J$2A5D
-        XOR	A
-        LD	(D.FAF6),A
+        LD	(ACPAGE),A              ; active page = 0
         RET
 
 ;	  Subroutine wait
@@ -9345,26 +9169,28 @@ J.2A9D: DEFB    "64K ",0
 
 J.2AA2: DEFB    "Video memory installed",13,10,0
 
-;	  Subroutine __________________________
+;	  Subroutine initialize hangul mode 2
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$2ABB:	LD	IX,I$0183
+C$2ABB:	LD	IX,I$0183               ; initialize hangul mode 2
         CALL	CALSLT
 	RET
 
-; korean patch
+;	  Subroutine patched S.DSPFNK
+;	     Inputs  ________________________
+;	     Outputs ________________________
 
-J$2AC3:	PUSH	HL
-        PUSH	HL
-        LD	HL,(D.F3B9)
-        EX	(SP),HL
+J$2AC3:	PUSH	HL                      ; store HL
+        PUSH	HL                      ; store HL
+        LD	HL,(TXTATR)
+        EX	(SP),HL                 ; store hangul double byte, restore HL
         XOR	A
-        LD	(D.F3B9),A
-        CALL	C$0D52
+        LD	(TXTATR+0),A            ; clear first of hangul double byte
+        CALL	C$0D52                  ; S.DSPFNK
         POP	HL
-        LD	(D.F3B9),HL
-        POP	HL
+        LD	(TXTATR),HL             ; restore hangul double byte
+        POP	HL                      ; restore HL
         RET
 
 ;	  Subroutine __________________________
@@ -9373,9 +9199,9 @@ J$2AC3:	PUSH	HL
 
 C.2AD6:	LD	(D.FCB0),A
         PUSH	AF
-        LD	A,(D.FFE8)
+        LD	A,(RG9SAV)
         AND	0F7H
-        LD	(D.FFE8),A
+        LD	(RG9SAV),A              ; IL = 0
         POP	AF
         RET
 
@@ -9389,7 +9215,7 @@ C.2AE4:	CALL	C.2B94                  ; store SLTWRK+3, check end of statement
         JR	Z,J$2B03                ; yep,
         RST	28H                     ; evaluate byte operand
         PUSH	AF                      ; store end of statement
-        CP	1+1                     ; valid operand ?
+        CP	1+1                     ; valid firmware value ?
         JP	NC,J.0546               ; nope,
         LD	B,A                     ; store operand
         LD	A,(LINWRK+0)
@@ -9459,7 +9285,7 @@ C.2B65:	CALL	C.2B94                  ; store SLTWRK+3, check end of statement
         JR	Z,J$2B87                ; yep, skip
         RST	28H                     ; evaluate byte operand
         PUSH	AF                      ; store end of statement
-        CP	1+1                     ; valid ?
+        CP	1+1                     ; valid character size ?
         JP	NC,J.0546               ; nope,
         RLCA	                        ; to b1
         AND	02H
@@ -9473,9 +9299,9 @@ C.2B65:	CALL	C.2B94                  ; store SLTWRK+3, check end of statement
 J$2B87:	RST	08H
         DEFB    ","                     ; check for ,
         CALL	C.2B9D                  ; evaluate display operand,printer operand
-        AND	30H                     ; display mode
+        AND	30H                     ; b5,b4 display mode
         JP	Z,J$2D1B                ; display mode 0
-        JP	J$2D31                  ; display mode
+        JP	J$2D31                  ; display mode 1
 
 ;	  Subroutine store SLTWRK+3, check end of statement
 ;	     Inputs  ________________________
@@ -9484,17 +9310,17 @@ J$2B87:	RST	08H
 C.2B94:	LD	A,(SLTWRK+3)
         LD	(LINWRK+0),A
         DEC	HL
-        RST	10H
+        RST	10H                     ; end of statement ?
         RET
 
 ;	  Subroutine evaluate display operand,printer operand
 ;	     Inputs  ________________________
-;	     Outputs ________________________
+;	     Outputs A = b4 (display), b2 (printer)
 
 C.2B9D:	CP	","                     ; next operand ?
         JR	Z,J$2BBD                ; yep,
         RST	28H                     ; evaluate byte operand
-        CP	1+1                     ; valid ?
+        CP	1+1                     ; valid display value ?
         JP	NC,J.0546               ; nope,
         RLC	A
         RLC	A
@@ -9509,10 +9335,10 @@ C.2B9D:	CP	","                     ; next operand ?
         RST	10H                     ; end of statement ?
         JR	Z,C.2BD6                ; yep, update SLTWRK+3 and quit
 J$2BBD:	RST	08H
-        INC	L                       ; check for ,
+        DEFB    ','                     ; check for ,
         RST	28H                     ; evaluate byte operand
         JP	NZ,J.0540               ; not end of statement,
-        CP	1+1                     ; valid ?
+        CP	1+1                     ; valid printer value ?
         JP	NC,J.0546               ; nope,
         RRC	A
         RRC	A                       ; to b2
@@ -9581,184 +9407,174 @@ C$2C14:	AND	03H
         CALL	C.1A59                  ; write nibble to RP-501
         RET
 
-J$2C24:	AND	0BH	; 11 
+; patch finish SET SCREEN
+
+J$2C24:	AND	0BH                     ; clear b2 (force MSX printer)
         PUSH	AF
         CALL	C.1CD2                  ; read nibble from RP-501, next nibble
-        AND	04H	; 4 
+        AND	04H                     ; b3
         LD	A,C
         POP	AF
-        OR	C
-        DEC	B
-        POP	HL
+        OR	C                       ; keep b3
+        DEC	B                       ; register
+        POP	HL                      ; restore BASIC pointer
         JP	C.1A59                  ; write nibble to RP-501
 
-;	  Subroutine __________________________
+;	  Subroutine put char in LINWRK if printable, hangul
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.2C34:	LD	A,(KANAMD)
-        CP	02H	; 2 
-        JP	NZ,J.0DFE
-        LD	A,(D$FDA4)
-        CP	0F7H
-        JP	NZ,J.0DFE
+        CP	2                       ; hangul mode = 2 ?
+        JP	NZ,J.0DFE               ; nope, orginal routine
+        LD	A,(H.CHPU+0)
+        CP	0F7H                    ; CHPUT hooked by FCALL ?
+        JP	NZ,J.0DFE               ; nope, orginal routine
 J$2C44:	LD	A,(HL)
         INC	HL
         INC	C
-        CALL	C.12A5
-        JR	NC,J$2C57
-        JR	NZ,J$2C52
-        CP	20H	; " "
-        JR	C,J$2C55
-J$2C52:	CALL	C$2C61
+        CALL	C.12A5                  ; check if graphical header character
+        JR	NC,J$2C57               ; graphic header character, clear hangul double byte and put in LINWRK
+        JR	NZ,J$2C52               ; graphic character, ok
+        CP	20H                     ; control character ?
+        JR	C,J$2C55                ; yep,
+J$2C52:	CALL	C$2C61                  ; put character in LINWRK
 J$2C55:	INC	DE
         RET
-;
-;	-----------------
+
 J$2C57:	PUSH	HL
-        LD	HL,D.F3B9
-        LD	(HL),00H
+        LD	HL,TXTATR+0
+        LD	(HL),0                  ; clear first of hangul double byte
         POP	HL
-        JP	J$2C44
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+        JP	J$2C44                  ; put next character in LINWRK
+
+;	  Subroutine put character in LINWRK
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$2C61:	PUSH	AF
         PUSH	HL
-        LD	HL,D.F3B9
+        LD	HL,TXTATR+0
         LD	A,(HL)
-        AND	A
-        JR	NZ,J$2C78
-;
+        AND	A                       ; first of hangul double byte ?
+        JR	NZ,J$2C78               ; yep,
         POP	HL
         POP	AF
-        BIT	7,A
-        JR	Z,J$2C76
-;
-        LD	(D.F3B9),A
+        BIT	7,A                     ; ASCII character ?
+        JR	Z,J$2C76                ; yep, put in LINWRK
+        LD	(TXTATR+0),A		; update first of hangul double byte
         INC	B
         DEC	DE
         RET
-;
-;	-----------------
+
 J$2C76:	LD	(DE),A
         RET
-;
-;	-----------------
+
 J$2C78:	POP	HL
         POP	AF
-        LD	(D.F3BA),A
-        CALL	C$2C9A
-;
+        LD	(TXTATR+1),A		; update second of hangul double byte
+        CALL	C$2C9A                  ; ?? hangul double byte
         PUSH	HL
         XOR	A
-        LD	(D.F3B9),A
-        LD	(D.F3BA),A
-        LD	HL,I$6A00
-J$2C8B:	CALL	C$2CA1
-;
+        LD	(TXTATR+0),A
+        LD	(TXTATR+1),A            ; clear hangul double byte
+        LD	HL,6A00H
+J$2C8B:	CALL	C$2CA1                  ; read from VRAM (16 bit)
         AND	A
         JR	Z,J$2C96
-;
         LD	(DE),A
         INC	DE
         INC	HL
         DJNZ	J$2C8B
-;
 J$2C96:	INC	B
         DEC	DE
         POP	HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine ?? hangul double byte
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$2C9A:	LD	IX,I$018C
+C$2C9A:	LD	IX,I$018C               ; ?? hangul double byte
         CALL	CALSLT
 
-;	  Subroutine __________________________
+;	  Subroutine read from VRAM (16 bit)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$2CA1:	LD	IX,I$018F
+C$2CA1:	LD	IX,I$018F               ; read from VRAM (16 bit)
         CALL	CALSLT
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine patch change screen mode after WIDTH
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$2CA9:	LD	A,(KANAMD)
-        CP	03H	; 3 
-        JR	C,J.2CB8
-        CP	05H	; 5 
-        JR	NC,J.2CB8
-        POP	HL
-        POP	HL
-        POP	AF
+        CP	2+1                     ; hangul mode 0,1 or 2 ?
+        JR	C,J.2CB8                ; yep, select screen mode 0 using S.CHGMDP
+        CP	4+1                     ; illegal hangul mode ?
+        JR	NC,J.2CB8               ; yep, select screen mode 0 using S.CHGMDP
+        POP	HL                      ; discard return address
+        POP	HL                      ; restore BASIC pointer
+        POP	AF                      ; restore screen width
         RET
 
-J.2CB8:	XOR	A
+J.2CB8:	XOR	A                       ; screen mode = 0
         JP	C.09BF                  ; S.CHGMDP
 
 J$2CBC:	CP	9+1                     ; korean screen mode ?
         JP	NC,J.0546               ; nope, illegal function call
-        PUSH	HL
+        PUSH	HL                      ; store BASIC pointer
         CALL	C$2D03                  ; change to korean screen mode
-        POP	HL
+        POP	HL                      ; restore BASIC pointer
         DEC	HL
-        RST	10H
-        RET	Z
+        RST	10H                     ; end of statement ?
+        RET	Z                       ; yep, quit
         RST	08H
-        INC	L
-        CP	2CH	; ","
-        JR	Z,J$2CD8
-        RST	28H
-        CP	04H	; 4 
-        JP	NC,J.0546
+        DEFB    ','                     ; check for ','
+        CP	","                     ; next operand ?
+        JR	Z,J$2CD8                ; yep, skip
+        RST	28H                     ; evaluate byte operand
+        CP	3+1                     ; sprite size operand valid ?
+        JP	NC,J.0546               ; nope, illegal function call
         DEC	HL
-        RST	10H
-        RET	Z
+        RST	10H                     ; end of statement ?
+        RET	Z                       ; yep, quit
 J$2CD8:	RST	08H
-        INC	L
-        CP	2CH	; ","
-        JR	Z,J$2CE3
-        RST	28H
-        LD	(D.F3DB),A
-        RET	Z
+        DEFB    ','                     ; check for ','
+        CP	","                     ; next operand ?
+        JR	Z,J$2CE3                ; yep, skip
+        RST	28H                     ; evaluate byte operand
+        LD	(D.F3DB),A              ; update keyclick
+        RET	Z                       ; end of statement, quit
 J$2CE3:	RST	08H
-        INC	L
-        CP	2CH	; ","
-        JR	Z,J$2CEF
-        CALL	C.1F7A
+        DEFB    ','                     ; check for ','
+        CP	","                     ; next operand ?
+        JR	Z,J$2CEF                ; yep, skip
+        CALL	C.1F7A                  ; evaluate baudrate operand
         DEC	HL
-        RST	10H
-        RET	Z
+        RST	10H                     ; end of statement ?
+        RET	Z                       ; yep, quit
 J$2CEF:	RST	08H
-        INC	L
-        CP	2CH	; ","
-        JR	Z,J$2CFA
-        RST	28H
-        LD	(D.F417),A
-        RET	Z
+        DEFB    ','                     ; check for ','
+        CP	","                     ; next operand ?
+        JR	Z,J$2CFA                ; yep, skip
+        RST	28H                     ; evaluate byte operand
+        LD	(D.F417),A              ; update printer type
+        RET	Z                       ; end of statement, quit
 J$2CFA:	RST	08H
-        INC	L
-        RST	28H
-        CP	04H	; 4 
-D$2CFE	EQU	$-1
-        JP	NC,J.0546
+        DEFB    ','                     ; check for ','
+        RST	28H                     ; evaluate byte operand
+        CP	3+1                     ; valid interlace mode ?
+        JP	NC,J.0546               ; nope, illegal function call
         RET
 
 ;	  Subroutine change to korean screen mode
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$2D03:	LD	IX,I.0186               ; change to korean screen mode
+C$2D03:	LD	IX,I.0186               ; change to korean screen mode (80 columns)
         CALL	CALSLT
         RET
 
@@ -9768,33 +9584,41 @@ I$2D0B: DEFB    "HAN",0
         DEFW    C.2AE4
         DEFB    0FFH
 
-J$2D1B:	PUSH	HL
+;	  Subroutine display mode 0
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$2D1B:	PUSH	HL                      ; store BASIC pointer
         LD	A,12
         RST	18H                     ; clear screen
         LD	A,(KANAMD)
-        CP	02H	; 2 
-        JR	C,J.2D2E
-        CP	05H	; 5 
-        JR	NC,J.2D2E
+        CP	2                       ; hangul mode 0 or 1 ?
+        JR	C,J.2D2E                ; yep, quit
+        CP	4+1                     ; illgeal hangul mode ?
+        JR	NC,J.2D2E               ; yep, quit
         XOR	A
-        LD	(KANAMD),A
-J.2D2E:	POP	HL
-        AND	A
+        LD	(KANAMD),A              ; hangul mode 2-4, hangul mode = 0
+J.2D2E:	POP	HL                      ; restore BASIC pointer
+        AND	A                       ; statement recognized
         RET
 
-J$2D31:	PUSH	HL
+;	  Subroutine display mode 1
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$2D31:	PUSH	HL                      ; store BASIC pointer
         LD	A,12
         RST	18H                     ; clear screen
         LD	A,(KANAMD)
-        CP	02H
-        JR	C,J.2D42
-        CP	05H
-        JR	NC,J.2D42
-        JR	J$2D45
+        CP	2                       ; hangul mode 0 or 1 ?
+        JR	C,J.2D42                ; yep,
+        CP	4+1                     ; illegal hangul mode ?
+        JR	NC,J.2D42               ; yep,
+        JR	J$2D45                  ; hangul mode 2-4, quit
 
-J.2D42:	CALL	C$2ABB
-J$2D45:	POP	HL
-        AND	A
+J.2D42:	CALL	C$2ABB                  ; initialize hangul mode 2
+J$2D45:	POP	HL                      ; restore BASIC pointer
+        AND	A                       ; statement recognized
         RET
 
 ;	  Subroutine __________________________
@@ -9806,51 +9630,48 @@ C$2D48:	PUSH	HL
         PUSH	BC
         PUSH	AF
         LD	A,(KANAMD)
-        CP	04H	; 4 
-        JR	Z,J$2D60
-        CP	03H	; 3 
-        CALL	Z,C$2D7A
+        CP	4                       ; hangul mode = 4 ?
+        JR	Z,J$2D60                ; yep,
+        CP	3                       ; hangul mode = 3 ?
+        CALL	Z,C$2D7A        	; yep,
 J.2D58:	LD	A,12
-        RST	18H
+        RST	18H                     ; clear screen
         POP	AF
         POP	BC
         POP	DE
         POP	HL
         RET
-;
-;	-----------------
+
+; hangul mode 4
+
 J$2D60:	LD	A,E
-        CP	41H	; "A"
-        JR	C,J.2D58
-;
-        LD	A,(D.F3DE)
-        PUSH	AF
+        CP	64+1                    ; screen width > 64 ?
+        JR	C,J.2D58                ; nope, clear screen and quit
+        LD	A,(CNSDFG)
+        PUSH	AF                      ; store function key display flag
         XOR	A
-        LD	(D.F3DE),A
+        LD	(CNSDFG),A              ; function key display = off
         LD	IX,I.0186               ; change to korean screen mode
         CALL	CALSLT
         POP	AF
-        LD	(D.F3DE),A
-        JR	J.2D58
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+        LD	(CNSDFG),A              ; restore function key display flag
+        JR	J.2D58                  ; yep, clear screen and quit
+
+;	  Subroutine hangul mode 3
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
 C$2D7A:	LD	A,E
-        CP	41H	; "A"
-        RET	NC
-;
-        LD	A,(D.F3DE)
-        PUSH	AF
+        CP	64+1                    ; screen width > 64 ?
+        RET	NC                      ; yep, quit
+        LD	A,(CNSDFG)
+        PUSH	AF                      ; store function key display flag
         XOR	A
-        LD	(D.F3DE),A
+        LD	(CNSDFG),A              ; function key display = off
         LD	IX,I.0189
         CALL	CALSLT
         POP	AF
-        LD	(D.F3DE),A
+        LD	(CNSDFG),A              ; restore function key display flag
         RET
 
 ;	  Subroutine korean lightpen function 3
@@ -10090,7 +9911,7 @@ J.2EB9:	LD	BC,(D.F56A)
         LD	DE,(D.F56C)
         CALL	C.3376
         RET	C
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
         LD	A,20H	; " "
         CALL	C.336E
 J$2ECB	EQU	$-2
@@ -10213,7 +10034,7 @@ J.2F42:	CALL	C.32C9
 ;
         RET	C
 ;
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         LD	A,20H	; " "
         CALL	C.336E
@@ -10529,7 +10350,7 @@ J.30A8:	PUSH	HL
 ;
         JR	C,J$30F3
 ;
-        CALL	C.2980
+        CALL	C.2980                  ; wait for VDP command to finish
 ;
         LD	A,20H	; " "
         CALL	C.336E
@@ -11048,7 +10869,7 @@ I$3306:	LD	(D.F5A8),A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C.3320:	CALL	C.2980
+C.3320:	CALL	C.2980                  ; wait for VDP command to finish
 ;
         LD	A,20H	; " "
         CALL	C.336E
@@ -11367,7 +11188,7 @@ J$346B:	IN	A,(0BAH)
         RET
 ;
 ;	-----------------
-J$3474:	LD	HL,D.FAFF
+J$3474:	LD	HL,XSAVE+1
         XOR	A
         BIT	7,(HL)
         RET	Z
@@ -11404,14 +11225,14 @@ J$3474:	LD	HL,D.FAFF
         AND	20H	; " "
         RET	Z
 
-J$34AD:	LD	A,(D.FB01)
+J$34AD:	LD	A,(YSAVE+1)
         CALL	C.3463
         LD	BC,I$00D3
         CALL	C$34C7
         LD	A,L
-        LD	(D.FB00),A
+        LD	(YSAVE+0),A
         EX	DE,HL
-        LD	A,(D.FAFF)
+        LD	A,(XSAVE+1)
         CALL	C.3463
 ;
         LD	BC,I.00FF
@@ -11435,7 +11256,7 @@ C$34C7:	LD	A,H
 J$34D4	EQU	$-2
 ;
 J$34D6:	LD	A,L
-        LD	(D.FAFE),A
+        LD	(XSAVE+0),A
         LD	A,0FFH
         RET
 
@@ -11459,9 +11280,9 @@ J$34E1:	CP	0BH	; 11
         JR	Z,J.3509
         AND	03H	; 3 
         SUB	02H	; 2 
-        LD	A,(D.FAFE)
+        LD	A,(XSAVE+0)
         RET	M
-        LD	A,(D.FB00)
+        LD	A,(YSAVE+0)
         RET	Z
         XOR	A
         RET
@@ -11521,7 +11342,7 @@ J.3509:	DI
         POP	AF
         CALL	C.3577
 ;
-        LD	(D.FB00),A
+        LD	(YSAVE+0),A
         POP	AF
         CALL	C.3577
 ;
@@ -11535,7 +11356,7 @@ J$355D:	LD	A,D
         ADD	A,A
         OR	H
         NEG
-        LD	(D.FB00),A
+        LD	(YSAVE+0),A
         POP	AF
         POP	DE
         ADD	A,A
@@ -11544,7 +11365,7 @@ J$355D:	LD	A,D
         ADD	A,A
         OR	B
         NEG
-J$3571:	LD	(D.FAFE),A
+J$3571:	LD	(XSAVE+0),A
         LD	A,0FFH
         RET
 ;
@@ -11670,12 +11491,11 @@ J.35C2:	PUSH	DE
         RRCA
         RRCA
         LD	E,A
-        LD	A,(D.FFE8)
+        LD	A,(RG9SAV)
         AND	0CFH
-        OR	E
-        LD	C,09H	; 9 
+        OR	E                       ; update synchronization mode
+        LD	C,9                     ; VDP register = 9
         CALL	C.36B4
-;
         LD	A,D
         XOR	0C0H
         LD	E,A
@@ -11807,7 +11627,7 @@ J$3658:	RST	08H
 ;	     Outputs ________________________
 ;
 C.3661:	PUSH	HL
-        LD	HL,D.FAF7
+        LD	HL,AVCSAV
         AND	(HL)
         OR	E
         LD	(HL),A
@@ -11932,63 +11752,48 @@ J$36C1:	LD	A,02H	; 2
 C.36D5:	EI
         INC	A
         JR	NZ,J$36DF
-;
         CALL	C.396E
-;
         RET	Z
-;
         SCF
         RET
-;
-;	-----------------
+
 J$36DF:	PUSH	AF
         CALL	C.3D33
-;
         POP	AF
         LD	IX,I$3C55
         PUSH	IX
-J$36E9	EQU	$-1
         PUSH	HL
-        LD	HL,I$36F8
+        LD	HL,I.36F9-1
         ADD	A,L
         LD	L,A
         JR	NC,J$36F3
-;
         INC	H
 J$36F3:	LD	A,(HL)
         INC	HL
         LD	H,(HL)
         LD	L,A
         EX	(SP),HL
-I$36F8:	RET
-;
-;	-----------------
-?.36F9:	CP	B
-        ADD	HL,SP
-        LD	B,E
-        LD	A,(D$38E4)
-        LD	E,L
-        LD	A,(D$3ADA)
-        ADC	A,E
-        JR	C,J$36A0
-;
-        JR	C,J$36E9
-;
-        JR	C,J$3716
-;
-J$370A:	ADD	HL,SP
-        JR	C,J$3748
-;
-D$370D:	ADC	A,B
-D$370E:	LD	B,67H	; "g"
-D.370F	EQU	$-1
-        LD	BC,I$093A
-        DEFB	0FDH		; << Illegal Op Code Byte >>
-;	-----------------
-;
+	RET
+
+I.36F9: DEFW    C.39B8
+        DEFW    C.3A43
+        DEFW    C.38E4
+        DEFW    C.3A5D
+        DEFW    C.3ADA
+        DEFW    C.388B
+        DEFW    C.389A
+        DEFW    C.38E1
+        DEFW    C.390C
+        DEFW    C.3B38
+
+D.370D: DEFB    88H                     ; slot id 0-2
+
+D$370E: DEFB    6                       ; 6 pages of memory mapper
+D.370F: DEFW    6 *16*1024/256 -25      ; number of FAT entries
+
+C.3711: LD      A,(SLTWRK+0)
         BIT	5,A
-J$3716:	JR	NZ,J.3757
-;
+	JR	NZ,J.3757
         AND	70H	; "p"
         LD	B,A
         LD	A,(D$370D)
@@ -11997,73 +11802,54 @@ J$3716:	JR	NZ,J.3757
         LD	(SLTWRK+0),A
         BIT	6,A
         JR	Z,J$3736
-;
         LD	B,40H	; "@"
 J$372A:	CALL	C.3B45
-;
         LD	A,(D.FC28)
         OR	A
         JP	NZ,J$3D2F
-;
         DJNZ	J$372A
-;
 J$3736:	LD	A,(D$370E)
         LD	C,A
         LD	DE,C.0000
         DEC	HL
         RST	10H
-;
         LD	A,C
         JR	Z,J.377F
-;
         RST	08H
-;
         JR	Z,J$370A
-;
         CALL	C$3C78
-;
 J$3748:	POP	BC
         LD	B,A
         PUSH	BC
         RST	08H
-;
         ADD	HL,HL
         POP	BC
         RET	NZ
-;
         LD	A,B
         CP	C
         JR	C,J$375B
-;
         JR	NZ,J.3757
-;
         LD	A,D
         OR	E
 J.3757:	JP	NZ,J.0546
-;
         LD	A,B
 J$375B:	OR	A
         JR	NZ,J.377F
-;
         PUSH	HL
         LD	HL,I$E600
         ADD	HL,DE
         POP	HL
         JR	C,J.377F
-;
         PUSH	HL
         LD	HL,SLTWRK+0
         RES	6,(HL)
         CALL	C.3882
-;
         LD	C,(HL)
         LD	L,A
         JR	NZ,J$37C5
-;
         LD	B,C
         LD	C,L
         JR	NZ,J$37DB
-;
         LD	L,C
         LD	(HL),E
         LD	L,E
@@ -12072,8 +11858,7 @@ J$375B:	OR	A
         NOP
         POP	HL
         RET
-;
-;	-----------------
+
 J.377F:	PUSH	HL
         PUSH	DE
         PUSH	AF
@@ -12138,7 +11923,6 @@ J$37D2:	CALL	C.3B6D
         LD	A,B
         OR	C
         JR	NZ,J$37D2
-;
         CALL	C.3805
 J$37DB	EQU	$-2
 ;
@@ -12175,21 +11959,18 @@ J$37DF:	CALL	C.3B46
         NOP
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3805:	PUSH	BC
         XOR	A
-        LD	B,20H	; " "
+        LD	B,32
         LD	HL,LINWRK
 J$380C:	LD	(HL),A
         INC	HL
         DJNZ	J$380C
-;
         POP	BC
         RET
 
@@ -12198,69 +11979,51 @@ C.3812:	CALL	C.3D33
         PUSH	HL
         LD	BC,I.4000
 J$381C:	CALL	C.3B45
-;
         LD	HL,LINWRK
         LD	A,(HL)
         AND	A
         JR	Z,J.3859
-;
         INC	C
         PUSH	BC
         LD	DE,D.F55E
         PUSH	DE
-        LD	BC,I.000B
+        LD	BC,11
         LDIR
         POP	HL
-I$3832:	LD	B,08H	; 8 
+I$3832:	LD	B,8
         CALL	C.387C
-;
         LD	A,(HL)
-        CP	20H	; " "
+        CP	" "
         JR	Z,J$383E
-;
-        LD	A,2EH	; "."
+        LD	A,"."
 J$383E:	RST	18H
-;
-        LD	B,03H	; 3 
+        LD	B,3
         CALL	C.387C
-;
         LD	A,(D$F661)
         AND	A
         JR	Z,J$3858
-;
         ADD	A,0CH	; 12 
         LD	HL,D.F3B0
         CP	(HL)
         JR	NC,J$3855
-;
-        LD	A,20H	; " "
+        LD	A," "
 J$3854:	RST	18H
-;
 J$3855:	CALL	NC,C.05AE
-;
 J$3858:	POP	BC
 J.3859:	DJNZ	J$381C
-;
         LD	A,C
         OR	A
         JP	Z,J.055E
-;
         CALL	C.05AE
-;
         CALL	C$390C
-;
         CALL	C$3D1D
-;
         CALL	C.3882
-;
         JR	NZ,J$38D0
-;
         LD	A,C
         LD	(HL),H
         LD	H,L
         LD	(HL),E
         JR	NZ,J$38DA
-;
         LD	(HL),D
         LD	H,L
         LD	H,L
@@ -12269,56 +12032,43 @@ J.3859:	DJNZ	J$381C
         NOP
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.387C:	LD	A,(HL)
         INC	HL
         RST	18H
-;
         DJNZ	C.387C
-;
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3882:	EX	(SP),HL
         LD	A,(HL)
         INC	HL
         EX	(SP),HL
         AND	A
         RET	Z
-;
         RST	18H
-;
         JR	C.3882
-;
-;	-----------------
-?.388B:	CALL	C.3B3F
-;
+
+C.388B:	CALL	C.3B3F
         LD	HL,(D.FC26)
         LD	C,(IY+6)
         LD	B,L
         LD	L,H
         LD	H,00H
         JR	J.38AB
-;
-;	-----------------
-?.389A:	CALL	C.3B3F
-;
+
+C.389A:	CALL	C.3B3F
         LD	BC,(D.FC34)
         LD	A,(HL)
         RRCA
         JR	C,J$38A8
-;
         LD	C,(IY+6)
 J$38A8:	LD	HL,(D.FC36)
 J.38AB:	PUSH	BC
@@ -12330,85 +12080,71 @@ J.38AB:	PUSH	BC
         CALL	CALSLT
         LD	HL,D.F7F6
         LD	DE,I$F847
-        LD	BC,C.0008
+        LD	BC,8
         LDIR
         POP	HL
         LD	IX,FLTLIN
 J$38D0:	CALL	CALSLT
-;
         LD	IX,$CDS
         CALL	CALSLT
-;
 J$38DA:	LD	IX,I$269A
         JP	CALSLT
-;
-;	-----------------
-?.38E1:	LD	A,(HL)
-        CP	01H	; 1 
-D$38E4:	LD	E,3DH
+
+C.38E1:	LD	A,(HL)
+        CP	1
+
+C.38E4:	LD	E,3DH
         JP	NZ,J.3D3B
         CALL	C.38FB
         LD	HL,D.FFFF
         JR	C,J$38F2
-;
         INC	HL
 J$38F2:	LD	(D.F7F8),HL
-        LD	A,02H	; 2 
+        LD	A,2
         LD	(D.F663),A
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.38FB:	PUSH	HL
         POP	IY
         LD	A,(IY+7)
-        AND	01H	; 1 
+        AND	01H
         RET	Z
-;
         LD	A,(IY+6)
         CP	(IY+5)
         CCF
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$390C:	LD	BC,(D.370F)
+
+C.390C:	LD	BC,(D.370F)
         LD	HL,C.0000
 J$3913:	CALL	C.3B6C
-;
         JR	NZ,J$3919
-;
         INC	HL
 J$3919:	DEC	BC
         LD	A,B
         OR	C
         JR	NZ,J$3913
-;
         LD	B,L
         LD	L,H
         LD	H,C
         JR	J.38AB
 
 C.3923:	CALL	C.3953
-;
         RST	08H
-;
         ADD	HL,HL
         CALL	C.3D27
-;
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$392B:	XOR	A
         LD	(LINWRK+0),A
         CALL	C.3B46
@@ -12416,88 +12152,67 @@ C$392B:	XOR	A
         LD	A,D
         OR	E
         RET	Z
-;
         PUSH	HL
 J$393A:	LD	B,D
         LD	C,E
         CALL	C.3B6C
-;
         LD	DE,(D.FC38)
-        LD	HL,C.0000
+        LD	HL,0
         LD	(D.FC38),HL
         CALL	C.3B6D
-;
         LD	A,D
         AND	E
         INC	A
         JR	NZ,J$393A
-;
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3953:	RST	08H
-;
         JR	Z,J$3923
-;
         INC	SP
         DEC	A
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$3958:	CALL	C.05BA
-;
         RET	Z
-;
         LD	A,D
         CP	0FCH
         JR	NC,J.396B
-;
         CP	09H	; 9 
         JR	C,J.396B
-;
         PUSH	HL
         CALL	C.396E
-;
         POP	HL
         RET	Z
-;
 J.396B:	JP	J.052E
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.396E:	LD	HL,I.FD89
         LD	DE,I$3983
 J$3974:	LD	A,(DE)
         CP	(HL)
         JR	NZ,J$397E
-;
         INC	HL
         INC	DE
         OR	A
         JR	NZ,J$3974
-;
         RET
-;
-;	-----------------
-J$397E:	SUB	30H	; "0"
+
+J$397E:	SUB	"0"
         RET	NZ
-;
         OR	(HL)
         RET
-;
-;	-----------------
+
 I$3983:	LD	C,L
         LD	B,L
         LD	C,L
@@ -12505,64 +12220,48 @@ I$3983:	LD	C,L
 
 C.3988:	CALL	C.3953
         CALL	C.3D27
-;
         PUSH	BC
         RST	08H
-;
         LD	B,C
         RST	08H
-;
         LD	D,E
         CALL	C$3958
-;
         RST	08H
-;
         ADD	HL,HL
         CALL	C.3BA2
         LD	E,41H
         JP	Z,J.3D3B
         POP	BC
         CALL	C.3B45
-;
         PUSH	HL
         CALL	C$3A35
-;
         POP	HL
         JP	C.3B46
-;
-;	-----------------
+
 I$39AC:	POP	DE
         LD	A,0FFH
         LD	B,(IY+1)
         LD	(D.FC28),A
         JP	C.3B46
-;
-;	-----------------
-?.39B8:	PUSH	DE
+
+C.39B8:	PUSH	DE
         CALL	C.3BA2
-;
         LD	IX,I$39AC
         PUSH	IX
         PUSH	AF
         OR	A
         JP	NZ,J$053A
-;
         LD	A,E
         RRCA
         RRCA
         JR	C,J$3A15
-;
         RRCA
         JP	C,J$0534
-;
         POP	AF
         JP	NZ,J.055E
-;
         CALL	C.3C61
-;
         BIT	0,E
         JR	NZ,J$39F9
-;
         LD	HL,(D.FC35)
         LD	(D.FC26),HL
         LD	HL,D.FC34
@@ -12574,12 +12273,10 @@ I$39AC:	POP	DE
         LD	A,H
         OR	L
         RET	Z
-;
         LD	HL,(D.FC2C)
         LD	(D.FC24),HL
         JP	C.3BE0
-;
-;	-----------------
+
 J$39F9:	LD	H,A
         LD	L,A
         LD	(D.FC24),HL
@@ -12590,20 +12287,15 @@ J$39F9:	LD	H,A
         LD	A,H
         OR	A
         RET	NZ
-;
         LD	A,(D.FC36)
         OR	A
         RET	NZ
-;
         SET	0,(IY+7)
         RET
-;
-;	-----------------
+
 J$3A15:	POP	AF
         JR	NZ,J$3A1B
-;
         CALL	C$392B
-;
 J$3A1B:	LD	B,40H	; "@"
 J$3A1D:	CALL	C.3B45
         LD	A,(LINWRK+0)
@@ -12615,57 +12307,46 @@ J$3A1D:	CALL	C.3B45
 
 J$3A2D:	LD	E,02H	; 2 
         CALL	C.3C61
-;
         CALL	C.3805
-;
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$3A35:	PUSH	BC
         LD	DE,LINWRK
         LD	HL,I.F866
-        LD	BC,I.000B
+        LD	BC,11
         LDIR
         POP	BC
         RET
-;
-;	-----------------
-?.3A43:	CALL	C.3B3F
-;
+
+C.3A43:	CALL	C.3B3F
         PUSH	BC
         XOR	A
         LD	(D.FC28),A
         LD	A,(HL)
         RRCA
         JR	C,J$3A59
-;
         LD	A,(IY+6)
         LD	(D.FC34),A
         AND	A
         CALL	NZ,C.3BE1
-;
 J$3A59:	POP	BC
         JP	C.3B46
-;
-;	-----------------
-?.3A5D:	PUSH	HL
+
+C.3A5D:	PUSH	HL
         POP	IY
         LD	A,(IY+6)
         AND	A
         JR	NZ,J$3AB2
-;
         PUSH	HL
         PUSH	BC
         CALL	C.3B3F
-;
         LD	BC,1
         LD	HL,(D.370F)
 J$3A71:	CALL	C.3B6C
-;
         JR	Z,J$3A81
-;
         DEC	HL
         INC	BC
         LD	A,H
@@ -12678,27 +12359,23 @@ J$3A81:	LD	HL,(D.FC32)
         LD	A,H
         OR	L
         JR	NZ,J$3A8C
-;
         LD	(D.FC32),BC
 J$3A8C:	LD	(D.FC38),BC
         PUSH	BC
         LD	BC,(D.FC24)
         CALL	NZ,C.3B6D
-;
         POP	BC
         LD	(D.FC2C),BC
         LD	(D.FC24),BC
         LD	HL,D.FFFF
         LD	(D.FC38),HL
         CALL	C.3B6D
-;
         LD	B,(IY+1)
         CALL	C.3B46
-;
         POP	BC
         POP	HL
 J$3AB2:	PUSH	HL
-        LD	DE,I.0009
+        LD	DE,9
         ADD	HL,DE
         LD	E,(IY+6)
         ADD	HL,DE
@@ -12706,61 +12383,48 @@ J$3AB2:	PUSH	HL
         INC	(IY+6)
         POP	HL
         RET	NZ
-;
         CALL	C.3B3F
-;
         PUSH	BC
         CALL	C.3BE1
-;
         POP	BC
         LD	HL,(D.FC35)
         INC	HL
         LD	(D.FC35),HL
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$3AD0:	LD	HL,(D.FC26)
         INC	HL
         LD	(D.FC26),HL
         JP	C.3B46
-;
-;	-----------------
-D$3ADA:	CALL	C.38FB
-;
+
+C.3ADA:	CALL	C.38FB
         RET	C
-;
         LD	A,(IY+3)
         OR	A
         LD	C,00H
         LD	(IY+3),C
         RET	NZ
-;
         LD	A,(IY+6)
         AND	A
         JR	Z,J$3B05
-;
-        LD	BC,I.0009
+        LD	BC,9
         ADD	HL,BC
         LD	C,A
         ADD	HL,BC
         LD	A,(HL)
         INC	(IY+6)
         RET	NZ
-;
         PUSH	AF
         LD	B,(IY+1)
         CALL	C.3B45
-;
         CALL	C$3AD0
-;
         POP	AF
         RET
-;
-;	-----------------
+
 J$3B05:	CALL	C.3B3F
-;
         PUSH	BC
         LD	BC,(D.FC24)
         LD	A,B
@@ -12768,48 +12432,40 @@ J$3B05:	CALL	C.3B3F
         LD	HL,(D.FC32)
         LD	(D.FC38),HL
         CALL	NZ,C.3B6C
-;
         LD	HL,(D.FC38)
         LD	(D.FC24),HL
         PUSH	HL
         CALL	C.3BE0
-;
         INC	(IY+6)
         POP	DE
         LD	HL,(D.FC2C)
         RST	20H
-;
         JR	NZ,J$3B30
-;
         SET	0,(IY+7)
 J$3B30:	POP	BC
         CALL	C.3B46
-;
         LD	A,(IY+9)
         RET
-;
-;	-----------------
-?.3B38:	PUSH	HL
+
+C.3B38:	PUSH	HL
         POP	IY
         LD	(IY+3),C
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3B3F:	INC	HL
         LD	B,(HL)
         DEC	HL
         PUSH	HL
         POP	IY
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3B45:	OR	37H	; "7"
 C.3B46	EQU	$-1
         PUSH	HL
@@ -12819,10 +12475,8 @@ C.3B46	EQU	$-1
         LD	A,B
         OR	A
         JR	Z,J.3B9D
-;
         CP	41H	; "A"
         JR	NC,J.3B9D
-;
         LD	L,B
         LD	H,00H
         DEC	HL
@@ -12836,17 +12490,14 @@ C.3B46	EQU	$-1
         LD	DE,LINWRK
         POP	AF
         JR	NC,J$3B67
-;
         EX	DE,HL
-J$3B67:	LD	BC,C.0020
+J$3B67:	LD	BC,32
         JR	J$3B84
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3B6C:	OR	37H	; "7"
 C.3B6D	EQU	$-1
         PUSH	HL
@@ -12854,20 +12505,16 @@ C.3B6D	EQU	$-1
         PUSH	BC
         PUSH	AF
         CALL	C.3B93
-;
         LD	HL,I$40FE
         ADD	HL,BC
         ADD	HL,BC
         LD	DE,D.FC38
         POP	AF
         JR	NC,J$3B81
-;
         EX	DE,HL
 J$3B81:	LD	BC,2
 J$3B84:	CALL	C.3C5A
-;
         CALL	C.3C13
-;
         LD	HL,(D.FC38)
         LD	A,H
         OR	L
@@ -12875,13 +12522,11 @@ J$3B84:	CALL	C.3C5A
         POP	DE
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3B93:	LD	A,B
         OR	C
         JR	Z,J.3B9D
@@ -12898,69 +12543,57 @@ J.3B9D:	LD	E,3CH
 C.3BA2:	PUSH	HL
         PUSH	DE
         LD	DE,I.F866
-        LD	B,0BH	; 11 
+        LD	B,11
 J$3BA9:	LD	A,(DE)
-        CP	61H	; "a"
+        CP	"a"
         JR	C,J.3BB5
-;
-        CP	7BH	; "{"
+        CP	"z"+1
         JR	NC,J.3BB5
-;
         AND	0DFH
         LD	(DE),A
 J.3BB5:	INC	DE
         DJNZ	J$3BA9
-;
         LD	B,40H	; "@"
 J$3BBA:	CALL	C.3B45
-;
         PUSH	BC
         LD	HL,LINWRK
         LD	A,(HL)
         AND	A
         JR	Z,J.3BD6
-;
         LD	DE,I.F866
-        LD	B,0BH	; 11 
+        LD	B,11
 J$3BCA:	LD	A,(DE)
         CP	(HL)
         JR	NZ,J.3BD6
-;
         INC	DE
         INC	HL
         DJNZ	J$3BCA
-;
         XOR	A
         POP	BC
         JR	J$3BDA
-;
-;	-----------------
+
 J.3BD6:	POP	BC
         DJNZ	J$3BBA
-;
         INC	B
 J$3BDA:	LD	A,(D.FC28)
         POP	DE
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3BE0:	OR	37H	; "7"
 C.3BE1	EQU	$-1
         PUSH	AF
         PUSH	IY
         POP	HL
-        LD	BC,I.0009
+        LD	BC,9
         ADD	HL,BC
         PUSH	HL
         LD	BC,(D.FC24)
         CALL	C.3B93
-;
         LD	HL,C.0018
         ADD	HL,BC
         LD	A,L
@@ -12974,20 +12607,18 @@ C.3BE1	EQU	$-1
         ADD	A,H
         CP	04H	; 4 
         JR	NC,J$3C09
-;
         XOR	01H	; 1 
 J$3C09:	OUT	(0FDH),A
         POP	HL
         POP	AF
         JR	C,J$3C10
-;
         EX	DE,HL
-J$3C10:	LD	BC,I.0100
-;
+J$3C10:	LD	BC,256
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3C13:	EXX
         LD	HL,D.FFFF
         LD	A,(SLTWRK+0)
@@ -13041,25 +12672,21 @@ C.3C13:	EXX
 I$3C55:	PUSH	AF
         LD	A,02H	; 2 
         JR	J$3C5D
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3C5A:	PUSH	AF
         LD	A,03H	; 3 
 J$3C5D:	OUT	(0FDH),A
         POP	AF
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3C61:	PUSH	HL
         POP	IY
         PUSH	HL
@@ -13080,22 +12707,17 @@ C.3C61:	PUSH	HL
         LD	(HL),A
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$3C78:	CALL	C.05FC
-;
         LD	A,(D.F663)
         CP	03H	; 3 
         JP	Z,J.0546
-;
         CP	02H	; 2 
         JR	NZ,J$3C96
-;
         LD	DE,(D.F7F8)
         INC	DE
         LD	A,D
@@ -13105,14 +12727,12 @@ C$3C78:	CALL	C.05FC
         RES	7,D
         RES	6,D
         RET
-;
-;	-----------------
+
 J$3C96:	PUSH	HL
         LD	BC,I$1041
         LD	DE,C.0000
         LD	IX,I.324E
         CALL	CALSLT
-;
         LD	HL,(D.F7F6)
         LD	DE,(D.F7F8)
         PUSH	HL
@@ -13138,7 +12758,6 @@ J$3CC9	EQU	$-2
         LD	DE,I.4038
         LD	IX,SGNMUL
         CALL	CALSLT
-;
         POP	BC
         POP	HL
         POP	DE
@@ -13148,10 +12767,8 @@ J$3CC9	EQU	$-2
         LD	B,H
         LD	IX,I.324E
         CALL	CALSLT
-;
         LD	IX,FRCINT
         CALL	CALSLT
-;
         POP	DE
         POP	BC
         PUSH	HL
@@ -13161,20 +12778,16 @@ J$3CC9	EQU	$-2
         LD	(D.F663),A
         LD	IX,I$5211
         CALL	CALSLT
-;
         JP	NZ,J.0546
-;
         LD	A,E
         POP	DE
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$3D13:	LD	DE,I.0100
         LD	IX,I$3193
         CALL	CALSLT
@@ -13213,6 +12826,10 @@ J.3D3B:	XOR	A
         POP	DE
         JP	J.05C6
 
+;	  Subroutine H.ERRP
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 I$3D47:	LD	BC,I$3D6A
 J$3D4A:	LD	A,(BC)
         INC	BC
@@ -13241,157 +12858,47 @@ J$3D5F:	INC	DE
         POP	HL
         LD	E,1
         RET
-;
-;	-----------------
-I$3D6A:	INC	A
-        LD	A,A
-        DEC	A
-        DEC	A
-        ADD	A,A
-        DEC	A
-        LD	B,B
-        SUB	L
-        DEC	A
-        LD	B,C
-        AND	L
-        DEC	A
-        LD	B,D
-        CP	C
-        DEC	A
-        LD	B,E
-        RST	00H
-;
-        DEC	A
-        LD	B,(HL)
-        SUB	3DH	; "="
-        NOP
-        LD	B,D
-        LD	H,C
-        LD	H,H
-        JR	NZ,J$3DCB
-;
-        LD	B,C
-        LD	D,H
-        NOP
-        LD	B,D
-        LD	H,C
-        LD	H,H
-        JR	NZ,J$3DF3
-;
-        LD	L,C
-        LD	L,H
-        LD	H,L
-        JR	NZ,J$3DFF
-;
-        LD	L,A
-        LD	H,H
-        LD	H,L
-        NOP
-        LD	B,(HL)
-        LD	L,C
-        LD	L,H
-        LD	H,L
-        JR	NZ,J$3E0F
-;
-        LD	(HL),H
-        LD	L,C
-        LD	L,H
-        LD	L,H
-        JR	NZ,J$3E11
-;
-        LD	(HL),B
-        LD	H,L
-        LD	L,(HL)
-        NOP
-        LD	B,(HL)
-        LD	L,C
-        LD	L,H
-        LD	H,L
-        JR	NZ,J$3E0D
-;
-        LD	L,H
-        LD	(HL),D
-        LD	H,L
-        LD	H,C
-        LD	H,H
-        LD	A,C
-        JR	NZ,J$3E19
-;
-        LD	A,B
-        LD	L,C
-        LD	(HL),E
-        LD	(HL),H
-        LD	(HL),E
-        NOP
-        LD	D,D
-        LD	B,C
-J$3DBC:	LD	C,L
-        JR	NZ,J.3E23
-;
-        LD	L,C
-        LD	(HL),E
-        LD	L,E
-        JR	NZ,J$3E2A
-;
-        LD	(HL),L
-        LD	L,H
-        LD	L,H
-J.3DC7:	NOP
-        LD	D,H
-        LD	L,A
-        LD	L,A
-J$3DCB:	JR	NZ,J$3E3A
-;
-        LD	H,C
-        LD	L,(HL)
-        LD	A,C
-        JR	NZ,J$3E38
-;
-        LD	L,C
-        LD	L,H
-        LD	H,L
-        LD	(HL),E
-        NOP
-        LD	D,D
-        LD	B,C
-        LD	C,L
-        JR	NZ,J$3E40
-;
-        LD	L,C
-        LD	(HL),E
-        LD	L,E
-        JR	NZ,J$3E50
-;
-        LD	H,(HL)
-        LD	H,(HL)
-        LD	L,H
-        LD	L,C
-        LD	L,(HL)
-        LD	H,L
-        NOP
+
+I$3D6A: DEFB    3CH
+        DEFW    I.3D80-1
+        DEFB    3DH
+        DEFW    I.3D88-1
+        DEFB    40H
+        DEFW    I.3D96-1
+        DEFB    41H
+        DEFW    I.3DA6-1
+        DEFB    42H
+        DEFW    I.3DBA-1
+        DEFB    43H
+        DEFW    I.3DC8-1
+        DEFB    46H
+        DEFW    I.3DD7-1
+        DEFB    0
+
+I.3D80:	DEFB	"Bad FAT",0
+I.3D88:	DEFB	"Bad file mode",0
+I.3D96:	DEFB	"File still open",0
+I.3DA6:	DEFB	"File already exists",0
+I.3DBA:	DEFB	"RAM disk full",0
+I.3DC8:	DEFB	"Too many files",0
+I.3DD7:	DEFB	"RAM disk offline",0
+
         LD	D,L
         JR	NZ,J$3DF2
-;
         LD	A,0E2H
         CALL	C.3EBC
-;
         JR	J.3DC7
-;
-;	-----------------
+
 J$3DF2:	LD	A,B
 J$3DF3:	LD	E,C
         CALL	C$3E3D
-;
         JR	J.3DC7
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$3DF9:	CALL	C$3E29
-;
         LD	B,A
         ADD	A,A
         ADD	A,A
@@ -13399,22 +12906,18 @@ J$3DFF:	ADD	A,B
         LD	D,A
         LD	A,E
         CALL	C$3E2F
-;
         ADD	A,D
         LD	L,A
         LD	A,D
         CP	0FH	; 15 
         JR	NC,J$3E10
-;
         LD	A,L
 J$3E0D:	SUB	70H	; "p"
 J$3E0F:	RET
-;
-;	-----------------
+
 J$3E10:	CP	23H	; "#"
 J$3E11	EQU	$-1
         JR	NC,J$3E18
-;
         LD	A,L
         SUB	30H	; "0"
         RET
@@ -13437,9 +12940,7 @@ J.3E23:	LD	L,A
         ADD	HL,BC
         LD	A,(HL)
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
@@ -13587,25 +13088,22 @@ J$3EA7:	CP	56H	; "V"
 ;
 C$3EB6:	LD	E,A
 J$3EB7:	LD	A,51H	; "Q"
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.3EB9:	CALL	C$3DF9
-;
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.3EBC:	LD	HL,D.FAFC
+
+C.3EBC:	LD	HL,MODE
         BIT	7,(HL)
         JR	Z,J.3ED1
-;
         CP	0E0H
         JR	C,J$3ECB
-;
         SUB	20H	; " "
         JR	J.3ED1
 ;
@@ -13650,47 +13148,48 @@ J$3EFB:	DEC	A
         OUT	(0ABH),A
         EI
         RET
-;
-;	-----------------
-J$3F04:	LD	HL,D.FAFC
-        BIT	0,(HL)
-        JR	Z,J$3F10
-;
-        RES	0,(HL)
-        XOR	A
-        JR	J.3F29
-;
-;	-----------------
-J$3F10:	LD	A,(D.FCAC)
-        INC	A
-        JR	Z,J$3F26
-;
-I$3F16:	LD	A,(D.FBEB)
-        RRCA
-        JR	C,J$3F24
-;
-        XOR	A
-        LD	(D$FAF9),A
-        SET	0,(HL)
-        JR	J.3F29
-;
-;	-----------------
-J$3F24:	LD	A,0FFH
-J$3F26:	LD	(D.FCAC),A
-J.3F29:	PUSH	AF
-        LD	A,0FH	; 15 
+
+;	  Subroutine S.KYKKLOK
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;	     Remark  same code is in MAIN-ROM, KANA key handler
+
+J$3F04:	LD	HL,MODE
+        BIT	0,(HL)                  ; SHIFT-KANA mode ?
+        JR	Z,J$3F10                ; nope,
+        RES	0,(HL)                  ; leave SHIFT-KANA mode
+        XOR	A                       ; KANA led = off
+        JR	J.3F29                  ; update KANA led
+
+J$3F10:	LD	A,(KANAST)
+        INC	A                       ; KANA enabled ?
+        JR	Z,J$3F26                ; yep, KANA disabled
+I$3F16:	LD	A,(NEWKEY+6)
+        RRCA                            ; SHIFT key pressed ?
+        JR	C,J$3F24                ; nope,
+        XOR	A                       ; KANA led = off
+        LD	(CHRCNT),A              ; reset SHIFT KANA character count
+        SET	0,(HL)                  ; enter SHIFT-KANA mode
+        JR	J.3F29                  ; update KANA led
+
+J$3F24:	LD	A,0FFH                  ; KANA led = on, KANA enabled
+J$3F26:	LD	(KANAST),A              ; update KANA
+
+; update KANA led
+
+J.3F29:	PUSH	AF                      ; store KANA led
+        LD	A,15
         OUT	(0A0H),A
         IN	A,(0A2H)
         AND	7FH
         LD	B,A
-        POP	AF
-        OR	A
+        POP	AF                      ; restore KANA led
+        OR	A                       ; led off ?
         LD	A,80H
-        JR	Z,J$3F3A
-;
+        JR	Z,J$3F3A                ; yep,
         XOR	A
 J$3F3A:	OR	B
-        OUT	(0A1H),A
+        OUT	(0A1H),A                ; update KANA led
         RET
 ;
 ;	-----------------

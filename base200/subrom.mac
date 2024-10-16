@@ -4862,9 +4862,9 @@ I1767:
 ;       Outputs         ________________________
 
 J1783:  RST     S.CHRGTR
-        PUSH    HL
+        PUSH    HL                      ; store BASIC pointer
         CALL    C1CF7                   ; select RP-501 bank 2
-        LD      B,3
+        LD      B,3                     ; register = 3
         LD      A,(OLDSCR)
         LD      C,A
         LD      A,(RG9SAV)
@@ -4881,7 +4881,7 @@ J1783:  RST     S.CHRGTR
         CALL    C1A59                   ; write nibble to RP-501 (register 7)
         LD      A,(BDRCLR)
         CALL    C1A59                   ; write nibble to RP-501 (register 8)
-        LD      C,00H
+        LD      C,0
         LD      A,(CNSDFG)
         OR      A
         JR      Z,J17BB
@@ -4900,7 +4900,7 @@ J17CB:  LD      A,(CS1200)
         JR      Z,J17D6
         SET     3,C
 J17D6:  LD      A,C
-        JP      J1A8C
+        JP      J1A8C                   ; restore BASIC and write nibble to RP-501
 
 ;       Subroutine      SET ADJUST statement
 ;       Inputs          ________________________

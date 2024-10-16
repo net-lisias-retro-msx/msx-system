@@ -1444,9 +1444,9 @@ J0971:  LD      HL,D098C-2
 INDJMP:
 C0976:  INC     HL
         INC     HL
-        AND     A
-        DEC     C
-        RET     M
+        AND     A                       ; clear Cx
+        DEC     C                       ; end of table ?
+        RET     M                       ; yep, quit
         CP      (HL)
         INC     HL
         JR      NZ,C0976
@@ -1455,7 +1455,7 @@ C0976:  INC     HL
         LD      B,(HL)
         LD      HL,(CSRY)
         CALL    C098A
-        XOR     A
+        XOR     A                       ; clear Cx, set Zx
         RET
 
 ;       Subroutine      call subroutine
@@ -2128,7 +2128,7 @@ J0C25:  LD      A,(NEWKEY+6)
         XOR     A
         LD      (CHRCNT),A
         INC     A                       ; 1
-        SET     0,(HL)                  ; SHIFT KANA mode
+        SET     0,(HL)                  ; enter SHIFT KANA mode
         JR      J0C39                   ; KANA led ON
 
 J0C34:  LD      A,0FFH                  ; KANA on

@@ -35,9 +35,20 @@ NEWKEY	EQU	0FBE5H	; ----I
 LINWRK	EQU	0FC18H	; ----I
 CSRSR	EQU	0FCA9H	; --SL-
 KANAMD	EQU	0FCADH	; ---L-
+; hangul mode
+; 0	hangul in TEXT2 mode
+; 1	hangul in TEXT2 mode, no LPTOUT/CHGET handling
+; 2	hangul in TEXT2 mode
+; 3	hangul in GRAPHIC5 mode, 80 colums
+; 4	hangul in GRAPHIC5 mode, 64 colums
 SCRMOD	EQU	0FCAFH	; ---L-
 EXPTBL	EQU	0FCC1H	; ----I
 SLTWRK	EQU	0FD09H
+; +5	slotid hangul2 ROM
+; +6	slotid hangul3 ROM
+; +8	address
+; +14	
+; +15	
 
         DEFB    "AB"
         DEFW    C.8038                  ; initialization handler
@@ -46,13 +57,16 @@ SLTWRK	EQU	0FD09H
         DEFW    0                       ; ROM basic program
         DEFS    6,0                     ; reserved
 
-?.8010:	DEFB	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	DEFB	0,0,0,0,0,0,0,0,0,0,0,0
+	DEFS	8030H-$,0
 
-	DEFW	C.805B
-	DEFW	C.81DB
-	DEFW	C.8A22
-	DEFW	C.873E
+?.8030:	DEFW	C.805B			; get hangul font ROM pattern
+?.8032:	DEFW	C.81DB
+?.8034:	DEFW	C.8A22
+?.8036:	DEFW	C.873E
+
+;	  Subroutine initialize hangul3 ROM
+;	     Inputs  ________________________
+;	     Outputs ________________________
 
 C.8038:	CALL	RSLREG
 	RRCA
@@ -80,90 +94,82 @@ C.8038:	CALL	RSLREG
 	LD	(SLTWRK+6),A		; slot id hangul3 ROM
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine get hangul font ROM pattern
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$805B:	PUSH	HL
 	PUSH	DE
 	PUSH	BC
-	CALL	C.815D
-	CALL	C.8772
-	JP	C,J.80BA
+	CALL	C.815D			; hangul font ROM ?
+	CALL	C.8772			; clear LINWRK
+	JP	C,J.80BA		; nope, clear LINWRK and quit
 	LD	HL,I$809F
-	PUSH	HL
+	PUSH	HL			; after this, return here
 	LD	A,(TXTATR+0)
-	LD	H,A
-	CP	0D4H
-	RET	C
-	CP	0EBH
+	LD	H,A			; first of hangul double byte
+	CP	0D4H			; valid first byte for hangul3 ?
+	RET	C			; nope, quit
+	CP	0EBH			; valid first byte for hangul3 ?
 	CCF
-	RET	C
-	JR	NZ,J$807F
-	LD	A,(TXTATR+1)
-	CP	0ABH
+	RET	C			; nope, quit
+	JR	NZ,J$807F		; first byte is not 0EBH, skip second byte check
+	LD	A,(TXTATR+1)		; second of hangul double byte
+	CP	0ABH			; valid second byte ?
 	CCF
-	RET	C
-J$807F:	LD	A,(TXTATR+1)
+	RET	C			; nope, quit
+J$807F:	LD	A,(TXTATR+1)		; second of hangul double byte
 	LD	L,A
-	CP	40H	; "@"
-	RET	C
-	PUSH	HL
+	CP	40H			; valid second byte ?
+	RET	C			; nope, quit
+	PUSH	HL			; store double byte
 	XOR	A
-	LD	DE,I$D420
+	LD	DE,0D420H
 	SBC	HL,DE
-	LD	E,20H	; " "
+	LD	E,20H
 	CALL	C.8E0D
 	LD	A,L
-	POP	HL
-	AND	A
-	SCF
+	POP	HL			; restore double byte
+	AND	A			;
+	SCF				; set Cx
 	RET	Z
 	CP	1FH
 	SCF
 	RET	Z
-	CALL	C$8138
+	CALL	C$8138			; search hangul double byte in table
 	RET
 
-I$809F:	PUSH	AF
-	LD	A,(TXTATR+0)
+I$809F:	PUSH	AF			; store flag
+	LD	A,(TXTATR+0)		; first of hangul double byte
 	CP	0D4H
 	JR	NC,J.80B9
 	LD	A,(KANAMD)
-	CP	04H	; 4 
-	JR	Z,J.80C5
+	CP	4			; hangul mode 4 ?
+	JR	Z,J.80C5		; yep,
 	LD	A,(SCRMOD)
-	CP	05H	; 5 
-	JR	C,J.80B9
-	CP	09H	; 9 
-	JR	C,J.80C5
-;
-J.80B9:	POP	AF
-J.80BA:	CALL	C,C.8772
-;
+	CP	5			; bitmap screen mode ?
+	JR	C,J.80B9		; nope,
+	CP	8+1			; bitmap screen mode ?
+	JR	C,J.80C5		; yep,
+J.80B9:	POP	AF			; restore flag
+J.80BA:	CALL	C,C.8772		; clear LINWRK
 	POP	BC
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
+
 J.80C1:	POP	AF
-	SCF
-	JR	J.80BA
-;
-;	-----------------
+	SCF				; clear LINWRK
+	JR	J.80BA			; quit
+
 J.80C5:	CALL	C.83B8
-;
 	CP	01H	; 1 
 	JR	Z,J.80C1
-;
 	CALL	C.83DC
-;
 	CP	02H	; 2 
 	JR	Z,J.80C1
-;
 	XOR	A
-	LD	A,(TXTATR+0)
+	LD	A,(TXTATR+0)		; first of hangul double byte
 	SUB	88H
 	ADD	A,A
 	LD	E,A
@@ -186,16 +192,13 @@ J.80C5:	CALL	C.83B8
 	LD	HL,I.98F3
 	ADD	HL,DE
 	CALL	C.8128
-;
 	JR	C,J$80FD
-;
 	POP	AF
-	AND	A
-	JP	J.80BA
-;
-;	-----------------
+	AND	A			; do not clear LINWRK
+	JP	J.80BA			; quit
+
 J$80FD:	XOR	A
-	LD	A,(TXTATR+0)
+	LD	A,(TXTATR+0)		; first of hangul double byte
 	SUB	88H
 	ADD	A,A
 	LD	E,A
@@ -218,461 +221,281 @@ J$80FD:	XOR	A
 	LD	HL,I.9E18
 	ADD	HL,DE
 	CALL	C.8128
-;
 	JP	C,J.80B9
-;
 	POP	AF
-	XOR	A
-	JP	J.80BA
-;
-;	-----------------
-;
+	XOR	A			; do not clear LINWRK
+	JP	J.80BA			; quit
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.8128:	LD	A,(TXTATR+1)
+
+C.8128:	LD	A,(TXTATR+1)		; second of hangul double byte
 	CP	(HL)
 	INC	HL
 	JR	Z,J$8136
-;
 	DEC	BC
 	LD	A,C
 	OR	B
 	JR	NZ,C.8128
-;
 	SCF
 	RET
-;
-;	-----------------
+
 J$8136:	AND	A
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine search hangul double byte in table
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8138:	PUSH	HL
 	LD	HL,I$8197
 J.813C:	LD	A,(HL)
-	AND	A
-	JR	Z,J$8159
-;
-	LD	A,(TXTATR+0)
-J.8141	EQU	$-2
-	CP	(HL)
+	AND	A			; end of table ?
+	JR	Z,J$8159		; yep, quit with Cx reset
+	LD	A,(TXTATR+0)		; first of hangul double byte
+	CP	(HL)			; found in table ?
 	INC	HL
-	JR	Z,J$814A
-;
+	JR	Z,J$814A		; yep,
 	INC	HL
-	JR	J.813C
-;
-;	-----------------
-J$814A:	LD	A,(TXTATR+1)
+	JR	J.813C			; next entry
+
+J$814A:	LD	A,(TXTATR+1)		; second of hangul double byte
 	AND	0F0H
 	LD	B,A
 	LD	A,(HL)
 	AND	0F0H
-	CP	B
+	CP	B			; found in table ?
 	SCF
-	JR	NZ,J.813C
-;
-	POP	HL
+	JR	NZ,J.813C		; nope, next entry
+	POP	HL			; quit with Cx set
 	RET
-;
-;	-----------------
+
 J$8159:	SCF
 	CCF
 	POP	HL
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine hangul font ROM ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.815D:	LD	BC,I$2A26
-	CALL	C.875E			; get hangul pattern
-;
+
+C.815D:	LD	BC,2A26H
+	CALL	C.875E			; get hangul pattern from font ROM
 	LD	HL,LINWRK
 	LD	DE,I$8177
-	LD	B,20H	; " "
+	LD	B,32
 J$816B:	LD	A,(DE)
 	CP	(HL)
 	JR	NZ,J$8175
-;
 	INC	HL
 	INC	DE
 	DJNZ	J$816B
-;
 	AND	A
 	RET
-;
-;	-----------------
+
 J$8175:	SCF
 	RET
-;
-;	-----------------
-I$8177:	RLA
-	CP	(HL)
-	INC	D
-	ADD	A,D
-	INC	H
-	ADD	A,D
-	INC	H
-	ADD	A,D
-	LD	H,H
-	ADD	A,D
-	LD	H,A
-	CP	(HL)
-	AND	H
-	NOP
-	INC	H
-	LD	A,(HL)
-	DAA
-	AND	D
-	INC	H
-	LD	(D$1424),HL
-	DAA
-	SUB	H
-	INC	H
-	EX	AF,AF'
-	INC	H
-	EX	AF,AF'
-	INC	H
-	INC	(HL)
-	INC	H
-	JP	NZ,J$E0D5
-I$8197	EQU	$-2
-;
-	PUSH	DE
-	RET	P
-;
-	RST	10H
-;
-	RET	PO
-;
-	RST	10H
-;
-	RET	P
-;
-	EXX
-	RET	NZ
-;
-	EXX
-	RET	NC
-;
-	EXX
-	RET	PO
-;
-	EXX
-	RET	P
-;
-	IN	A,(0E0H)
-	IN	A,(0F0H)
-	DEFB	0DDH		; << Illegal Op Code Byte >>
-;	-----------------
-;
-	RET	PO
-;
-	DEFB	0DDH		; << Illegal Op Code Byte >>
-;	-----------------
-;
-	RET	P
-;
-	RST	18H
-;
-	RET	NZ
-;
-	RST	18H
-;
-	RET	NC
-;
-	RST	18H
-;
-	RET	PO
-;
-	RST	18H
-;
-	RET	P
-;
-	POP	HL
-	RET	PO
-;
-	POP	HL
-	RET	P
-;
-	EX	(SP),HL
-	RET	PO
-;
-	EX	(SP),HL
-	RET	P
-;
-	PUSH	HL
-	RET	NZ
-;
-	PUSH	HL
-	RET	NC
-;
-	PUSH	HL
-	RET	PO
-;
-	PUSH	HL
-	RET	P
-;
-	RST	20H
-;
-	RET	PO
-;
-	RST	20H
-;
-	RET	P
-;
-	JP	(HL)
-;
-;	-----------------
-?.81CC:	RET	PO
-;
-	JP	(HL)
-;
-;	-----------------
-?.81CE:	RET	P
-;
-	JP	PE,J$EAB0
-;
-	RET	NZ
-;
-	JP	PE,J$EAD0
-;
-	RET	PO
-;
-	JP	PE,J$00F0
-;
-	NOP
+
+I$8177:	DEFB	17H,0BEH,14H,82H,24H,82H,24H,82H
+	DEFB	64H,82H,67H,0BEH,0A4H,00H,24H,7EH
+	DEFB	27H,0A2H,24H,22H,24H,14H,27H,94H
+	DEFB	24H,08H,24H,08H,24H,34H,24H,0C2H
+
+I$8197:	DEFB	0D5H,0E0H
+	DEFB	0D5H,0F0H
+	DEFB	0D7H,0E0H
+	DEFB	0D7H,0F0H
+	DEFB	0D9H,0C0H
+	DEFB	0D9H,0D0H
+	DEFB	0D9H,0E0H
+	DEFB	0D9H,0F0H
+	DEFB	0DBH,0E0H
+	DEFB	0DBH,0F0H
+	DEFB	0DDH,0E0H
+	DEFB	0DDH,0F0H
+	DEFB	0DFH,0C0H
+	DEFB	0DFH,0D0H
+	DEFB	0DFH,0E0H
+	DEFB	0DFH,0F0H
+	DEFB	0E1H,0E0H
+	DEFB	0E1H,0F0H
+	DEFB	0E3H,0E0H
+	DEFB	0E3H,0F0H
+	DEFB	0E5H,0C0H
+	DEFB	0E5H,0D0H
+	DEFB	0E5H,0E0H
+	DEFB	0E5H,0F0H
+	DEFB	0E7H,0E0H
+	DEFB	0E7H,0F0H
+	DEFB	0E9H,0E0H
+	DEFB	0E9H,0F0H
+	DEFB	0EAH,0B0H
+	DEFB	0EAH,0C0H
+	DEFB	0EAH,0D0H
+	DEFB	0EAH,0E0H
+	DEFB	0EAH,0F0H
+	DEFB	00H,00H
 
 C.81DB:	LD	A,(KANAMD)
-	CP	04H	; 4 
-	JR	Z,J$81E4
+	CP	4			; hangul mode 4 ?
+	JR	Z,J$81E4		; yep,
 	XOR	A
 	RET
 
 J$81E4:	PUSH	HL
 	PUSH	DE
 	PUSH	BC
-	CALL	C.0A37
-;
-	CALL	C.815D
-;
-	JP	C,J.89EA
-;
+	CALL	C.0A37			; display cursor when disabled
+	CALL	C.815D			; hangul font ROM ?
+	JP	C,J.89EA		; nope, display error + clear and quit
 	CALL	C$862C
-;
 	DEC	C
 	JP	NZ,J$869A
-;
 J$81F7:	LD	HL,(CSRY)
 	CALL	C.82E2
-;
 	CALL	C$82B2
-;
-	JP	C,J.8268
-;
-	LD	HL,I.8D22
-	CALL	C.8CF9
-;
+	JP	C,J.8268		; clear status and quit
+	LD	HL,I.8D22		; clear hangul input lines
+	CALL	C.8CF9			; execute two VDP commands
 	CALL	C.8CAF
-;
 	LD	DE,I$8982
-	LD	H,07H	; 7 
-	LD	L,1AH
-	CALL	C.890E
-;
+	LD	H,7
+	LD	L,26
+	CALL	C.890E			; display string
 	LD	DE,I$898E
-	LD	H,15H
-	LD	L,19H
-	CALL	C.890E
-;
+	LD	H,21
+	LD	L,25
+	CALL	C.890E			; display string
 	XOR	A
 	LD	(SLTWRK+8),A
 	LD	(SLTWRK+9),A
 	LD	(SLTWRK+14),A
 	LD	(SLTWRK+15),A
 J$822D:	CALL	C.82FB
-;
 	JR	C,J.825E
-;
 	CALL	C$8363
-;
 	JR	C,J.825E
-;
 	CALL	C.83B8
-;
-	CP	04H	; 4 
+	CP	04H
 	JR	Z,J$829E
-;
-	CP	0DH	; 13 
+	CP	0DH
 	JR	Z,J$827E
-;
 J.8242:	LD	A,(SLTWRK+14)
 	AND	A
 	JR	NZ,J$8250
 	LD	HL,(SLTWRK+8)
 	LD	A,L
 	OR	H
-	JP	Z,J.89EA
-;
+	JP	Z,J.89EA		; display error + clear and quit
 J$8250:	CALL	C.8525
-;
 	JR	C,J.825E
-;
 	LD	HL,(CSRY)
 	CALL	C.82E2
-;
 	JP	J$822D
-;
-;	-----------------
-J.825E:	JP	NZ,J.8268
-;
+
+J.825E:	JP	NZ,J.8268		; clear status and quit
 	XOR	A
 	LD	(SLTWRK+14),A
 	JP	J$81F7
-;
-;	-----------------
-J.8268:	CALL	C.0A84
-;
+
+J.8268:	CALL	C.0A84			; remove cursor when disabled
 	LD	HL,0
-	LD	(TXTATR),HL
+	LD	(TXTATR),HL		; clear hangul double byte
 	LD	(SLTWRK+8),HL
 	LD	(SLTWRK+14),HL
-	CALL	C$858F
-;
+	CALL	C$858F			; clear keyboard buffer
 	POP	BC
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
+
 J$827E:	CALL	C.82C6
-;
 	JR	Z,J$8285
-;
 	JR	J.8242
-;
-;	-----------------
+
 J$8285:	LD	A,04H	; 4 
 	CALL	C.83C5
-;
 	CALL	C.82FB
-;
 	JP	C,J.825E
-;
 	LD	A,07H	; 7 
 	CALL	C.83C5
-;
 	CALL	C.82FB
-;
 	JP	C,J.825E
-;
 	JP	J.8242
-;
-;	-----------------
+
 J$829E:	CALL	C.82C6
-;
 	JP	Z,J.8242
-;
 	LD	A,07H	; 7 
 	CALL	C.83C5
-;
 	CALL	C.82FB
-;
 	JP	C,J.825E
-;
 	JP	J.8242
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$82B2:	LD	A,(TXTATR+0)
+
+C$82B2:	LD	A,(TXTATR+0)		; first of hangul double byte
 	CP	88H
 	RET	C
-;
 	CP	0E0H
 	CCF
 	RET	C
-;
-	LD	A,(TXTATR+1)
-	CP	40H	; "@"
+	LD	A,(TXTATR+1)		; second of hangul double byte
+	CP	40H
 	RET	C
-;
 	CP	0FEH
 	CCF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.82C6:	PUSH	HL
 	PUSH	BC
 	CALL	C.83DC
-;
 	LD	B,06H	; 6 
 	LD	HL,I$82DA
 J$82D0:	CP	(HL)
 	JR	Z,J$82D7
-;
 	INC	HL
 	DJNZ	J$82D0
-;
 	INC	A
 J$82D7:	POP	BC
 	POP	HL
 	RET
-;
-;	-----------------
+
 I$82DA:	DEC	B
 	DEC	BC
 	INC	C
 	INC	DE
 	LD	A,(DE)
 	DEC	E
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$82E0:	SCF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.82E2:	CALL	C.8B48
-;
-	LD	(TXTATR+0),A
+
+C.82E2:	CALL	C.8B48			; read character from character table #0
+	LD	(TXTATR+0),A		; update first of hangul double byte
 	INC	H
-	CALL	C.8B48
-;
-	LD	(TXTATR+1),A
+	CALL	C.8B48			; read character from character table #0
+	LD	(TXTATR+1),A		; update second of hangul double byte
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$82F0:	PUSH	AF
 	LD	A,(SLTWRK+8)
 	LD	C,A
@@ -680,101 +503,71 @@ C$82F0:	PUSH	AF
 	LD	B,A
 	POP	AF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.82FB:	CALL	C$82E0
-;
 	RET	NC
-;
-	LD	BC,C.0000
+	LD	BC,0
 	LD	DE,I$907F
 	CALL	C.832B
-;
 	JR	NC,J$830E
-;
 	CALL	C.88D4
-;
 	RET	C
-;
 J$830E:	LD	BC,I.069C
 	LD	DE,I$924E
 	CALL	C.832B
-;
 	JR	NC,J$831D
-;
 	CALL	C.88D4
-;
 	RET	C
-;
 J$831D:	LD	BC,I$0C93
 	LD	DE,I$941D
 	CALL	C.832B
-;
 	RET	NC
-;
 	CALL	C.88D4
-;
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.832B:	LD	HL,I$8E3F
-J$832E:	LD	A,(TXTATR+0)
+J$832E:	LD	A,(TXTATR+0)		; first of hangul double byte
 	CP	(HL)
 	INC	HL
 	JR	Z,J.8340
-;
 J$8335:	CALL	C.8358
-;
 	JR	NZ,J$8335
-;
 	INC	HL
 	LD	A,(HL)
 	AND	A
 	RET	Z
-;
 	JR	J$832E
-;
-;	-----------------
-J.8340:	LD	A,(TXTATR+1)
+
+J.8340:	LD	A,(TXTATR+1)		; second of hangul double byte
 	CP	(HL)
 	JR	Z,J$834C
-;
 	CALL	C.8358
-;
 	RET	Z
-;
 	JR	J.8340
-;
-;	-----------------
+
 J$834C:	LD	(SLTWRK+8),BC
 	LD	A,(DE)
 	LD	(SLTWRK+15),A
 	AND	A
 	RET	Z
-;
 	SCF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8358:	LD	A,(DE)
 	ADD	A,C
 	JR	NC,J$835D
-;
 	INC	B
 J$835D:	LD	C,A
 	INC	HL
@@ -782,35 +575,28 @@ J$835D:	LD	C,A
 	LD	A,(HL)
 	AND	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8363:	LD	HL,I$95EC
 J$8366:	LD	A,(HL)
 	AND	A
 	RET	Z
-;
-	LD	A,(TXTATR+0)
+	LD	A,(TXTATR+0)		; first of hangul double byte
 	CP	(HL)
 	JR	Z,J$8373
-;
 	INC	HL
 J$8370:	INC	HL
 	JR	J$8366
-;
-;	-----------------
+
 J$8373:	INC	HL
-	LD	A,(TXTATR+1)
+	LD	A,(TXTATR+1)		; second of hangul double byte
 	CP	(HL)
 	JR	Z,J$837C
-;
 	JR	J$8370
-;
-;	-----------------
+
 J$837C:	INC	HL
 	LD	(SLTWRK+8),HL
 J$8380:	LD	HL,(SLTWRK+8)
@@ -820,64 +606,51 @@ J$8380:	LD	HL,(SLTWRK+8)
 	INC	HL
 	LD	(SLTWRK+8),HL
 	CALL	C.8474
-;
 	CALL	C.84E1
-;
 	CALL	C.850F
-;
 	CALL	C.8B10
-;
-	CALL	C.875E			; get hangul pattern
-;
+	CALL	C.875E			; get hangul pattern from font ROM
 	INC	L
-	LD	B,10H	; 16 
+	LD	B,16			; vertical character size = 16
 	CALL	C.8B64
-;
 	LD	A,(SLTWRK+14)
 	INC	A
 	LD	(SLTWRK+14),A
-	CP	0AH	; 10 
+	CP	10
 	CCF
 	CALL	Z,C.8525
-;
 	RET	C
-;
 	LD	HL,(SLTWRK+8)
 	LD	A,(HL)
 	CP	0D4H
 	CCF
 	RET	NC
-;
 	JP	J$8380
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.83B8:	PUSH	HL
 	LD	HL,TXTATR+0
-	LD	A,(HL)
-	AND	7CH	; "|"
+	LD	A,(HL)			; first of hangul double byte
+	AND	7CH
 	SRL	A
 	SRL	A
 	POP	HL
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.83C5:	PUSH	AF
 	PUSH	HL
 	PUSH	BC
 	PUSH	AF
 	LD	HL,TXTATR+0
-	LD	B,(HL)
-	LD	A,03H	; 3 
+	LD	B,(HL)			; first of hangul double byte
+	LD	A,03H
 	AND	B
 	LD	B,A
 	POP	AF
@@ -890,21 +663,19 @@ C.83C5:	PUSH	AF
 	POP	HL
 	POP	AF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.83DC:	PUSH	BC
-	LD	A,(TXTATR+0)
-	AND	03H	; 3 
+	LD	A,(TXTATR+0)		; first of hangul double byte
+	AND	03H
 	ADD	A,A
 	ADD	A,A
 	ADD	A,A
 	LD	B,A
-	LD	A,(TXTATR+1)
+	LD	A,(TXTATR+1)		; second of hangul double byte
 	AND	0E0H
 	RLC	A
 	RLC	A
@@ -912,23 +683,19 @@ C.83DC:	PUSH	BC
 	ADD	A,B
 	POP	BC
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$83F4:	LD	A,(TXTATR+1)
+
+C$83F4:	LD	A,(TXTATR+1)		; second of hangul double byte
 	AND	1FH
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$83FA:	PUSH	HL
 	PUSH	BC
 	PUSH	AF
@@ -936,18 +703,16 @@ C$83FA:	PUSH	HL
 	POP	HL
 	LD	E,1EH
 	CALL	C.8E0D
-;
 	LD	C,L
 	LD	L,H
 	LD	H,00H
-	LD	E,20H	; " "
+	LD	E,20H
 	CALL	C.8E0D
-;
 	LD	B,H
 	LD	A,L
 	ADD	A,A
 	LD	E,A
-	LD	D,00H
+	LD	D,0
 	LD	HL,I$8434
 	ADD	HL,DE
 	LD	A,(HL)
@@ -961,10 +726,8 @@ C$83FA:	PUSH	HL
 	XOR	A
 	CP	B
 	JR	Z,J$842A
-;
 J$8427:	ADD	HL,DE
 	DJNZ	J$8427
-;
 J$842A:	INC	C
 	LD	B,00H
 	ADD	HL,BC
@@ -974,8 +737,7 @@ J$842A:	INC	C
 	POP	BC
 	POP	HL
 	RET
-;
-;	-----------------
+
 I$8434:	LD	B,B
 	NOP
 	LD	H,B
@@ -1042,38 +804,35 @@ I$8434:	LD	B,B
 	DEC	B
 	AND	B
 	DEC	B
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8474:	PUSH	HL
 	PUSH	DE
 	PUSH	AF
 	PUSH	DE
 	POP	HL
-	LD	DE,I.D400
+	LD	DE,0D400H
 	XOR	A
 	SBC	HL,DE
-	LD	E,20H	; " "
+	LD	E,20H
 	CALL	C.8E0D
-;
 	DEC	L
 	LD	C,L
 	LD	L,H
 	LD	H,00H
-	LD	E,30H	; "0"
+	LD	E,30H
 	CALL	C.8E0D
-;
 	LD	B,H
 	LD	E,L
-	LD	D,00H
+	LD	D,0
 	LD	HL,I$84B0
 	ADD	HL,DE
 	LD	E,(HL)
 	LD	H,1EH
 	CALL	C.8DFD
-;
 	LD	D,00H
 	LD	E,C
 	ADD	HL,DE
@@ -1081,7 +840,6 @@ C.8474:	PUSH	HL
 	LD	A,B
 	LD	HL,I$03C0
 	CALL	C.8E2C
-;
 	POP	DE
 	ADD	HL,DE
 	PUSH	HL
@@ -1090,8 +848,7 @@ C.8474:	PUSH	HL
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
+
 I$84B0:	DEFB	0,0,0
 	LD	BC,I.0302
 	INC	B
@@ -1117,8 +874,7 @@ I$84B0:	DEFB	0,0,0
 	NOP
 	LD	D,17H
 	JR	J$84EF
-;
-;	-----------------
+
 ?.84D6:	LD	A,(DE)
 	DEC	DE
 	INC	E
@@ -1129,11 +885,11 @@ J$84DA:	INC	E
 	JR	NZ,J$84E0
 ;
 J$84E0:	NOP
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.84E1:	PUSH	HL
 	PUSH	DE
 	PUSH	AF
@@ -1143,41 +899,34 @@ C.84E1:	PUSH	HL
 	XOR	A
 	SBC	HL,DE
 	JR	NC,J$84F3
-;
 	LD	HL,I$0AA6
 J$84EF	EQU	$-2
 	JR	J.8503
-;
-;	-----------------
+
 J$84F3:	LD	DE,I$05F7
 	XOR	A
 	SBC	HL,DE
 	JR	NC,J$8500
-;
 	LD	HL,I$0FCA
 	JR	J.8503
-;
-;	-----------------
+
 J$8500:	LD	BC,I$1CA4
 J.8503:	ADD	HL,BC
-	LD	E,40H	; "@"
+	LD	E,40H
 	CALL	C.8E0D
-;
 	PUSH	HL
 	POP	BC
 	POP	AF
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.850F:	LD	A,(SLTWRK+14)
-	AND	0FH	; 15 
+	AND	0FH
 	ADD	A,A
 	ADD	A,A
 	LD	H,15H
@@ -1185,104 +934,82 @@ C.850F:	LD	A,(SLTWRK+14)
 	LD	H,A
 	LD	L,19H
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine convert screen location to VRAM address
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.851D:	PUSH	DE
 	PUSH	AF
-	CALL	C$0B98
-;
+	CALL	C$0B98			; convert screen location to VRAM address
 	POP	AF
 	POP	DE
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8525:	CALL	C.8596
-;
 	LD	A,18H
 	CP	B
 	JR	Z,J$855A
-;
 	LD	A,20H	; " "
 	CP	B
 	JR	Z,J$856F
-;
 	JR	NC,C.8525
-;
 	LD	A,B
 	CP	0FFH
 	JR	Z,C.8525
-;
 	SUB	30H	; "0"
 	CP	0AH	; 10 
 	JR	NC,C.8525
-;
 	CP	00H
 	JR	Z,J$8546
-;
 	DEC	A
 	JR	J$8548
-;
-;	-----------------
+
 J$8546:	LD	A,09H	; 9 
 J$8548:	LD	B,A
 	LD	A,(SLTWRK+14)
 	DEC	A
 	CP	B
 	JR	C,C.8525
-;
 	LD	A,C
 	AND	A
 	LD	A,B
 	PUSH	AF
 	CALL	C$8A05
-;
 	POP	AF
 	JR	J$8561
-;
-;	-----------------
+
 J$855A:	LD	A,C
 	AND	A
 	PUSH	AF
 	CALL	Z,C$8635
-;
 	POP	AF
 J$8561:	PUSH	AF
-	LD	HL,I.8D22
-	CALL	C.8CF9
-;
+	LD	HL,I.8D22		; clear hangul input lines
+	CALL	C.8CF9			; execute two VDP commands
 	XOR	A
 	LD	(SLTWRK+14),A
 	POP	AF
 	SCF
 	RET
-;
-;	-----------------
+
 J$856F:	LD	HL,I$8D38
-	CALL	C.8CF9
-;
+	CALL	C.8CF9			; execute two VDP commands
 	XOR	A
 	LD	(SLTWRK+14),A
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine wait
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$857A:	PUSH	AF
 	PUSH	BC
-	LD	B,00H
+	LD	B,0
 	XOR	A
 J.857F:	PUSH	IX
 	POP	IX
@@ -1290,19 +1017,15 @@ J.857F:	PUSH	IX
 	POP	IX
 	DEC	A
 	JR	NZ,J.857F
-;
 	DJNZ	J.857F
-;
 	POP	BC
 	POP	AF
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine clear keyboard buffer
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$858F:	LD	HL,(GETPNT)
 	LD	(PUTPNT),HL
 	RET
@@ -1326,13 +1049,11 @@ J$85A1:	RRC	D
 	JR	NZ,J$859E
 	LD	BC,0FF01H
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$85B1:	PUSH	BC
 	PUSH	HL
 	LD	B,00H
@@ -1343,7 +1064,6 @@ C$85B1:	PUSH	BC
 	POP	BC
 	CP	0FFH
 	RET	Z
-;
 	POP	HL
 	PUSH	AF
 	LD	B,80H
@@ -1359,8 +1079,7 @@ J$85C4:	DEC	A
 	RET	NC			; yep, quit
 	INC	C
 	RET
-;
-;	-----------------
+
 I$85D4:	JR	NC,J$8607
 ;
 	LD	(D.3433),A
@@ -1421,8 +1140,7 @@ J$8607:	RST	38H
 	RST	38H
 	DEC	BC
 	JR	J$8621
-;
-;	-----------------
+
 ?.8614:	JR	NZ,J$8615
 J$8615	EQU	$-1
 ;
@@ -1445,119 +1163,101 @@ J$8621:	LD	(D.3433),A
 	RST	38H
 	RST	38H
 	RST	38H
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$862C:	LD	C,0
 	LD	A,(NEWKEY+6)
 	RRCA				; SHIFT key pressed ?
 	RET	NC			; yep, quit
 	INC	C
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$8635:	CALL	C.0A84
-;
+
+C$8635:	CALL	C.0A84			; remove cursor when disabled
 	LD	HL,(CSRY)
 	INC	H
 	LD	A,(LINLEN)
 	CP	H
 	JR	Z,J.864D
-;
 	INC	H
 	CP	H
 	JR	Z,J.864D
-;
 	LD	(CSRY),HL
-J$8649:	CALL	C.0A37
-;
+J$8649:	CALL	C.0A37			; display cursor when disabled
 	RET
-;
-;	-----------------
+
 J.864D:	CALL	C.8655
-;
 	JR	J$8649
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
-;	     Inputs  ________________________
+;	     Inputs  L = Y position
 ;	     Outputs ________________________
-;
+
 C.8652:	CALL	C$866F
-;
-;
+
 ;	  Subroutine __________________________
-;	     Inputs  ________________________
+;	     Inputs  L = Y position
 ;	     Outputs ________________________
-;
-C.8655:	CALL	C$0BDA
-;
+
+C.8655:	CALL	C$0BDA			; mark line as succession
 	LD	A,(CSRSR)
-	PUSH	AF
+	PUSH	AF			; store cursor enabled
 	XOR	A
-	LD	(CSRSR),A
-	LD	A,0AH	; 10 
+	LD	(CSRSR),A		; cursor disabled
+	LD	A,10			; LF
 J$8662:	CALL	CHPUT
-	LD	A,0DH	; 13 
+	LD	A,13			; CR
 	CALL	CHPUT
 	POP	AF
-	LD	(CSRSR),A
+	LD	(CSRSR),A		; restore cursor enabled
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$866F:	PUSH	HL
 	PUSH	BC
 	LD	A,(LINLEN)
-	LD	H,A
-	LD	A,00H
-	CALL	C.8B39
-;
+	LD	H,A			; X position = end of line
+	LD	A,0
+	CALL	C.8B39			; write character to character table #1
 	PUSH	HL
 	LD	A,0FEH
-	CALL	C.8B2A
-;
+	CALL	C.8B2A			; write character to character table #0
 	LD	A,20H	; " "
 	CALL	C.8884
-;
 	POP	HL
 	LD	A,(LOGOPR)
-	PUSH	AF
+	PUSH	AF			; store logical operation
 	XOR	A
-	LD	(LOGOPR),A
-	LD	B,08H	; 8 
+	LD	(LOGOPR),A		; logical operation = implicit
+	LD	B,8			; vertical character size = 8
 	CALL	C.8B64
-;
 	POP	AF
-	LD	(LOGOPR),A
+	LD	(LOGOPR),A		; restore logical operation
 	POP	BC
 	POP	HL
 	RET
 
-J$869A:	LD	HL,I.8D22
-	CALL	C.8CF9
+J$869A:	LD	HL,I.8D22		; clear hangul input lines
+	CALL	C.8CF9			; execute two VDP commands
 	CALL	C.8CAF
 	XOR	A
 	LD	(TXTATR+0),A
-	LD	(TXTATR+1),A
+	LD	(TXTATR+1),A		; clear hangul double byte
 	LD	DE,I$89D4
-	LD	HL,I.071A
-	CALL	C.890E
-	LD	A,00H
+	LD	HL,7*256+26
+	CALL	C.890E			; display string
+	LD	A,0
 	LD	(TXTATR+0),A
-	LD	(TXTATR+1),A
+	LD	(TXTATR+1),A		; clear hangul double byte
 	LD	H,17H
 	LD	L,1AH
 J.86BF:	PUSH	HL
@@ -1594,20 +1294,20 @@ J.86E6:	LD	A,17H
 J$86F3:	LD	H,17H
 	LD	L,1AH
 	CALL	C.8720
-	LD	(TXTATR+0),A
+	LD	(TXTATR+0),A		; update first of hangul double byte
 	CALL	C.8720
-	LD	(TXTATR+1),A
-	CALL	C$805B
-	JP	C,J.89EA
+	LD	(TXTATR+1),A		; update second of hangul double byte
+	CALL	C$805B			; get hangul font ROM pattern
+	JP	C,J.89EA		; not found, display error + clear and quit
 	LD	A,(TXTATR+0)
 	LD	D,A
 	LD	A,(TXTATR+1)
-	LD	E,A
+	LD	E,A			; hangul double byte
 	CALL	C.8A30
-	CALL	C.0A37
-J$8717:	LD	HL,I.8D22
-	CALL	C.8CF9
-	JP	J.8268
+	CALL	C.0A37			; display cursor when disabled
+J$8717:	LD	HL,I.8D22		; clear hangul input lines
+	CALL	C.8CF9			; execute two VDP commands
+	JP	J.8268			; clear status and quit
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -1631,41 +1331,32 @@ C.8720:	CALL	C.8733
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.8733:	CALL	C.8B48
-;
-	SUB	30H	; "0"
-	CP	0AH	; 10 
+C.8733:	CALL	C.8B48			; read character from character table #0
+	SUB	"0"
+	CP	9+1
 	RET	C
-;
-	SUB	07H	; 7 
+	SUB	7
 	RET
 
 C.873E:	LD	A,(TXTATR+0)
 	LD	D,A
 	LD	A,(TXTATR+1)
-	LD	E,A
+	LD	E,A			; hangul double byte
 	LD	A,D
 	CP	0D4H
 	JR	C,J$8756
-;
 	CALL	C.8474
-;
 	CALL	C.84E1
-;
-	CALL	C.875E			; get hangul pattern
-;
+	CALL	C.875E			; get hangul pattern from font ROM
 	SCF
 	RET
-;
-;	-----------------
+
 J$8756:	CALL	C.8A96
-;
-	CALL	C.875E			; get hangul pattern
-;
+	CALL	C.875E			; get hangul pattern from font ROM
 	AND	A
 	RET
 
-;	  Subroutine get hangul pattern
+;	  Subroutine get hangul pattern from font ROM
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1683,38 +1374,35 @@ C.875E:	PUSH	HL
 	POP	HL
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine clear LINWRK
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8772:	PUSH	HL
 	PUSH	BC
 	PUSH	AF
 	LD	HL,LINWRK
-	LD	B,20H	; " "
+	LD	B,32
 	XOR	A
 J$877B:	LD	(HL),A
 	INC	HL
 	DJNZ	J$877B
-;
 	POP	AF
 	POP	BC
 	POP	HL
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine convert relative position to DX,DY
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8783:	PUSH	BC
 	PUSH	DE
 	DEC	H
 	DEC	L
 	LD	C,L
 	LD	L,H
-	LD	H,00H
+	LD	H,0
 	ADD	HL,HL
 	ADD	HL,HL
 	ADD	HL,HL
@@ -1725,27 +1413,25 @@ C$8783:	PUSH	BC
 	POP	DE
 	POP	BC
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine convert absolute position to DX,DY
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8795:	PUSH	BC
 	PUSH	DE
-	LD	DE,C.0000
+	LD	DE,0
 	DEC	H
 	DEC	L
 	LD	C,L
 	LD	L,H
-	LD	H,00H
+	LD	H,0
 	ADD	HL,HL
 	ADD	HL,HL
 	ADD	HL,HL
 	EX	DE,HL
 	LD	A,(LINLEN)
-	SUB	42H	; "B"
+	SUB	42H
 	CPL
 	AND	A
 	RRA
@@ -1753,10 +1439,9 @@ C$8795:	PUSH	BC
 	ADD	A,A
 	ADD	A,A
 	LD	L,A
-	LD	H,00H
+	LD	H,0
 	JR	NC,J$87B6
-;
-	LD	H,01H	; 1 
+	LD	H,1
 J$87B6:	ADD	HL,DE
 	LD	A,C
 	ADD	A,A
@@ -1765,25 +1450,19 @@ J$87B6:	ADD	HL,DE
 	POP	DE
 	POP	BC
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$87BE:	CALL	C.8772
-;
+
+C$87BE:	CALL	C.8772			; clear LINWRK
 	CALL	C$83F4
-;
 	PUSH	AF
 	LD	C,00H
 	CP	01H	; 1 
 	JR	Z,J$87CC
-;
 	INC	C
 J$87CC:	CALL	C.83DC
-;
 	PUSH	AF
 	LD	HL,I$8854
 	LD	D,00H
@@ -1802,7 +1481,6 @@ J$87CC:	CALL	C.83DC
 	OR	C
 	LD	C,A
 	CALL	C.83B8
-;
 	DEC	A
 	LD	D,A
 	POP	AF
@@ -1821,72 +1499,59 @@ J$87CC:	CALL	C.83DC
 	RRCA
 	LD	HL,I$03A0
 	CALL	C.8E2C
-;
 	PUSH	HL
 	LD	H,B
 	LD	E,20H	; " "
 	CALL	C.8DFD
-;
 	POP	DE
 	ADD	HL,DE
 	LD	DE,I$4018
 	CALL	C.8848
-;
 	POP	DE
 	PUSH	DE
 	LD	A,C
 	AND	03H	; 3 
 	LD	HL,I$0380
 	CALL	C.8E2C
-;
 	PUSH	HL
 	LD	H,20H	; " "
 	CALL	C.8DFD
-;
 	POP	DE
 	ADD	HL,DE
 	LD	DE,I$4016
 	CALL	C.8848
-;
 	POP	DE
 	LD	A,C
 	AND	0E0H
 	RET	Z
-;
 	RLCA
 	RLCA
 	RLCA
 	DEC	A
 	LD	HL,I$0280
 	CALL	C.8E2C
-;
 	PUSH	HL
 	LD	E,D
 	LD	H,20H	; " "
 	CALL	C.8DFD
-;
 	POP	DE
 	ADD	HL,DE
 	LD	DE,I$4014
 	CALL	C.8848
-;
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8848:	PUSH	BC
 	CALL	C.889D			; read word from hangul2 ROM
 	ADD	HL,DE
-	LD	B,20H	; " "
-	CALL	C.88B6
+	LD	B,32
+	CALL	C.88B6			; combine LINWRK with OR pattern
 	POP	BC
 	RET
-;
-;	-----------------
+
 I$8854:	DEFB	0,0,0
 	INC	D
 	INC	B
@@ -1924,16 +1589,15 @@ I$8874:	DEFB	0,0,0,0
 	RET	NZ
 ;
 	DEFB	0,0
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.8884:	CALL	C.8772
-;
-	SUB	10H	; 16 
+
+C.8884:	CALL	C.8772			; clear LINWRK
+	SUB	10H
 	LD	L,A
-	LD	H,00H
+	LD	H,0
 	ADD	HL,HL
 	ADD	HL,HL
 	ADD	HL,HL
@@ -1941,9 +1605,8 @@ C.8884:	CALL	C.8772
 	LD	DE,I$401A
 	CALL	C.889D			; read word from hangul2 ROM
 	ADD	HL,DE
-	LD	B,10H	; 16 
-	CALL	C.88B6
-;
+	LD	B,16
+	CALL	C.88B6			; combine LINWRK with OR pattern
 	RET
 
 ;	  Subroutine read word from hangul2 ROM
@@ -1968,7 +1631,7 @@ C.889D:	PUSH	HL
 	POP	HL
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine combine LINWRK with OR pattern
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1995,84 +1658,66 @@ J$88BD:	PUSH	BC
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.88D4:	CALL	C$82F0
-;
 	CALL	C$83FA
-;
 J$88DA:	CALL	C.84E1
-;
 	CALL	C.850F
-;
 	CALL	C.8B10
-;
-	CALL	C.875E			; get hangul pattern
-;
+	CALL	C.875E			; get hangul pattern from font ROM
 	INC	L
-	LD	B,10H	; 16 
-	CALL	C.8B64
-;
+	LD	B,16
+	CALL	C.8B64			; vertical character size = 16
 	LD	A,(SLTWRK+14)
 	INC	A
 	LD	(SLTWRK+14),A
 	CP	0AH	; 10 
 	CCF
 	CALL	Z,C.8525
-;
 	RET	C
-;
 	LD	A,(SLTWRK+15)
 	DEC	A
-	CP	00H
+	CP	0
 	RET	Z
 	LD	(SLTWRK+15),A
 	LD	HL,(SLTWRK+8)
 	INC	HL
 	LD	(SLTWRK+8),HL
 	JP	C.88D4
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine display string
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.890E:	PUSH	BC
 	LD	A,(CSRY)
 	LD	C,A
 	LD	A,(CSRX)
 	LD	B,A
-	PUSH	BC
+	PUSH	BC			; store cursor position
 	LD	A,(TXTATR+0)
 	PUSH	AF
 	LD	A,(TXTATR+1)
-	PUSH	AF
+	PUSH	AF			; store hangul double byte
 	LD	(CSRY),HL
 J.8923:	LD	A,(DE)
 	AND	A
 	JR	Z,J$896F
-;
 	PUSH	DE
 	CP	86H
 	JR	NC,J$894F
-;
-	CP	2FH	; "/"
+	CP	2FH
 	JR	Z,J$8944
-;
 	CALL	C.8884
-;
-	LD	A,03H	; 3 
-	LD	(LOGOPR),A
-	LD	B,08H	; 8 
+	LD	A,3
+	LD	(LOGOPR),A		; logical operation = XOR
+	LD	B,8			; vertical character size = 8
 	LD	HL,(CSRY)
 	CALL	C.8B64
-;
 	XOR	A
 	LD	(LOGOPR),A
 J$8944:	LD	HL,(CSRY)
@@ -2081,18 +1726,15 @@ J$8944:	LD	HL,(CSRY)
 	POP	DE
 	INC	DE
 	JR	J.8923
-;
-;	-----------------
-J$894F:	LD	(TXTATR+0),A
+
+J$894F:	LD	(TXTATR+0),A		; update first of hangul double byte
 	INC	DE
 	LD	A,(DE)
-J$8954:	LD	(TXTATR+1),A
+J$8954:	LD	(TXTATR+1),A		; update second of hangul double byte
 	CALL	C$87BE
-;
-	LD	B,10H	; 16 
+	LD	B,16			; vertical character size = 16
 	LD	HL,(CSRY)
 	CALL	C.8B64
-;
 	POP	DE
 	INC	DE
 	INC	DE
@@ -2101,182 +1743,85 @@ J$8954:	LD	(TXTATR+1),A
 	INC	H
 	LD	(CSRY),HL
 	JR	J.8923
-;
-;	-----------------
+
 J$896F:	POP	AF
 	LD	(TXTATR+1),A
 	POP	AF
-	LD	(TXTATR+0),A
+	LD	(TXTATR+0),A		; restore hangul double byte
 	POP	BC
 	LD	A,C
 	LD	(CSRY),A
 	LD	A,B
-J$897D:	LD	(CSRX),A
-J$897F	EQU	$-1
+	LD	(CSRX),A		; restore cursor position
 	POP	BC
 	RET
-;
-;	-----------------
-I$8982:	RET	NC
-;
-	LD	H,L
-	CP	B
-	LD	H,C
-	CPL
-	CPL
-	XOR	H
-	PUSH	HL
-	RET	Z
-;
-	ADD	A,D
-	DEFB	0,0
-I$898E:	LD	SP,D.2F2F
-	CPL
-	LD	(D.2F2F),A
-	CPL
-	INC	SP
-	CPL
-	CPL
-	CPL
-	INC	(HL)
-	CPL
-	CPL
-	CPL
-	DEC	(HL)
-	CPL
-	CPL
-	CPL
-	LD	(HL),2FH	; "/"
-	CPL
-	CPL
-	SCF
-	CPL
-	CPL
-	CPL
-	JR	C,J$89DB
-C$89AB	EQU	$-1
-;
-	CPL
-	CPL
-	ADD	HL,SP
-	CPL
-	CPL
-	CPL
-	JR	NC,J$89B4
-;
-J$89B4:	NOP
-I$89B5:	RET	NC
-;
-	LD	H,L
-	CP	B
-	LD	H,C
-	ADC	A,B
-	LD	H,C
-	JR	NZ,J$8954
-;
-	LD	(HL),A
-	SBC	A,L
-	AND	D
-	SUB	(HL)
-	LD	B,C
-	OR	H
-	POP	HL
-	JR	NZ,J$897D
-;
-	OR	(HL)
-	CP	E
-	AND	C
-	JR	NZ,J$897F
-;
-	LD	H,A
-	XOR	A
-	LD	(HL),E
-	SUB	E
-	AND	C
-	SUB	H
-	LD	H,C
-	DEFB	0,0
-I$89D4:	PUSH	BC
-	AND	C
-	SUB	A
-	LD	H,C
-	JR	NZ,J$89FA
-;
-	OR	A
-J$89DB:	OR	E
-	SBC	A,L
-	LD	H,D
-	CPL
-	CPL
-	CPL
-	CPL
-	LD	H,48H	; "H"
-	LD	E,A
-	LD	E,A
-	LD	E,A
-	LD	E,A
-	DEFB	0,0
-J.89EA:	LD	HL,I.8D22
-	CALL	C.8CF9
-;
+
+I$8982:	DEFB	0D0H,65H,0B8H,61H,2FH,2FH,0ACH,0E5H
+	DEFB	0C8H,82H,00H,00H
+
+I$898E:	DEFB	31H,2FH,2FH,2FH
+	DEFB	32H,2FH,2FH,2FH,33H,2FH,2FH,2FH
+	DEFB	34H,2FH,2FH,2FH,35H,2FH,2FH,2FH
+	DEFB	36H,2FH,2FH,2FH,37H,2FH,2FH,2FH
+	DEFB	38H,2FH,2FH,2FH,39H,2FH,2FH,2FH
+	DEFB	30H,00H,00H
+
+I$89B5:	DEFB	0D0H,65H,0B8H,61H,88H
+	DEFB	61H,20H,97H,77H,9DH,0A2H,96H,41H
+	DEFB	0B4H,0E1H,20H,0B7H,0B6H,0BBH,0A1H,20H
+	DEFB	0B4H,67H,0AFH,73H,93H,0A1H,94H,61H
+	DEFB	00H,00H
+
+I$89D4:	DEFB	0C5H,0A1H,97H,61H,20H,20H
+	DEFB	0B7H,0B3H,9DH,62H,2FH,2FH,2FH,2FH
+	DEFB	26H,48H,5FH,5FH,5FH,5FH,00H,00H
+
+J.89EA:	LD	HL,I.8D22		; clear hangul input lines
+	CALL	C.8CF9			; execute two VDP commands
 	LD	DE,I$89B5
-	LD	HL,I.071A
-	CALL	C.890E
-;
-	CALL	C$857A
-J$89FA	EQU	$-2
-;
-	LD	HL,I.8D22
-	CALL	C.8CF9
-;
-	JP	J.8268
-;
-;	-----------------
-;
+	LD	HL,7*256+26
+	CALL	C.890E			; display string
+	CALL	C$857A			; wait
+	LD	HL,I.8D22		; clear hangul input lines
+	CALL	C.8CF9			; execute two VDP commands
+	JP	J.8268			; clear status and quit
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8A05:	ADD	A,A
 	ADD	A,A
 	LD	H,15H
 	ADD	A,H
 	LD	H,A
 	LD	L,19H
-	CALL	C.8B48
-;
+	CALL	C.8B48			; read character from character table #0
 	LD	D,A
 	INC	H
-	CALL	C.8B48
-;
+	CALL	C.8B48			; read character from character table #0
 	LD	E,A
 	PUSH	DE
-	CALL	C.0A84
-;
+	CALL	C.0A84			; remove cursor when disabled
 	POP	DE
 	CALL	C.8A30
-;
-	CALL	C.0A37
-;
+	CALL	C.0A37			; display cursor when disabled
 	RET
 
 C.8A22:	LD	A,(TXTATR+0)
 	LD	D,A
 	LD	A,(TXTATR+1)
-	LD	E,A
+	LD	E,A			; hangul double byte
 	LD	A,D
 	CP	0D4H
 	JP	C,J$8A90
-;
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8A30:	CALL	C.8474
-;
 	CALL	C.84E1
-;
 J$8A36:	PUSH	HL
 	PUSH	DE
 	PUSH	BC
@@ -2284,104 +1829,85 @@ J$8A36:	PUSH	HL
 	LD	A,(LINLEN)
 	CP	H
 	CALL	Z,C.8652
-;
 	POP	BC
 	POP	DE
 	POP	HL
 	XOR	A
 	LD	(TXTATR+0),A
-	LD	(TXTATR+1),A
-	LD	HL,(CSRY)
+	LD	(TXTATR+1),A		; clear hangul double byte
+	LD	HL,(CSRY)		; cursor position
 	CALL	C.8B10
-;
-	CALL	C.875E			; get hangul pattern
-;
-	LD	B,10H	; 16 
+	CALL	C.875E			; get hangul pattern from font ROM
+	LD	B,16			; vertical character size = 16
 	XOR	A
-	LD	(LOGOPR),A
+	LD	(LOGOPR),A		; logical operation = implicit
 	LD	A,(FORCLR)
-	LD	(ATRBYT),A
+	LD	(ATRBYT),A		; attribute color = foreground color
 	PUSH	BC
 	PUSH	HL
 	LD	DE,LINWRK
-	CALL	C.8B57
-;
+	CALL	C.8B57			; write pattern at absolute postition to VRAM
 	POP	HL
 	POP	BC
 	LD	DE,LINWRK+2
 	LD	A,(ACPAGE)
 	INC	A
-	LD	(ACPAGE),A
-	CALL	C.8B57
-;
+	LD	(ACPAGE),A		; next active page
+	CALL	C.8B57			; write pattern at absolute postition to VRAM
 	LD	A,(ACPAGE)
 	DEC	A
-	LD	(ACPAGE),A
+	LD	(ACPAGE),A		; restore active page
 	LD	HL,(CSRY)
 	INC	H
 	INC	H
 	LD	A,(LINLEN)
 	CP	H
 	JP	C,C.8655
-;
 	LD	(CSRY),HL
 	RET
-;
-;	-----------------
+
 J$8A90:	CALL	C.8A96
-;
 	RET	C
-;
 	JR	J$8A36
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8A96:	LD	HL,I.97BF
 	LD	DE,I.98F3
 	CALL	C.8AC5
-;
 	JR	NC,J$8AB0
-;
 	LD	HL,I.9859
 	LD	DE,I.9E18
 	CALL	C.8AC5
-;
 	RET	C
-;
 	LD	HL,I$1141
 	JR	J$8AB3
-;
-;	-----------------
+
 J$8AB0:	LD	HL,I$0581
 J$8AB3:	ADD	HL,DE
-	LD	E,40H	; "@"
+	LD	E,40H
 	CALL	C.8E0D
-;
 	PUSH	HL
 	POP	BC
 	LD	A,(TXTATR+0)
 	LD	D,A
 	LD	A,(TXTATR+1)
-	LD	E,A
+	LD	E,A			; hangul double byte
 	AND	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8AC5:	PUSH	DE
-	LD	A,(TXTATR+0)
+	LD	A,(TXTATR+0)		; first of hangul double byte
 	SUB	88H
 	ADD	A,A
 	LD	E,A
-	LD	D,00H
+	LD	D,0
 	ADD	HL,DE
 	LD	E,(HL)
 	INC	HL
@@ -2397,442 +1923,338 @@ C.8AC5:	PUSH	DE
 	POP	BC
 	POP	HL
 	ADD	HL,DE
-J$8ADF:	LD	A,(TXTATR+1)
+J$8ADF:	LD	A,(TXTATR+1)		; second of hangul double byte
 	CP	(HL)
 	JR	Z,J$8AEE
-;
 	INC	HL
 	INC	DE
 	DEC	BC
 	LD	A,C
 	OR	B
 	JR	NZ,J$8ADF
-;
 	SCF
 	RET
-;
-;	-----------------
+
 J$8AEE:	AND	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8AF0:	PUSH	HL
-	CALL	C.8B2A
-;
+	CALL	C.8B2A			; write character to character table #0
 	CALL	C.8884
-;
-	LD	B,08H	; 8 
+	LD	B,8			; vertical character size = 8
 	POP	HL
 	PUSH	HL
 	CALL	C.8B64
-;
 	POP	HL
 	RET
-;
-;	-----------------
+
 ?.8B00:	CALL	C.8B10
-;
-	CALL	C.875E			; get hangul pattern
-;
-	LD	B,10H	; 16 
+	CALL	C.875E			; get hangul pattern from font ROM
+	LD	B,16			; vertical character size = 16
 	XOR	A
-	LD	(LOGOPR),A
+	LD	(LOGOPR),A		; logical operation = implicit
 	CALL	C.8B64
-;
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8B10:	PUSH	HL
 	PUSH	DE
 	PUSH	BC
-	LD	A,01H	; 1 
-	CALL	C.8B39
-;
+	LD	A,1
+	CALL	C.8B39			; write character to character table #1
 	LD	A,D
-	CALL	C.8B2A
-;
+	CALL	C.8B2A			; write character to character table #0
 	INC	H
-	LD	A,02H	; 2 
-	CALL	C.8B39
-;
+	LD	A,2
+	CALL	C.8B39			; write character to character table #1
 	LD	A,E
-	CALL	C.8B2A
-;
+	CALL	C.8B2A			; write character to character table #0
 	POP	BC
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine write character to character table #0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8B2A:	PUSH	HL
 	PUSH	DE
-	CALL	C.851D
-;
-	LD	DE,I.7000
+	CALL	C.851D			; convert screen location to VRAM offset
+	LD	DE,7000H		; address pattern table #0
 	ADD	HL,DE
-	CALL	C.8D4E
-;
+	CALL	C.8D4E			; write to VRAM (16 bit)
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine write character to character table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8B39:	PUSH	HL
 	PUSH	DE
-	CALL	C.851D
-;
-	LD	DE,I$7800
+	CALL	C.851D			; convert screen location to VRAM offset
+	LD	DE,7800H		; address pattern table #1
 	ADD	HL,DE
-	CALL	C.8D4E
-;
+	CALL	C.8D4E			; write to VRAM (16 bit)
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read character from character table #0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8B48:	PUSH	HL
 	PUSH	DE
-	CALL	C.851D
-;
-	LD	DE,I.7000
+	CALL	C.851D			; convert screen location to VRAM offset
+	LD	DE,7000H		; address pattern table #0
 	ADD	HL,DE
-	CALL	C$8D6F
-;
+	CALL	C$8D6F			; read from VRAM (16 bit)
 	POP	DE
 	POP	HL
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
+
+;	  Subroutine write pattern at absolute postition to VRAM
+;	     Inputs  HL = absolute position, DE = store pointer to pattern buffer
 ;	     Outputs ________________________
-;
-C.8B57:	CALL	C.8D8C
-;
-	PUSH	DE
-	CALL	C$8795
-;
-	CALL	C.8DAC
-;
+
+C.8B57:	CALL	C.8D8C			; wait for VDP command to finish
+	PUSH	DE			; store pointer to pattern buffer
+	CALL	C$8795			; convert absolute position to DX,DY
+	CALL	C.8DAC			; set DX,DY
 	JP	J$8B99
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
-;	     Inputs  ________________________
+;	     Inputs  HL = relative position, DE = store pointer to pattern buffer
 ;	     Outputs ________________________
-;
+
 C.8B64:	LD	A,(FORCLR)
-	LD	(ATRBYT),A
-	PUSH	BC
-	PUSH	HL
+	LD	(ATRBYT),A		; attribute color = foreground color
+	PUSH	BC			; store character size
+	PUSH	HL			; store relative position
 	LD	DE,LINWRK
-	CALL	C.8B8F
-;
-	POP	HL
-	POP	BC
+	CALL	C.8B8F			; write pattern at relative postition to VRAM
+	POP	HL			; restore relative position
+	POP	BC			; restore character size
 	LD	DE,LINWRK+1
 	LD	A,B
-	CP	09H	; 9 
-	JR	C,J$8B7D
-;
-	INC	DE
+	CP	8+1			; character size > 8 ?
+	JR	C,J$8B7D		; nope,
+	INC	DE			; LINWRK+2
 J$8B7D:	LD	A,(ACPAGE)
 	INC	A
-	LD	(ACPAGE),A
-	CALL	C.8B8F
-;
+	LD	(ACPAGE),A		; next active page
+	CALL	C.8B8F			; write pattern at relative postition to VRAM
 	LD	A,(ACPAGE)
 	DEC	A
-	LD	(ACPAGE),A
+	LD	(ACPAGE),A		; restore active page
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
+
+;	  Subroutine write pattern at relative postition to VRAM
+;	     Inputs  HL = relative position, DE = store pointer to pattern buffer
 ;	     Outputs ________________________
-;
-C.8B8F:	CALL	C.8D8C
-;
-	PUSH	DE
-	CALL	C$8783
-;
-	CALL	C.8DAC
-;
+
+C.8B8F:	CALL	C.8D8C			; wait for VDP command to finish
+	PUSH	DE			; store pointer to pattern buffer
+	CALL	C$8783			; convert relative position to DX,DY
+	CALL	C.8DAC			; set DX,DY
+
 J$8B99:	XOR	A
-	CALL	C$8DE2
-;
-	LD	D,00H
-	LD	E,B
-	LD	HL,C.0008
-	CALL	C$8DCB
-;
-	POP	DE
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$8BA7:	LD	A,(ATRBYT)
-	LD	L,A
+	CALL	C$8DE2			; write VDP register 45 (command flags)
+	LD	D,0
+	LD	E,B			; vertical character size
+	LD	HL,8			; horizontal character size
+	CALL	C$8DCB			; set NX,NY
+	POP	DE			; restore pointer to pattern buffer
+	LD	A,(ATRBYT)
+	LD	L,A			; foreground color
 	LD	A,(BAKCLR)
-	LD	H,A
+	LD	H,A			; background color
 	LD	A,(DE)
-	ADD	A,A
-	LD	C,A
+	ADD	A,A			; left pixel in Cx
+	LD	C,A			; store pixel bitmap
 	LD	A,H
-	JR	NC,J$8BB6
-;
-	LD	A,L
-J$8BB6:	CALL	C$8DF2
-;
+	JR	NC,J$8BB6		; pixel clear, use background color
+	LD	A,L			; use foreground color
+J$8BB6:	CALL	C$8DF2			; write VDP register 44 (data)
 	LD	A,(LOGOPR)
-	AND	0FH	; 15 
-	OR	0B0H
-	CALL	C$8DEA
-;
+	AND	0FH			; logical operation
+	OR	0B0H			; command = LMMC
+	CALL	C$8DEA			; write VDP register 46 (command)
 	DI
-	LD	A,0ACH
+	LD	A,128+44		; register 44 (data), no auto increment
 	OUT	(99H),A
-	LD	A,91H
-	OUT	(99H),A
-	LD	A,08H	; 8 
+	LD	A,128+17
+	OUT	(99H),A			; select indirect register
+	LD	A,8
 	PUSH	AF
-	LD	A,C
+	LD	A,C			; pixel bitmap
 	LD	C,9BH
 J$8BD2:	DI
 	JR	J.8BEE
-;
-;	-----------------
+
 J$8BD5:	DI
 	PUSH	BC
 	LD	B,A
 	LD	C,9BH
-	LD	A,0ACH
+	LD	A,128+44		; register 44 (data), no auto increment
 	OUT	(99H),A
-	LD	A,91H
-	OUT	(99H),A
+	LD	A,128+17
+	OUT	(99H),A			; select indirect register
 	INC	DE
 	LD	A,(DE)
-	RLC	A
-	JR	NC,J$8BEC
-;
-	OUT	(C),L
+	RLC	A			; b7 to Cx
+	JR	NC,J$8BEC		; reset, use back groundcolor
+	OUT	(C),L			; write VDP data, foreground color
 	JR	J.8BEE
-;
-;	-----------------
-J$8BEC:	OUT	(C),H
-J.8BEE:	RLC	A
+
+J$8BEC:	OUT	(C),H			; write VDP data, background color
+J.8BEE:	RLC	A			; b6 to Cx
 	JR	NC,J$8BF6
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8BF8
-;
-;	-----------------
-J$8BF6:	OUT	(C),H
-J$8BF8:	RLC	A
+
+J$8BF6:	OUT	(C),H			; write VDP data
+J$8BF8:	RLC	A			; b5 to Cx
 	JR	NC,J$8C00
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C02
-;
-;	-----------------
-J$8C00:	OUT	(C),H
-J$8C02:	RLC	A
+
+J$8C00:	OUT	(C),H			; write VDP data
+J$8C02:	RLC	A			; b4 to Cx
 	JR	NC,J$8C0A
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C0C
-;
-;	-----------------
-J$8C0A:	OUT	(C),H
-J$8C0C:	RLC	A
+
+J$8C0A:	OUT	(C),H			; write VDP data
+J$8C0C:	RLC	A			; b3 to Cx
 	JR	NC,J$8C14
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C16
-;
-;	-----------------
-J$8C14:	OUT	(C),H
-J$8C16:	RLC	A
+
+J$8C14:	OUT	(C),H			; write VDP data
+J$8C16:	RLC	A			; b2 to Cx
 	JR	NC,J$8C1E
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C20
-;
-;	-----------------
-J$8C1E:	OUT	(C),H
+
+J$8C1E:	OUT	(C),H			; write VDP data
 J$8C20:	PUSH	AF
 	LD	A,B
-	CP	06H	; 6 
+	CP	6
 	JR	NZ,J$8C29
-;
 	POP	AF
 	JR	J.8CA1
-;
-;	-----------------
-J$8C29:	CP	08H	; 8 
+
+J$8C29:	CP	8
 	JR	NZ,J$8C30
-;
 	POP	AF
 	JR	J.8C8D
-;
-;	-----------------
+
 J$8C30:	POP	AF
-	RLC	A
+	RLC	A			; b1 to Cx
 	JR	NC,J$8C39
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C3B
-;
-;	-----------------
-J$8C39:	OUT	(C),H
-J$8C3B:	RLC	A
+
+J$8C39:	OUT	(C),H			; write VDP data
+J$8C3B:	RLC	A			; b0 to Cx
 	JR	NC,J$8C43
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C45
-;
-;	-----------------
-J$8C43:	OUT	(C),H
+
+J$8C43:	OUT	(C),H			; write VDP data
 J$8C45:	INC	DE
 	LD	A,(DE)
-	RLC	A
+	RLC	A			; b7 to Cx
 	JR	NC,J$8C4F
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C51
-;
-;	-----------------
-J$8C4F:	OUT	(C),H
-J$8C51:	RLC	A
+
+J$8C4F:	OUT	(C),H			; write VDP data
+J$8C51:	RLC	A			; b6 to Cx
 	JR	NC,J$8C59
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C5B
-;
-;	-----------------
-J$8C59:	OUT	(C),H
-J$8C5B:	RLC	A
+
+J$8C59:	OUT	(C),H			; write VDP data
+J$8C5B:	RLC	A			; b5 to Cx
 	JR	NC,J$8C63
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C65
-;
-;	-----------------
-J$8C63:	OUT	(C),H
-J$8C65:	RLC	A
+
+J$8C63:	OUT	(C),H			; write VDP data
+J$8C65:	RLC	A			; b4 to Cx
 	JR	NC,J$8C6D
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C6F
-;
-;	-----------------
-J$8C6D:	OUT	(C),H
+
+J$8C6D:	OUT	(C),H			; write VDP data
 J$8C6F:	PUSH	AF
 	LD	A,B
-	CP	0CH	; 12 
+	CP	12
 	JR	NZ,J$8C78
-;
 	POP	AF
 	JR	J.8CA1
-;
-;	-----------------
+
 J$8C78:	POP	AF
-	RLC	A
+	RLC	A			; b3 to Cx
 	JR	NC,J$8C81
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C83
-;
-;	-----------------
-J$8C81:	OUT	(C),H
-J$8C83:	RLC	A
+
+J$8C81:	OUT	(C),H			; write VDP data
+J$8C83:	RLC	A			; b2 to Cx
 	JR	NC,J$8C8B
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J.8C8D
-;
-;	-----------------
-J$8C8B:	OUT	(C),H
-J.8C8D:	RLC	A
+
+J$8C8B:	OUT	(C),H			; write VDP data
+J.8C8D:	RLC	A			; b1 to Cx
 	JR	NC,J$8C95
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J$8C97
-;
-;	-----------------
-J$8C95:	OUT	(C),H
-J$8C97:	RLC	A
+
+J$8C95:	OUT	(C),H			; write VDP data
+J$8C97:	RLC	A			; b0 to Cx
 	JR	NC,J$8C9F
-;
-	OUT	(C),L
+	OUT	(C),L			; write VDP data
 	JR	J.8CA1
-;
-;	-----------------
-J$8C9F:	OUT	(C),H
+
+J$8C9F:	OUT	(C),H			; write VDP data
 J.8CA1:	EI
 	LD	A,B
 	INC	DE
-	CP	09H	; 9 
+	CP	8+1
 	JR	C,J$8CA9
-;
 	INC	DE
 J$8CA9:	POP	BC
 	DEC	B
 	JP	NZ,J$8BD5
-;
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8CAF:	LD	HL,I$8CC2
-	CALL	C.8D0C
-;
-	CALL	C.8D0C
-;
-	CALL	C.8D0C
-;
-	CALL	C.8D0C
-;
-	CALL	C.8D0C
-;
+	CALL	C.8D0C			; execute VDP command
+	CALL	C.8D0C			; execute VDP command
+	CALL	C.8D0C			; execute VDP command
+	CALL	C.8D0C			; execute VDP command
+	CALL	C.8D0C			; execute VDP command
 	RET
-;
-;	-----------------
+
 I$8CC2:	JR	NZ,J$8CC4
-;
 J$8CC4:	RET	NZ
 ;
 	NOP
@@ -2871,97 +2293,91 @@ J$8CDA:	RET	NZ
 	LD	(DE),A
 	DEFB	0,0,0
 	RST	38H
-	LD	BC,I$CD70
-C.8CF9	EQU	$-1
-	ADC	A,H
-	ADC	A,L
+	DEFB	01H
+	DEFB	70H
+
+;	  Subroutine execute two VDP commands
+;	     Inputs  HL = pointer to two VDP commands
+;	     Outputs ________________________
+
+C.8CF9	CALL	C.8D8C			; wait for VDP command to finish
 	DI
-	LD	A,24H	; "$"
-	OUT	(99H),A
-	LD	A,91H
-	OUT	(99H),A
+	LD	A,36
+	OUT	(99H),A			; register 36, auto increment
+	LD	A,128+17
+	OUT	(99H),A			; select indirect register
 	LD	C,9BH
-	LD	B,0BH	; 11 
+	LD	B,11
 	OTIR
 	EI
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
+
+;	  Subroutine execute VDP command
+;	     Inputs  HL = pointer to VDP command
 ;	     Outputs ________________________
-;
-C.8D0C:	CALL	C.8D8C
-;
-	LD	A,24H	; "$"
-	OUT	(99H),A
-	LD	A,91H
-	OUT	(99H),A
+
+C.8D0C:	CALL	C.8D8C			; wait for VDP command to finish
+	LD	A,36
+	OUT	(99H),A			; register 36 (DX), auto increment
+	LD	A,128+17
+	OUT	(99H),A			; select indirect register
 	LD	C,9BH
-	LD	B,0BH	; 11 
+	LD	B,11
 	OTIR
 	EI
-	CALL	C.8D8C
-;
+	CALL	C.8D8C			; wait for VDP command to finish
 	RET
-;
-;	-----------------
-I.8D22:	DEFB	0,0
-	RET	NZ
-;
-	DEFB	0,0
-	LD	(BC),A
-	INC	D
-	DEFB	0,0,0
-	RET	NZ
-;
-	DEFB	0,0
-	RET	NZ
-;
-	LD	BC,I.0200
-	INC	D
-	DEFB	0,0,0
-	RET	NZ
-;
-I$8D38:	AND	B
-	NOP
-	RET	Z
-;
-	NOP
-	JR	NC,J$8D3F
-;
-	EX	AF,AF'
-J$8D3F:	DEFB	0,0,0
-	RET	NZ
-;
-	AND	B
-	NOP
-	RET	Z
-;
-	LD	BC,I$0130
-	EX	AF,AF'
-	DEFB	0,0,0
-	RET	NZ
-;
-;
-;	  Subroutine __________________________
+
+I.8D22:	DEFW	0			; DX
+	DEFW	256*0+192		; DY
+	DEFW	512			; NX
+	DEFW	20			; NY
+	DEFB	0			; CL
+	DEFB	0			; FL
+	DEFB	0C0H			; HMMV
+
+	DEFW	0			; DX
+	DEFW	256*1+192		; DY
+	DEFW	512			; NX
+	DEFW	20			; NY
+	DEFB	0			; CL
+	DEFB	0			; FL
+	DEFB	0C0H			; HMMV
+
+I$8D38:	DEFW	160			; DX
+	DEFW	256*0+200		; DY
+	DEFW	304			; NX
+	DEFW	8			; NY
+	DEFB	0			; CL
+	DEFB	0			; FL
+	DEFB	0C0H			; HMMV
+
+	DEFW	160			; DX
+	DEFW	256*1+200		; DY
+	DEFW	304			; NX
+	DEFW	8			; NY
+	DEFB	0			; CL
+	DEFB	0			; FL
+	DEFB	0C0H			; HMMV
+
+;	  Subroutine write to VRAM (16 bit)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8D4E:	PUSH	AF
-	CALL	C.8D8C
-;
+	CALL	C.8D8C			; wait for VDP command to finish
 	DI
 	LD	A,H
 	AND	0C0H
 	RLCA
 	RLCA
-	OUT	(99H),A
-	LD	A,8EH
-	OUT	(99H),A
+	OUT	(99H),A			; active page
+	LD	A,128+14
+	OUT	(99H),A			; select active page
 	LD	A,L
 	OUT	(99H),A
 	LD	A,H
-	AND	3FH	; "?"
-	OR	40H	; "@"
+	AND	3FH
+	OR	40H
 	OUT	(99H),A
 	EX	(SP),HL
 	EX	(SP),HL
@@ -2969,59 +2385,50 @@ C.8D4E:	PUSH	AF
 	OUT	(98H),A
 	EI
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read from VRAM (16 bit)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$8D6F:	CALL	C.8D8C
-;
+
+C$8D6F:	CALL	C.8D8C			; wait for VDP command to finish
 	DI
 	LD	A,H
 	AND	0C0H
 	RLCA
 	RLCA
-	OUT	(99H),A
-	LD	A,8EH
-	OUT	(99H),A
+	OUT	(99H),A			; active page
+	LD	A,128+14
+	OUT	(99H),A			; select active page
 	LD	A,L
 	OUT	(99H),A
 	LD	A,H
-	AND	3FH	; "?"
+	AND	3FH
 	OUT	(99H),A
 	EX	(SP),HL
 	EX	(SP),HL
 	IN	A,(98H)
 	EI
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine wait for VDP command to finish
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.8D8C:	LD	A,02H	; 2 
-	CALL	C$8D97
-;
+
+C.8D8C:	LD	A,2			; VDP status register = 2
+	CALL	C$8D97			; read VDP status register
 	EI
 	RRCA
 	JR	C,C.8D8C
-;
 	RLCA
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine read VDP status register
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8D97:	DI
 	OUT	(99H),A
-	LD	A,8FH
+	LD	A,128+15
 	OUT	(99H),A
 	PUSH	HL
 	POP	HL
@@ -3029,27 +2436,24 @@ C$8D97:	DI
 	PUSH	AF
 	XOR	A
 	OUT	(99H),A
-	LD	A,8FH
+	LD	A,128+15
 	OUT	(99H),A
 	POP	AF
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
+
+;	  Subroutine set DX,DY
+;	     Inputs  HL = DX, A = DY
 ;	     Outputs ________________________
-;
+
 C.8DAC:	PUSH	AF
-	LD	A,24H	; "$"
+	LD	A,36
 	PUSH	AF
-	CALL	C.8D8C
-;
+	CALL	C.8D8C			; wait for VDP command to finish
 	DI
 	POP	AF
-	OUT	(99H),A
-	LD	A,91H
-	OUT	(99H),A
+	OUT	(99H),A			; register 36, auto increment
+	LD	A,128+17
+	OUT	(99H),A			; select indirect register
 	LD	A,L
 	OUT	(9BH),A
 	LD	A,H
@@ -3060,18 +2464,16 @@ C.8DAC:	PUSH	AF
 	OUT	(9BH),A
 	EI
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
+
+;	  Subroutine set NX,NY
+;	     Inputs  DE = NX, HL = NY
 ;	     Outputs ________________________
-;
-C$8DCB:	LD	A,28H	; "("
+
+C$8DCB:	LD	A,40
 	DI
-	OUT	(99H),A
-	LD	A,91H
-	OUT	(99H),A
+	OUT	(99H),A			; register 40, auto increment
+	LD	A,128+17
+	OUT	(99H),A			; select indirect register
 	LD	A,E
 	OUT	(9BH),A
 	LD	A,D
@@ -3082,52 +2484,44 @@ C$8DCB:	LD	A,28H	; "("
 	OUT	(9BH),A
 	EI
 	RET
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine write VDP register 45 (command flags)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8DE2:	PUSH	AF
 	DI
 	OUT	(99H),A
-	LD	A,0ADH
+	LD	A,128+45		; register 45
 	JR	J.8DF8
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine write VDP register 46 (command)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8DEA:	PUSH	AF
 	DI
 	OUT	(99H),A
-	LD	A,0AEH
+	LD	A,128+46		; register 46
 	JR	J.8DF8
-;
-;	-----------------
-;
-;	  Subroutine __________________________
+
+;	  Subroutine write VDP register 44 (color)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$8DF2:	PUSH	AF
 	DI
 	OUT	(99H),A
-	LD	A,0ACH
-J.8DF8:	OUT	(99H),A
+	LD	A,128+44
+J.8DF8:	OUT	(99H),A			; register 44
 	EI
 	POP	AF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8DFD:	PUSH	DE
 	PUSH	BC
 	LD	D,00H
@@ -3135,79 +2529,64 @@ C.8DFD:	PUSH	DE
 	LD	B,08H	; 8 
 J$8E04:	ADD	HL,HL
 	JR	NC,J$8E08
-;
 	ADD	HL,DE
 J$8E08:	DJNZ	J$8E04
-;
 	POP	BC
 	POP	DE
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8E0D:	PUSH	BC
-	LD	B,08H	; 8 
+	LD	B,8
 	XOR	A
 J$8E11:	ADC	HL,HL
 	LD	A,H
 	JR	C,J$8E19
-;
 	CP	E
 	JR	C,J$8E1C
-;
 J$8E19:	SUB	E
 	LD	H,A
 	XOR	A
 J$8E1C:	CCF
 	DJNZ	J$8E11
-;
 	RL	L
 	LD	A,H
 	LD	H,L
 	LD	L,A
 	POP	BC
 	RET
-;
-;	-----------------
+
 ?.8E26:	ADD	HL,HL
 	ADD	HL,HL
 	ADD	HL,HL
 	ADD	HL,HL
 	ADD	HL,HL
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.8E2C:	PUSH	DE
 	AND	A
 	LD	D,H
 	LD	E,L
 	JR	NZ,J.8E37
-;
-	LD	HL,C.0000
+	LD	HL,0
 	POP	DE
 	RET
-;
-;	-----------------
+
 J.8E37:	DEC	A
 	JR	Z,J$8E3D
-;
 	ADD	HL,DE
 	JR	J.8E37
-;
-;	-----------------
+
 J$8E3D:	POP	DE
 	RET
-;
-;	-----------------
+
 I$8E3F:	ADC	A,B
 	LD	H,C
 	LD	H,D
@@ -3223,8 +2602,7 @@ I$8E3F:	ADC	A,B
 	POP	HL
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.8E4E:	POP	AF
 	DI
 	NOP
@@ -3425,8 +2803,7 @@ I$8E3F:	ADC	A,B
 	ADD	A,D
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.8F17:	POP	AF
 	DI
 	NOP
@@ -3542,8 +2919,7 @@ I$8E3F:	ADC	A,B
 	POP	BC
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.8F8B:	RST	10H
 ;
 	POP	HL
@@ -3652,8 +3028,7 @@ I$8E3F:	ADC	A,B
 	AND	L
 	OR	A
 	RET
-;
-;	-----------------
+
 ?.8FF5:	NOP
 	JP	NZ,J.8141
 ;
@@ -3665,8 +3040,7 @@ I$8E3F:	ADC	A,B
 	POP	HL
 	NOP
 	JP	J$7762
-;
-;	-----------------
+
 ?.9003:	AND	C
 	AND	D
 	AND	L
@@ -3693,8 +3067,7 @@ I$8E3F:	ADC	A,B
 	POP	HL
 	NOP
 	RET
-;
-;	-----------------
+
 ?.901C:	AND	C
 	OR	A
 	NOP
@@ -3742,8 +3115,7 @@ I$8E3F:	ADC	A,B
 	POP	HL
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.904E:	POP	AF
 	NOP
 	POP	DE
@@ -4660,10 +4032,8 @@ I$95EC:	ADC	A,B
 	ADC	A,D
 	LD	H,C
 	JP	PO,J$8BD2
-;
 	LD	B,C
 	CALL	NC,C$8BA7
-;
 	LD	B,L
 	PUSH	DE
 	LD	C,E
@@ -4805,8 +4175,7 @@ I$95EC:	ADC	A,B
 	XOR	(HL)
 	XOR	H
 	JP	(HL)
-;
-;	-----------------
+
 ?.969A:	CALL	NC,C$ACAB
 ;
 	POP	AF
@@ -4881,8 +4250,7 @@ I$95EC:	ADC	A,B
 ;
 	ADD	A,C
 	JP	(HL)
-;
-;	-----------------
+
 ?.96E5:	LD	(HL),L
 	OR	L
 	AND	C
@@ -4933,8 +4301,7 @@ I$95EC:	ADC	A,B
 	PUSH	HL
 	LD	C,E
 	JP	(HL)
-;
-;	-----------------
+
 ?.9717:	XOR	(HL)
 	CALL	PO,C$B8AC
 ;
@@ -4963,8 +4330,7 @@ I$95EC:	ADC	A,B
 	CP	E
 	OR	E
 	JP	(HL)
-;
-;	-----------------
+
 ?.9737:	AND	A
 	RET	NZ
 ;
@@ -4979,8 +4345,7 @@ I$95EC:	ADC	A,B
 ;
 	ADD	A,D
 	JP	(HL)
-;
-;	-----------------
+
 ?.9743:	PUSH	BC
 	RET	NZ
 ;
@@ -5003,8 +4368,7 @@ I$95EC:	ADC	A,B
 ;	-----------------
 ;
 	JP	J$DCA1
-;
-;	-----------------
+
 ?.9757:	ADD	A,(HL)
 	CALL	C,C$C371
 ;
@@ -5033,8 +4397,7 @@ I$95EC:	ADC	A,B
 ;
 	SBC	A,C
 	RET
-;
-;	-----------------
+
 ?.9771:	OR	A
 	SUB	4DH	; "M"
 	JP	Z,J$DC41
@@ -5051,8 +4414,7 @@ I$95EC:	ADC	A,B
 	AND	C
 	POP	HL
 	JP	J$B3CF
-;
-;	-----------------
+
 ?.9788:	POP	HL
 	CP	L
 	RET	NC
@@ -5079,8 +4441,7 @@ I$95EC:	ADC	A,B
 	JP	M,J$77D1
 ;
 	JP	(HL)
-;
-;	-----------------
+
 ?.979D:	ADD	A,(HL)
 	POP	DE
 	OR	E
@@ -5154,8 +4515,7 @@ I.97BF:	DEFB	0,0
 ;
 	LD	(BC),A
 	JR	J$97FB
-;
-;	-----------------
+
 ?.97F9:	LD	(HL),02H	; 2 
 J$97FB:	LD	C,H
 	LD	(BC),A
@@ -5164,8 +4524,7 @@ J$97FB:	LD	C,H
 	LD	H,L
 	LD	(BC),A
 	HALT
-;
-;	-----------------
+
 ?.9802:	LD	(BC),A
 	LD	A,E
 	LD	(BC),A
@@ -5298,8 +4657,7 @@ J$989D	EQU	$-1
 	LD	E,D
 	LD	(BC),A
 	HALT
-;
-;	-----------------
+
 ?.98A6:	LD	(BC),A
 	SUB	H
 	LD	(BC),A
@@ -5381,8 +4739,7 @@ I.98F3:	NOP
 	LD	(HL),H
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.98FE:	LD	(HL),A
 	LD	A,B
 	LD	A,E
@@ -5399,8 +4756,7 @@ I.98F3:	NOP
 	JP	PO,J$E8E5
 ;
 	JP	(HL)
-;
-;	-----------------
+
 ?.990F:	POP	AF
 	DI
 	PUSH	AF
@@ -5420,8 +4776,7 @@ I.98F3:	NOP
 	LD	(HL),C
 	LD	(HL),E
 	HALT
-;
-;	-----------------
+
 ?.9921:	LD	(HL),A
 	LD	A,E
 	ADD	A,C
@@ -5546,8 +4901,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.999D:	LD	(HL),A
 	LD	A,B
 	LD	A,C
@@ -5567,8 +4921,7 @@ I.98F3:	NOP
 	JP	PO,J$E5E4
 ;
 	JP	(HL)
-;
-;	-----------------
+
 ?.99B1:	CALL	PE,C$F7F1
 ;
 	DEFB	0FDH		; << Illegal Op Code Byte >>
@@ -5584,8 +4937,7 @@ I.98F3:	NOP
 	LD	H,L
 	LD	(HL),C
 	HALT
-;
-;	-----------------
+
 ?.99BF:	LD	(HL),A
 	LD	A,D
 	AND	C
@@ -5752,8 +5104,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9A6A:	LD	(HL),A
 	LD	A,L
 	ADD	A,C
@@ -5792,8 +5143,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9A90:	LD	(HL),A
 	ADD	A,C
 	AND	C
@@ -6011,8 +5361,7 @@ I.98F3:	NOP
 	RET	PE
 ;
 	JP	(HL)
-;
-;	-----------------
+
 ?.9B68:	RST	30H
 ;
 	LD	B,C
@@ -6039,8 +5388,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9B81:	LD	(HL),A
 	LD	A,E
 	ADD	A,C
@@ -6057,8 +5405,7 @@ I.98F3:	NOP
 	JP	PO,J$E5E3
 ;
 	JP	(HL)
-;
-;	-----------------
+
 ?.9B92:	POP	AF
 	DI
 	PUSH	AF
@@ -6073,8 +5420,7 @@ I.98F3:	NOP
 	LD	H,C
 	LD	H,L
 	HALT
-;
-;	-----------------
+
 ?.9BA1:	AND	C
 	AND	D
 	AND	L
@@ -6099,13 +5445,11 @@ I.98F3:	NOP
 	AND	C
 	POP	BC
 	RET
-;
-;	-----------------
+
 ?.9BB9:	POP	HL
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9BBC:	DI
 	LD	B,C
 	LD	D,C
@@ -6174,8 +5518,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9C00:	LD	(HL),A
 	LD	A,H
 	ADD	A,C
@@ -6200,8 +5543,7 @@ I.98F3:	NOP
 	RET	PE
 ;
 	JP	(HL)
-;
-;	-----------------
+
 ?.9C18:	JP	PE,C.F3F1
 ;
 	CALL	P,C$F6F5
@@ -6225,8 +5567,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9C31:	LD	(HL),A
 	LD	A,H
 	LD	A,L
@@ -6270,13 +5611,11 @@ I.98F3:	NOP
 	POP	BC
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.9C5E:	POP	HL
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9C61:	PUSH	AF
 	RST	30H
 ;
@@ -6340,8 +5679,7 @@ I.98F3:	NOP
 	LD	H,C
 	LD	H,L
 	HALT
-;
-;	-----------------
+
 ?.9C9E:	AND	C
 	AND	D
 	AND	L
@@ -6422,8 +5760,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9CEE:	LD	(HL),A
 	LD	A,B
 	ADD	A,C
@@ -6445,8 +5782,7 @@ I.98F3:	NOP
 	LD	C,C
 	LD	H,C
 	HALT
-;
-;	-----------------
+
 ?.9D03:	AND	C
 	AND	D
 	AND	L
@@ -6454,8 +5790,7 @@ I.98F3:	NOP
 	OR	L
 	OR	A
 	RET
-;
-;	-----------------
+
 ?.9D0A:	LD	B,C
 	ADD	A,C
 	ADD	A,D
@@ -6505,8 +5840,7 @@ I.98F3:	NOP
 	LD	H,L
 	LD	L,C
 	HALT
-;
-;	-----------------
+
 ?.9D3D:	AND	C
 	AND	D
 	AND	L
@@ -6596,8 +5930,7 @@ I.98F3:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9D96:	LD	(HL),A
 	LD	A,E
 	ADD	A,C
@@ -6662,8 +5995,7 @@ I.98F3:	NOP
 	POP	HL
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9DD8:	POP	AF
 	PUSH	AF
 	RST	30H
@@ -6679,8 +6011,7 @@ I.98F3:	NOP
 	LD	(HL),C
 	LD	(HL),E
 	HALT
-;
-;	-----------------
+
 ?.9DE6:	LD	(HL),A
 	ADD	A,C
 	AND	C
@@ -6712,8 +6043,7 @@ I.98F3:	NOP
 	POP	BC
 	POP	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9E05:	POP	AF
 	LD	B,C
 	LD	D,A
@@ -6800,8 +6130,7 @@ I.9E18:	NOP
 	SUB	0E2H
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9E63:	POP	AF
 	DI
 	OR	0F7H
@@ -6818,8 +6147,7 @@ I.9E18:	NOP
 	CP	B
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9E74:	LD	A,B
 	ADD	A,D
 	ADD	A,L
@@ -6831,8 +6159,7 @@ I.9E18:	NOP
 	AND	C
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9E7F:	PUSH	AF
 	OR	0F8H
 	LD	B,D
@@ -6847,15 +6174,13 @@ I.9E18:	NOP
 	LD	L,C
 	LD	(HL),E
 	HALT
-;
-;	-----------------
+
 ?.9E8E:	ADD	A,C
 	AND	A
 	XOR	B
 	OR	L
 	RET
-;
-;	-----------------
+
 ?.9E93:	POP	DE
 	PUSH	DE
 	SUB	0D7H
@@ -6886,8 +6211,7 @@ I.9E18:	NOP
 ;
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9EB4:	POP	AF
 	DI
 	PUSH	AF
@@ -6952,13 +6276,11 @@ I.9E18:	NOP
 	POP	BC
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.9EF6:	OUT	(0D5H),A
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9EFA:	POP	AF
 	DI
 	PUSH	AF
@@ -6983,8 +6305,7 @@ I.9E18:	NOP
 	LD	L,H
 	LD	L,A
 	HALT
-;
-;	-----------------
+
 ?.9F11:	LD	A,B
 	SUB	E
 	SUB	(HL)
@@ -7004,8 +6325,7 @@ I.9E18:	NOP
 	LD	H,L
 	LD	L,C
 	HALT
-;
-;	-----------------
+
 ?.9F24:	LD	(HL),A
 	ADD	A,C
 	XOR	E
@@ -7015,8 +6335,7 @@ I.9E18:	NOP
 	CP	E
 	POP	BC
 	RET
-;
-;	-----------------
+
 ?.9F2D:	SUB	0F5H
 	LD	D,L
 	LD	D,(HL)
@@ -7027,15 +6346,13 @@ I.9E18:	NOP
 	POP	BC
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.9F38:	POP	DE
 	RST	10H
 ;
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9F3C:	POP	AF
 	DI
 	RST	30H
@@ -7054,8 +6371,7 @@ I.9E18:	NOP
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9F4D:	LD	A,L
 	ADD	A,D
 	ADC	A,C
@@ -7087,8 +6403,7 @@ I.9E18:	NOP
 	OR	L
 	POP	BC
 	RET
-;
-;	-----------------
+
 ?.9F6A:	POP	HL
 	OR	45H	; "E"
 	LD	C,C
@@ -7102,8 +6417,7 @@ I.9E18:	NOP
 	AND	C
 	POP	BC
 	JP	(HL)
-;
-;	-----------------
+
 ?.9F78:	DI
 	PUSH	AF
 	LD	B,C
@@ -7157,8 +6471,7 @@ I.9E18:	NOP
 	ADD	A,C
 	CP	H
 	HALT
-;
-;	-----------------
+
 ?.9FB1:	LD	A,C
 	SUB	L
 	SUB	(HL)
@@ -7179,8 +6492,7 @@ I.9E18:	NOP
 	LD	(HL),C
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.9FC3:	ADD	A,C
 	SBC	A,C
 	XOR	B
@@ -7208,8 +6520,7 @@ I.9E18:	NOP
 	POP	HL
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.9FDF:	LD	B,L
 	LD	C,C
 	LD	H,D
@@ -7222,8 +6533,7 @@ I.9E18:	NOP
 	OR	(HL)
 	LD	L,E
 	HALT
-;
-;	-----------------
+
 ?.9FEB:	LD	A,C
 	ADC	A,B
 	SUB	E
@@ -7241,23 +6551,21 @@ I.9E18:	NOP
 	LD	D,L
 	LD	D,(HL)
 	LD	E,E
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$9FFC:	LD	(HL),C
 	HALT
-;
-;	-----------------
+
 ?.9FFE:	LD	A,C
 	ADD	A,L
 	AND	E
 	CP	E
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.A004:	PUSH	DE
 	POP	HL
 	LD	B,L
@@ -7277,8 +6585,7 @@ C$9FFC:	LD	(HL),C
 	POP	BC
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.A017:	JP	PO,J.E9E5
 ;
 	LD	B,L
@@ -7301,8 +6608,7 @@ C$9FFC:	LD	(HL),C
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.A02E:	LD	A,B
 	LD	A,L
 	SUB	E
@@ -7324,8 +6630,7 @@ C$9FFC:	LD	(HL),C
 	LD	(HL),C
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.A045:	AND	D
 	AND	L
 	XOR	C
@@ -7392,8 +6697,7 @@ C$9FFC:	LD	(HL),C
 ;
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.A089:	POP	AF
 	DI
 	PUSH	AF
@@ -7440,8 +6744,7 @@ C$9FFC:	LD	(HL),C
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.A0B9:	ADD	A,D
 	ADD	A,L
 	ADC	A,C
@@ -7463,8 +6766,7 @@ C$9FFC:	LD	(HL),C
 	LD	D,L
 	LD	D,A
 	HALT
-;
-;	-----------------
+
 ?.A0CE:	ADD	A,C
 	AND	D
 	AND	L
@@ -7492,8 +6794,7 @@ C$9FFC:	LD	(HL),C
 	OR	(HL)
 	POP	BC
 	RET
-;
-;	-----------------
+
 ?.A0EC:	POP	HL
 	PUSH	HL
 	LD	B,C
@@ -7514,8 +6815,7 @@ C$9FFC:	LD	(HL),C
 	OR	L
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.A100:	POP	DE
 	OUT	(0D5H),A
 	RST	10H
@@ -7592,8 +6892,7 @@ C$9FFC:	LD	(HL),C
 	LD	L,B
 	LD	L,E
 	HALT
-;
-;	-----------------
+
 ?.A14C:	LD	A,L
 	ADD	A,D
 	ADD	A,L
@@ -7610,8 +6909,7 @@ C$9FFC:	LD	(HL),C
 	POP	BC
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.A15C:	POP	DE
 	OUT	(0F6H),A
 	LD	D,C
@@ -7652,8 +6950,7 @@ C$9FFC:	LD	(HL),C
 	POP	BC
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.A188:	POP	AF
 	DI
 	PUSH	AF
@@ -7669,8 +6966,7 @@ C$9FFC:	LD	(HL),C
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.A197:	ADD	A,D
 	ADD	A,L
 	ADC	A,C
@@ -7695,8 +6991,7 @@ C$9FFC:	LD	(HL),C
 	LD	H,C
 	LD	(HL),E
 	HALT
-;
-;	-----------------
+
 ?.A1B2:	ADD	A,C
 	AND	L
 	XOR	C
@@ -7777,13 +7072,11 @@ C$9FFC:	LD	(HL),C
 	OR	(HL)
 	PUSH	BC
 	RET
-;
-;	-----------------
+
 ?.A207:	OUT	(0D5H),A
 	PUSH	HL
 	JP	(HL)
-;
-;	-----------------
+
 ?.A20B:	POP	AF
 	PUSH	AF
 	LD	B,L
@@ -7877,8 +7170,7 @@ C$9FFC:	LD	(HL),C
 	OR	E
 	LD	L,D
 	HALT
-;
-;	-----------------
+
 ?.A267:	LD	A,H
 	SUB	E
 	SUB	L
@@ -7894,8 +7186,7 @@ C$9FFC:	LD	(HL),C
 	LD	H,C
 	LD	H,L
 	HALT
-;
-;	-----------------
+
 ?.A277:	OR	L
 	CP	H
 	POP	BC
@@ -7958,8 +7249,7 @@ C$9FFC:	LD	(HL),C
 	LD	(HL),E
 	LD	(HL),L
 	HALT
-;
-;	-----------------
+
 ?.A2B3:	SUB	E
 	SUB	L
 	OR	E
@@ -7980,8 +7270,7 @@ C$9FFC:	LD	(HL),C
 	JP	NZ,J$E5E1
 ;
 	JP	(HL)
-;
-;	-----------------
+
 ?.A2C8:	LD	C,C
 	LD	(HL),E
 	LD	(HL),L
@@ -8054,7444 +7343,7 @@ C$9FFC:	LD	(HL),C
 	AND	D
 	OR	E
 	OR	A
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-J$A46F:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$ACAB:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-J$AD42:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-J$ADE4:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-J$AED2:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-J$AEE1:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$AF79:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-J$B3CF:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$B59C:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$B8AC:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$B993:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$B9B0:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-;
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
-;
-C$BB82:	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	RST	38H
-	END
-
+
+	DEFS	0C000H-$,0FFH
+
+	END

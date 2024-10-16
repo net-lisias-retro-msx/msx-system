@@ -1,0 +1,5009 @@
+; HANGUL.MAC
+;
+; Korean input/output system (hangul ROM), MSX1, page 2
+;
+; Source re-created by Z80DIS 2.2
+; Z80DIS was written by Kenneth Gielow, Palo Alto, CA
+;
+; Code Copyrighted by ASCII and maybe others
+; Source comments by Arjen Zeilemaker
+;
+; Sourcecode supplied for STUDY ONLY
+; Recreation NOT permitted without authorisation of the copyrightholders
+;
+
+        .Z80
+        ASEG
+        ORG	08000H
+
+C.0000	EQU	0000H	; -C--I
+I.0001	EQU	0001H	; ----I
+I$0002	EQU	0002H	; ----I
+I$0007	EQU	0007H	; ----I
+I$0008	EQU	0008H	; ----I
+C$0010	EQU	0010H	; -C---
+C.0018	EQU	0018H	; -C---
+C$0020	EQU	0020H	; -C---
+C.0038	EQU	0038H	; -C---
+RDVRM	EQU	004AH	; -C---
+WRTVRM	EQU	004DH	; -C---
+SETRD	EQU	0050H	; -C---
+SETWRT	EQU	0053H	; -C---
+FILVRM	EQU	0056H	; -C---
+LDIRMV	EQU	0059H	; -C---
+GICINI	EQU	0090H	; -C---
+CHGET	EQU	009FH	; -C---
+CNVCHR	EQU	00ABH	; JC---
+BEEP	EQU	00C0H	; -C---
+I.0100	EQU	0100H	; ----I
+I.0101	EQU	0101H	; ----I
+I$0103	EQU	0103H	; ----I
+I$0107	EQU	0107H	; ----I
+SCALXY	EQU	010EH	; -C---
+MAPXYC	EQU	0111H	; -C---
+FETCHC	EQU	0114H	; -C---
+STOREC	EQU	0117H	; -C---
+SETC	EQU	0120H	; -C---
+RSLREG	EQU	0138H	; -C---
+
+ISCNTC	EQU	03FBH		; handle CTRL/STOP or STOP pressed
+CKSTTP	EQU	0454H		; STOP trap valid ?
+GICINI	EQU	04BDH		; initialize PSG
+GETPAT	EQU	0752H		; get character pattern
+C$077E	EQU	077EH		; clear text screen
+J.08DB	EQU	08DBH		; pop bc,de,hl
+C.0908	EQU	0908H		; new line
+INDJMP	EQU	0919H		; execute function
+C$098F	EQU	098FH		; handle ESC sequence
+C$09DA	EQU	09DAH		; cursor on
+C$0A27	EQU	0A27H		; cursor off
+GETVRM	EQU	0BD8H		; read character from VRAM
+GETTRM	EQU	0C1DH		; is logical line expanded ?
+TERMIN	EQU	0C29H		; terminate logical line
+C$0C2B	EQU	0C2BH		; update logical line status
+CHSNS	EQU	0D6AH		; check if key
+C$102D	EQU	102DH	; -C---
+C.106D	EQU	106DH	; -C---
+C.1077	EQU	1077H	; -C---
+C.1079	EQU	1079H	; -C---
+C$109E	EQU	109EH	; -C---
+C.114D	EQU	114DH	; -C---
+J$116B	EQU	116BH	; J----
+C.1177	EQU	1177H	; -C---
+C.1191	EQU	1191H	; -C---
+I$119E	EQU	119EH	; ----I
+I$11AE	EQU	11AEH	; ----I
+J$11D2	EQU	11D2H	; J----
+J$11D7	EQU	11D7H	; J----
+J$120A	EQU	120AH	; J----
+J$1230	EQU	1230H	; J----
+J$1253	EQU	1253H	; J----
+C.128B	EQU	128BH	; -C---
+J$1290	EQU	1290H	; J----
+C.129D	EQU	129DH	; -C---
+C$12C6	EQU	12C6H	; -C---
+C.12D8	EQU	12D8H	; -C---
+J$12FD	EQU	12FDH	; J----
+I$1314	EQU	1314H	; ----I
+C$13DB	EQU	13DBH	; -C---
+C$1437	EQU	1437H	; -C---
+C$1636	EQU	1636H	; -C---
+C.1694	EQU	1694H	; -C---
+I.1CE0	EQU	1CE0H			; VRAM address
+I.1CE6	EQU	1CE6H			; VRAM address
+I.1D00	EQU	1D00H			; VRAM address
+C$2389	EQU	2389H	; -C---
+C$23B7	EQU	23B7H	; -C---
+J$2538	EQU	2538H	; J----
+J$2561	EQU	2561H	; J----
+J$2582	EQU	2582H	; J----
+J$2598	EQU	2598H	; J----
+D$2E53	EQU	2E53H	; ---L-
+
+LINLEN	EQU	0F3B0H	; ---L-
+CRTCNT	EQU	0F3B1H	; ----I
+CSRY	EQU	0F3DCH	; --SL-
+CSRX	EQU	0F3DDH	; ---L-
+CNSDFG	EQU	0F3DEH	; ---L-
+FORCLR	EQU	0F3E9H	; ---L-
+ATRBYT	EQU	0F3F2H	; --S--
+GETPNT	EQU	0F3FAH	; --SL-
+BUFMIN	EQU	0F55DH	; ----I
+BUF	EQU	0F55EH	; --S-I
+TTYPOS	EQU	0F661H	; --S--
+CONLO	EQU	0F66AH	; ---L-
+AUTFLG	EQU	0F6AAH	; ---L-
+FILNAM	EQU	0F866H	; --SL-
+FNKSTR	EQU	0F87FH	; ----I
+NAMBAS	EQU	0F922H	; ---L-
+CGPBAS	EQU	0F924H	; ---L-
+CLOC	EQU	0F92AH	; ---L-
+QUEUEN	EQU	0FB3EH	; --SL-
+MUSICF	EQU	0FB3FH	; --SLI
+PLYCNT	EQU	0FB40H	; ----I
+VCBA	EQU	0FB41H	; --S--
+VCBB	EQU	0FB66H	; --S--
+VCBC	EQU	0FB8BH	; --S--
+BASROM	EQU	0FBB1H	; ---L-
+FSTPOS	EQU	0FBCAH	; --SL-
+CURSAV	EQU	0FBCCH	; --SL-
+LINWRK	EQU	0FC18H	; ----I
+PATWRK	EQU	0FC40H	; ----I
+INTFLG	EQU	0FC9BH	; --S-I
+PADY	EQU	0FC9CH	; --SL-
+PADX	EQU	0FC9DH	; --SL-
+ESCCNT	EQU	0FCA7H	; --S-I
+INSFLG	EQU	0FCA8H	; --S--
+CSRSR	EQU	0FCA9H	; ---L-
+CSTYLE	EQU	0FCAAH	; ---L-
+KANAMD	EQU	0FCADH	; --SL-
+SCRMOD	EQU	0FCAFH	; ---L-
+GRPACX	EQU	0FCB7H	; --SL-
+GRPACY	EQU	0FCB9H	; --SLI
+EXPTBL	EQU	0FCC1H	; ----I
+SLTWRK	EQU	0FD09H	; ----I
+PROCNM	EQU	0FD89H	; ----I
+
+H.CHPU	EQU	0FDA4H	; --S--
+H.CHGE	EQU	0FDC2H	; -C---
+H.NMI	EQU	0FDD6H	; -C---
+H.PINL	EQU	0FDDBH	; --S--
+H.QINL	EQU	0FDE0H	; --S--
+H.INLI	EQU	0FDE5H	; --S--
+H.SCRE	EQU	0FFC0H	; --S--
+
+        DEFB    "AB"
+        DEFW    C.8010                  ; initialization handler
+        DEFW    C.80CC                  ; CALL statement handler
+        DEFW    0                       ; device handler
+        DEFW    0                       ; ROM basic program
+        DEFS    6,0                     ; reserved
+
+C.8010:	LD	DE,I$821A
+	LD	H,5			; position = 5
+	LD	L,20			; line = 20
+	CALL	C.811A			; write string to screen
+	LD	H,9			; position = 9
+	INC	L			; line = 21
+	CALL	C.811A			; write string to screen
+	LD	H,4			; position = 4
+	INC	L			; line = 22
+	CALL	C.811A			; write string to screen
+	LD	DE,I.824B
+	LD	B,2
+	LD	L,3			; line = 3
+J$802D:	LD	H,7			; position = 7
+	CALL	C.811A			; write string to screen
+	INC	L			; next line
+	DJNZ	J$802D
+	LD	B,0
+	XOR	A
+J.8038:	PUSH	IX
+	POP	IX
+	PUSH	IX
+	POP	IX
+	DEC	A
+	JR	NZ,J.8038
+	DJNZ	J.8038
+	LD	A,0F7H			; wait
+	LD	(H.CHPU+0),A
+	LD	(H.PINL+0),A
+	LD	(H.QINL+0),A
+	LD	(H.INLI+0),A
+	LD	(H.SCRE+0),A
+	CALL	RSLREG
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	AND	03H
+	LD	C,A
+	LD	B,0
+	LD	HL,EXPTBL
+	ADD	HL,BC
+	OR	(HL)
+	LD	C,A
+	INC	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	A,(HL)
+	RRCA
+	RRCA
+	AND	0CH
+	OR	C			; slot id hangul ROM
+	LD	(H.CHPU+1),A
+	LD	(H.PINL+1),A
+	LD	(H.QINL+1),A
+	LD	(H.INLI+1),A
+	LD	(H.SCRE+1),A
+	LD	HL,C.812A
+	LD	(H.CHPU+2),HL
+	LD	HL,C.8FC1
+	LD	(H.PINL+2),HL
+	LD	HL,C.8FD0
+	LD	(H.QINL+2),HL
+	LD	HL,C.8FDB
+	LD	(H.INLI+2),HL
+	LD	HL,C.9FD0
+	LD	(H.SCRE+2),HL
+	LD	A,40H
+	LD	(KANAMD),A		; hangul = off
+	CALL	C.928A			; get SLTWRK entry
+	XOR	A
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	LD	HL,I.1CE6
+	LD	B,4
+J$80B0:	XOR	A
+	CALL	WRTVRM
+	INC	HL
+	DJNZ	J$80B0
+	LD	HL,I$8246
+	LD	DE,I$860B
+	LD	B,4
+J$80BF:	LD	A,(DE)
+	CPL
+	RRCA
+	RRCA
+	CP	(HL)
+	JP	NZ,C.8114		; disable PINLIN handler and quit
+	INC	DE
+	INC	HL
+	DJNZ	J$80BF
+	RET
+
+C.80CC:	PUSH	HL
+	LD	HL,I$80F3
+J$80D0:	LD	DE,PROCNM
+J$80D3:	LD	A,(DE)
+	CP	(HL)
+	INC	DE
+	INC	HL
+	JR	NZ,J$80DF
+	AND	A
+	JR	Z,J$80ED
+	JR	J$80D3
+
+J$80DE:	INC	HL
+J$80DF:	LD	A,(HL)
+	AND	A
+	JR	NZ,J$80DE
+	INC	HL
+	INC	HL
+	INC	HL
+	LD	A,(HL)
+	AND	A
+	JR	NZ,J$80D0
+	POP	HL
+	SCF
+	RET
+
+J$80ED:	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
+	EX	(SP),HL
+	RET
+
+I$80F3:	DEFB	'HANON',0
+	DEFW	C.8105
+
+	DEFB	'HANOFF',0
+	DEFW	C.810A
+
+	DEFB	0
+
+;	  Subroutine CALL HANON
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8105:	XOR	A
+	LD	(KANAMD),A		; hangul = on
+	RET
+
+;	  Subroutine CALL HANOFF
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.810A:	CALL	C$92D8
+	LD	A,40H
+	LD	(KANAMD),A		; hangul = off
+	XOR	A
+	RET
+
+;	  Subroutine disable PINLIN handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8114:	LD	A,0C9H
+	LD	(H.PINL+0),A
+	RET
+
+;	  Subroutine write string to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.811A:	LD	A,(DE)
+	INC	DE
+	AND	A
+	RET	Z
+	PUSH	DE
+	LD	C,A
+	CALL	C.8CA0			; write character to screen
+	POP	DE
+	INC	H			; update position
+	JR	C.811A
+
+?.8127:	JP	J$95D2
+
+;	  Subroutine H.CHPU
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.812A:	LD	B,A			; store character
+	LD	A,(KANAMD)
+	AND	A			; hangul on ?
+	JR	NZ,J.817A		; nope,
+	LD	A,(SCRMOD)
+	CP	2			; in text screen mode ?
+	JR	NC,J.817A		; nope,
+	CALL	C.8C5F			; remove cursor if enabled
+	LD	A,B			; restore character
+	CALL	CNVCHR
+	JR	NC,J$8173		; graphic header character,
+	JR	NZ,J$8152		; graphic character,
+	LD	HL,ESCCNT
+	LD	A,(HL)
+	AND	A			; in ESC sequence ?
+	LD	C,B			; store character
+	JP	NZ,J$8183		; yep, handle
+	LD	A,B			; restore character
+	CP	20H			; control character ?
+	JP	C,J$8B19		; yep, handle
+J$8152:	CALL	C.8188
+	CALL	C.81A8
+	CALL	C.81C2
+J.815B:	CALL	C.8C1C			; display cursor if enabled
+	LD	A,(CSRX)
+	DEC	A
+	LD	(TTYPOS),A		; update TTYPOS
+J$8165:	POP	BC
+	POP	DE
+	POP	HL
+	POP	HL
+	EXX
+	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	EXX
+	PUSH	DE
+	PUSH	BC
+	EXX
+	RET
+
+J$8173:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	JR	J$8165			; quit CHPUT
+
+J.817A:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	INC	HL
+	LD	(HL),0
+	RET
+
+J$8183:	CALL	C$098F			; handle ESC sequence
+	JR	J.815B			; finish CHPUT
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8188:	PUSH	AF
+	CP	86H
+	JR	C,J.81A4
+	CP	0A7H
+	JR	NC,J.81A4
+	LD	HL,I.8273
+	SUB	86H
+	LD	E,A
+	LD	D,0
+	ADD	HL,DE
+	LD	A,(HL)
+	LD	B,A
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),01H	; 1 
+	POP	AF
+	RET
+
+J.81A4:	LD	B,0
+	POP	AF
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.81A8:	LD	D,A
+	LD	C,0
+	LD	HL,(CSRY)
+	PUSH	HL
+	LD	A,H
+	DEC	A
+	JR	NZ,J.81B7
+	LD	C,1
+	JR	J.81BF
+
+J.81B7:	LD	A,(LINLEN)
+	CP	H
+	JR	NZ,J.81BF
+	LD	C,2
+J.81BF:	POP	HL
+	LD	A,D
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.81C2:	PUSH	AF
+	LD	HL,(CSRY)
+	CALL	C.8D19			; get number of display lines
+	CP	L
+	JR	Z,J$81D0
+	JR	C,J$81D4
+	JR	J.81DE
+
+J$81D0:	LD	A,B
+	AND	A
+	JR	Z,J.81DE
+J$81D4:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	INC	HL
+	LD	(HL),0
+	POP	AF
+	RET
+
+J.81DE:	CALL	C.928A			; get SLTWRK entry
+	PUSH	HL
+	LD	L,(HL)
+	LD	H,0
+	ADD	HL,HL
+	ADD	HL,HL			; *4
+	LD	D,H
+	LD	E,L
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL			; *32
+	ADD	HL,DE			; *36
+	LD	A,B
+	AND	1FH
+	ADD	A,A
+	LD	E,A
+	LD	D,0
+	ADD	HL,DE
+	LD	DE,I$82A0
+	ADD	HL,DE
+	LD	A,(HL)
+	EX	(SP),HL
+	LD	(HL),A			; update
+	POP	HL
+	INC	HL
+	LD	E,(HL)
+	LD	D,0
+	SLA	E
+	LD	A,(SCRMOD)
+	CP	2			; in screen mode 2 ?
+	JR	Z,J$820F		; yep,
+	LD	HL,I$85B9
+	JR	J$8212
+
+J$820F:	LD	HL,I$860F
+J$8212:	ADD	HL,DE
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	DEC	HL
+	EX	DE,HL
+	POP	AF
+	JP	(HL)
+
+I$821A:	DEFB	'MSX ',98H,99H,' ',0ABH,' version 2.0'
+	DEFB	0
+
+	DEFB	'  ',8BH
+	DEFB	0
+
+	DEFB	'Copyright 1984 by Qnix'
+	DEFB	0
+
+I.824B:	DEFB	89H,9AH,91H,' ',97H,9DH,8FH,95H,9DH,' '
+	DEFB	' IQ-1000'
+	DEFB	0
+
+?.825D:	DEFB	' '
+	DEFB	0EH
+	DEFB	0A3H
+	DEFB	'  '
+	DEFB	0DH
+	DEFB	0A5H
+	DEFB	8CH
+	DEFB	0
+
+	DEFS	13,0FFH
+
+I.8273:	DEFB	2
+	DEFB	1
+	DEFB	3
+	DEFB	1
+	DEFB	9
+	DEFB	4
+	DEFB	5
+	DEFB	2
+	DEFB	9
+	DEFB	6
+	DEFB	1
+	DEFB	1
+	DEFB	7
+	DEFB	9
+	DEFB	1
+	DEFB	1
+	DEFB	5
+	DEFB	5
+	DEFB	8
+	DEFB	11
+	DEFB	11+128
+	DEFB	10
+	DEFB	10+128
+	DEFB	12+64
+	DEFB	12+128
+	DEFB	10+64
+	DEFB	10+128
+	DEFB	14
+	DEFB	17
+	DEFB	15
+	DEFB	17
+	DEFB	16
+	DEFB	13
+
+I.8294:	DEFB	38
+	DEFB	42+64
+	DEFB	6+64
+	DEFB	0+128
+	DEFB	30+64
+	DEFB	54+64
+	DEFB	62
+	DEFB	22+64
+	DEFB	54+64
+	DEFB	0+128
+	DEFB	37
+	DEFB	5+64
+
+I$82A0:	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,00H,02H,00H,02H
+	DEFB	00H,02H,00H,02H,00H,01H,00H,01H
+	DEFB	00H,01H,00H,01H,00H,00H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	02H,02H,02H,02H,02H,02H,02H,02H
+	DEFB	03H,03H,04H,03H,05H,03H,06H,03H
+	DEFB	00H,00H,0AH,04H,07H,04H,08H,04H
+	DEFB	09H,04H,0AH,04H,0AH,04H,0AH,04H
+	DEFB	0AH,04H,01H,01H,00H,02H,00H,02H
+	DEFB	00H,02H,00H,02H,00H,01H,00H,01H
+	DEFB	00H,01H,00H,01H,00H,00H,0EH,05H
+	DEFB	0BH,05H,0CH,05H,0DH,05H,0EH,05H
+	DEFB	0EH,05H,0EH,05H,0EH,05H,01H,01H
+	DEFB	00H,02H,0FH,02H,00H,02H,0FH,02H
+	DEFB	00H,01H,00H,01H,00H,01H,00H,01H
+	DEFB	00H,00H,0EH,05H,0BH,05H,0CH,05H
+	DEFB	0DH,05H,0EH,05H,0EH,05H,0EH,05H
+	DEFB	0EH,05H,01H,01H,00H,02H,00H,02H
+	DEFB	0FH,02H,0FH,02H,00H,01H,00H,01H
+	DEFB	00H,01H,00H,01H,00H,00H,0EH,05H
+	DEFB	0BH,05H,0CH,05H,0DH,05H,0EH,05H
+	DEFB	0EH,05H,0EH,05H,0EH,05H,01H,01H
+	DEFB	00H,02H,00H,02H,00H,02H,0FH,02H
+	DEFB	00H,01H,00H,01H,00H,01H,00H,01H
+	DEFB	00H,00H,0EH,05H,0BH,05H,0CH,05H
+	DEFB	0DH,05H,0EH,05H,0EH,05H,0EH,05H
+	DEFB	0EH,05H,01H,01H,00H,02H,00H,02H
+	DEFB	00H,02H,00H,02H,00H,01H,00H,01H
+	DEFB	00H,01H,00H,01H,00H,00H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	10H,06H,01H,01H,01H,01H,01H,01H
+	DEFB	02H,09H,02H,09H,02H,09H,02H,09H
+	DEFB	03H,0AH,04H,0AH,05H,0AH,06H,0AH
+	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,10H,06H
+	DEFB	10H,06H,01H,01H,02H,09H,02H,09H
+	DEFB	02H,09H,02H,09H,03H,0AH,04H,0AH
+	DEFB	05H,0AH,06H,0AH,00H,00H,01H,01H
+	DEFB	10H,06H,01H,01H,01H,01H,10H,06H
+	DEFB	10H,06H,01H,01H,10H,06H,01H,01H
+	DEFB	02H,09H,02H,09H,02H,09H,02H,09H
+	DEFB	03H,0AH,04H,0AH,05H,0AH,06H,0AH
+	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,02H,09H,02H,09H
+	DEFB	02H,09H,02H,09H,03H,0AH,04H,0AH
+	DEFB	05H,0AH,06H,0AH,00H,00H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	11H,07H,01H,01H,01H,01H,01H,01H
+	DEFB	02H,0BH,02H,0BH,02H,0BH,02H,0BH
+	DEFB	03H,0CH,04H,0CH,05H,0CH,06H,0CH
+	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,11H,07H
+	DEFB	11H,07H,01H,01H,02H,0BH,02H,0BH
+	DEFB	02H,0BH,02H,0BH,03H,0CH,04H,0CH
+	DEFB	05H,0CH,06H,0CH,00H,00H,01H,01H
+	DEFB	11H,07H,01H,01H,01H,01H,11H,07H
+	DEFB	11H,07H,01H,01H,11H,07H,01H,01H
+	DEFB	02H,0BH,02H,0BH,02H,0BH,02H,0BH
+	DEFB	03H,0CH,04H,0CH,05H,0CH,06H,0CH
+	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,02H,0BH,02H,0BH
+	DEFB	02H,0BH,02H,0BH,03H,0CH,04H,0CH
+	DEFB	05H,0CH,06H,0CH,00H,00H,15H,08H
+	DEFB	12H,08H,13H,08H,14H,08H,15H,08H
+	DEFB	15H,08H,15H,08H,15H,08H,01H,01H
+	DEFB	00H,02H,00H,02H,00H,02H,00H,02H
+	DEFB	00H,01H,00H,01H,00H,01H,00H,01H
+	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,02H,0DH,02H,0DH
+	DEFB	02H,0DH,02H,0DH,03H,0EH,04H,0EH
+	DEFB	05H,0EH,06H,0EH,00H,00H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	02H,0FH,02H,0FH,02H,0FH,02H,0FH
+	DEFB	03H,10H,04H,10H,05H,10H,06H,10H
+	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,10H,06H,01H,01H
+	DEFB	01H,01H,01H,01H,02H,11H,02H,11H
+	DEFB	02H,11H,02H,11H,03H,12H,04H,12H
+	DEFB	05H,12H,06H,12H,00H,00H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,10H,06H,10H,06H,01H,01H
+	DEFB	02H,11H,02H,11H,02H,11H,02H,11H
+	DEFB	03H,12H,04H,12H,05H,12H,06H,12H
+	DEFB	00H,00H,01H,01H,10H,06H,01H,01H
+	DEFB	01H,01H,10H,06H,10H,06H,01H,01H
+	DEFB	10H,06H,01H,01H,02H,11H,02H,11H
+	DEFB	02H,11H,02H,11H,03H,12H,04H,12H
+	DEFB	05H,12H,06H,12H,00H,00H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+	DEFB	02H,11H,02H,11H,02H,11H,02H,11H
+	DEFB	03H,12H,04H,12H,05H,12H,06H,12H
+
+	DEFB	76H
+
+I$85B9:	DEFW	C.8679
+	DEFW	C.8695
+	DEFW	C.86A7
+	DEFW	C.86F6
+	DEFW	C.870B
+	DEFW	C.8723
+	DEFW	C.873C
+	DEFW	C.874F
+	DEFW	C.876A
+	DEFW	C.8788
+	DEFW	C.87DF
+	DEFW	C.87F4
+	DEFW	C.8824
+	DEFW	C.884D
+	DEFW	C.887D
+	DEFW	C.8897
+	DEFW	C.88B2
+	DEFW	C.88CD
+	DEFW	C.88FD
+
+I$85DF:	DEFW	C.8917
+	DEFW	C.8917
+	DEFW	C.8981
+	DEFW	C.89A8
+	DEFW	C.89A8
+	DEFW	C.89A8
+	DEFW	C.89A8
+	DEFW	C.89B4
+	DEFW	C.89B4
+	DEFW	C.89B4
+	DEFW	C.89B4
+	DEFW	C.89D2
+	DEFW	C.89D2
+	DEFW	C.89D2
+	DEFW	C.89D2
+	DEFW	C.8A19
+	DEFW	C.8A33
+	DEFW	C.8A95
+	DEFW	C.8AC7
+	DEFW	C.8AC7
+	DEFW	C.8AC7
+	DEFW	C.8AC7
+
+I$860B:	DEFB	0BAH,46H,5AH,1EH
+
+I$860F:	DEFW	C.970C
+	DEFW	C.971B
+	DEFW	C.973B
+	DEFW	C.9762
+	DEFW	C.9787
+	DEFW	C.97A4
+	DEFW	C.97D4
+	DEFW	C.97EA
+	DEFW	C.9804
+	DEFW	C.983B
+	DEFW	C.987A
+	DEFW	C.98B5
+	DEFW	C.98EB
+	DEFW	C.9921
+	DEFW	C.993D
+	DEFW	C.9959
+	DEFW	C.997B
+	DEFW	C.999A
+	DEFW	C.99E3
+
+I$8635:	DEFW	C.9A35
+	DEFW	C.9A35
+	DEFW	C.9A6C
+	DEFW	C.9A9A
+	DEFW	C.9A9A
+	DEFW	C.9A9A
+	DEFW	C.9A9A
+	DEFW	C.9AAC
+	DEFW	C.9AAC
+	DEFW	C.9AAC
+	DEFW	C.9AAC
+	DEFW	C.9AD8
+	DEFW	C.9AD8
+	DEFW	C.9AD8
+	DEFW	C.9AD8
+	DEFW	C.9B0E
+	DEFW	C.9B30
+	DEFW	C.9B8E
+	DEFW	C.9BC6
+	DEFW	C.9BC6
+	DEFW	C.9BC6
+	DEFW	C.9BC6
+
+	CP	06H	; 6 
+	CP	06H	; 6 
+	RST	38H
+	LD	H,(HL)
+	LD	H,(HL)
+	ADD	A,0C3H
+	JP	J$03FF
+?.866D:	RST	38H
+	INC	BC
+	INC	BC
+	INC	BC
+	JR	J$867F
+?.8673:	LD	D,23H	; "#"
+	LD	B,C
+	DEFB	0,0
+	LD	A,A
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8679:	LD	HL,(CSRY)
+	PUSH	AF
+	LD	A,1
+J$867F:	CP	H
+	JR	NZ,J$868A
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	XOR	A
+	LD	(HL),A
+	POP	HL
+J$868A:	POP	AF
+	CALL	C.8B12			; write character to screen
+	CALL	C.8CDB			; cursor right
+	CALL	Z,C.8D23		; failed,
+	RET
+
+C.8695:	LD	HL,(CSRY)
+	CALL	C.8B12			; write character to screen
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	CALL	C.8CDB			; cursor right
+	CALL	Z,C.8D23		; failed,
+	RET
+
+C.86A7:	LD	HL,(CSRY)
+	PUSH	AF
+	BIT	0,C
+	JR	Z,J.86BB
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	LD	A,(HL)
+	POP	HL
+	AND	A
+	JR	Z,J.86BB
+	CALL	C.86CE
+J.86BB:	POP	AF
+	CALL	C.8B12			; write character to screen
+	INC	L
+	CALL	C.8F14
+	CALL	C.8B12			; write character to screen
+	DEC	L
+	CALL	C.8CDB			; cursor right
+	CALL	Z,C.8D23		; failed,
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.86CE:	LD	D,H
+	LD	E,L
+	DEC	L
+	DEC	L
+	LD	A,(LINLEN)
+	LD	H,A
+	PUSH	DE
+	CALL	C.8C93
+	CALL	C.8B0A
+	POP	DE
+	EX	DE,HL
+	PUSH	DE
+	CALL	C.8B12			; write character to screen
+	POP	DE
+	INC	L
+	INC	E
+	EX	DE,HL
+	PUSH	DE
+	CALL	C.8C93
+	CALL	C.8B0A
+	POP	DE
+	EX	DE,HL
+	CALL	C.8B12			; write character to screen
+	DEC	L
+	INC	H
+	RET
+
+C.86F6:	LD	HL,(CSRY)
+	PUSH	AF
+	DEC	H
+	CALL	Z,C.8EBB
+	POP	AF
+J$86FF:	INC	L
+	CALL	C.8B12			; write character to screen
+	DEC	L
+	CALL	C.8CDB			; cursor right
+	CALL	Z,C.8D23		; failed,
+	RET
+
+C.870B:	LD	HL,(CSRY)
+	PUSH	HL
+	PUSH	AF
+	DEC	H
+	CALL	Z,C.8EBB
+	POP	AF
+	DEC	H
+	INC	L
+	CALL	C.8B12			; write character to screen
+	INC	H
+	CALL	C.8B0A
+	POP	HL
+	LD	(CSRY),HL
+	RET
+
+C.8723:	LD	HL,(CSRY)
+	PUSH	HL
+	PUSH	AF
+	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.8F26
+	CALL	C.8B12			; write character to screen
+	INC	L
+	POP	AF
+	CALL	C.8B12			; write character to screen
+	POP	HL
+	LD	(CSRY),HL
+	RET
+
+C.873C:	LD	HL,(CSRY)
+	PUSH	HL
+	PUSH	AF
+	DEC	H
+	CALL	Z,C.8EBB
+	INC	L
+	POP	AF
+	CALL	C.8B12			; write character to screen
+	POP	HL
+	LD	(CSRY),HL
+	RET
+
+C.874F:	LD	HL,(CSRY)
+	PUSH	AF
+	BIT	0,C
+	JR	Z,J$875A
+	CALL	C.86CE
+J$875A:	CALL	C.8B0A
+	INC	L
+	POP	AF
+	CALL	C.8B12			; write character to screen
+	DEC	L
+	CALL	C.8CDB			; cursor right
+	CALL	Z,C.8D23		; failed,
+	RET
+
+C.876A:	LD	HL,(CSRY)
+	PUSH	HL
+	PUSH	AF
+	DEC	H
+	CALL	Z,C.8EBB
+	DEC	H
+	CALL	C.8F26
+	CALL	C.8B12			; write character to screen
+	INC	L
+	POP	AF
+	CALL	C.8B12			; write character to screen
+	INC	H
+	CALL	C.8B0A
+	POP	HL
+	LD	(CSRY),HL
+	RET
+
+C.8788:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	BC
+	PUSH	HL
+	BIT	1,C
+	JR	Z,J$87AD
+	CALL	C$87C3
+	POP	HL
+	CALL	C.8B0A
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	PUSH	BC
+	CALL	C.8D23
+	POP	BC
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),01H	; 1 
+	POP	HL
+	JR	J.87B5
+
+J$87AD:	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.87C4
+	POP	HL
+J.87B5:	LD	A,C
+	CALL	C.8B12			; write character to screen
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	INC	H
+	POP	BC
+	JP	J.86BB
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$87C3:	DEC	H
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.87C4:	DEC	H
+	INC	L
+	CALL	C.8C93
+	LD	C,A
+	CALL	C.8B0A
+	DEC	L
+	INC	H
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.87CF:	CALL	C.8C93
+	PUSH	HL
+	CALL	C.8188
+	POP	HL
+	INC	L
+	CALL	C.8F14
+	CALL	C.8B12			; write character to screen
+	RET
+
+C.87DF:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.87C4
+	POP	HL
+J.87EC:	LD	A,C
+	CALL	C.8B12			; write character to screen
+	POP	AF
+	JP	J$86FF
+
+C.87F4:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	BC
+	PUSH	HL
+	BIT	1,C
+	JR	Z,J$881A
+	DEC	H
+	CALL	C.8833
+	CALL	C.8B0A
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	PUSH	BC
+	CALL	C.8D23
+	POP	BC
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),1
+	POP	HL
+	JP	J.87B5
+
+J$881A:	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.8833
+	JP	J.87B5
+
+C.8824:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.8833
+	JP	J.87EC
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8833:	INC	L
+	CALL	C.8C93
+	LD	C,A
+	PUSH	BC
+	DEC	L
+	CALL	C.8C93
+	CALL	C.926D
+	LD	A,B
+	CALL	C.8B12			; write character to screen
+	INC	L
+	LD	A,C
+	CALL	C.8B12			; write character to screen
+	POP	BC
+	POP	HL
+	EX	(SP),HL
+	RET
+
+C.884D:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	BC
+	PUSH	HL
+	BIT	1,C
+	JR	Z,J$8873
+	DEC	H
+	CALL	C.888C
+	CALL	C.8B0A
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	PUSH	BC
+	CALL	C.8D23
+	POP	BC
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),01H	; 1 
+	POP	HL
+	JP	J.87B5
+
+J$8873:	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.888C
+	JP	J.87B5
+
+C.887D:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.888C
+	JP	J.87EC
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.888C:	INC	L
+	CALL	C.8C93
+	LD	C,A
+	CALL	C.8B0A
+	POP	HL
+	EX	(SP),HL
+	RET
+
+C.8897:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	BC
+	BIT	0,C
+	JR	Z,J$88AA
+	PUSH	HL
+	CALL	C.8EBB
+	CALL	C.888C
+	JP	J.87B5
+
+J$88AA:	DEC	H
+	PUSH	HL
+	CALL	C.888C
+	JP	J.87B5
+
+C.88B2:	LD	HL,(CSRY)
+	PUSH	HL
+	PUSH	AF
+	DEC	H
+	CALL	Z,C.8EBB
+	INC	L
+	CALL	C.8C93
+	DEC	L
+	CALL	C.8B12			; write character to screen
+	INC	L
+	POP	AF
+	CALL	C.8B12			; write character to screen
+	POP	HL
+	LD	(CSRY),HL
+	RET
+
+C.88CD:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	BC
+	PUSH	HL
+	BIT	1,C
+	JR	Z,J$88F3
+	DEC	H
+	CALL	C.890C
+	CALL	C.8B0A
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	PUSH	BC
+	CALL	C.8D23
+	POP	BC
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),01H	; 1 
+	POP	HL
+	JP	J.87B5
+
+J$88F3:	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.890C
+	JP	J.87B5
+
+C.88FD:	LD	HL,(CSRY)
+	PUSH	AF
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.890C
+	JP	J.87EC
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.890C:	PUSH	HL
+	DEC	H
+	CALL	C.8833
+	CALL	C.87CF
+	POP	HL
+	EX	(SP),HL
+	RET
+
+C.8917:	LD	HL,(CSRY)
+	DEC	H
+	CALL	Z,C.8EBB
+	LD	(CSRY),HL
+	CALL	C.8FAB
+	CALL	C.8933
+	JP	NZ,J.8AF0
+	CALL	C.9130
+	CALL	C.8F43
+	JP	J.8AF0
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8933:	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),00H
+	POP	HL
+	DEC	H
+	LD	DE,I$8943
+	PUSH	DE
+	JP	Z,J.8F60
+	POP	DE
+I$8943:	JR	NZ,J$8946
+	DEC	H
+J$8946:	CALL	C.8C93
+	CP	99H
+	JR	C,J.8979
+	CP	0A1H
+	JR	C,J.895B
+	CP	0A6H
+	JR	C,J.8979
+	JR	Z,J.895B
+	CP	0FCH
+	JR	C,J.8979
+J.895B:	DEC	H
+	JR	Z,J.897E
+	CALL	C.8C93
+	CP	02H	; 2 
+	JR	C,J.897E
+	CP	0CH	; 12 
+	JR	C,J.8979
+	CP	86H
+	JR	C,J.897E
+	CP	99H
+	JR	C,J.8979
+	CP	0A7H
+	JR	C,J.897E
+	CP	0FCH
+	JR	NC,J.897E
+J.8979:	LD	(CSRY),HL
+	XOR	A
+	RET
+
+J.897E:	INC	H
+	JR	J.8979
+
+C.8981:	LD	HL,(CSRY)
+	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.8FAB
+	DEC	H
+	LD	(CSRY),HL
+J$898F:	CALL	C.8C93
+	PUSH	AF
+	CALL	C.8FAB
+	CALL	C.8933
+	JR	NZ,J$89A1
+	CALL	C.9130
+	CALL	C.8F43
+J$89A1:	POP	AF
+	CALL	C.8F56
+	JP	J.8B01
+
+C.89A8:	LD	HL,(CSRY)
+	DEC	H
+	CALL	Z,C.8EBB
+	LD	(CSRY),HL
+	JR	J$898F
+
+C.89B4:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),02H	; 2 
+	LD	HL,(CSRY)
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	DEC	H
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	INC	H
+	CALL	C.87CF
+	POP	HL
+	LD	(CSRY),HL
+	JP	J.8B01
+
+C.89D2:	LD	HL,(CSRY)
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	CALL	C.8C93
+	CALL	C.926D
+	LD	A,B
+	CALL	C.8B12			; write character to screen
+	INC	L
+	LD	A,C
+	PUSH	AF
+	CALL	C.8B12			; write character to screen
+	POP	AF
+	CALL	C.89F5
+	POP	HL
+	LD	(CSRY),HL
+	JP	J.8B01
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.89F5:	CP	0A1H
+	JR	Z,J$8A07
+	CP	0A3H
+	JR	Z,J$8A0D
+	CP	0A5H
+	JR	Z,J$8A13
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),06H	; 6 
+	RET
+
+J$8A07:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),03H	; 3 
+	RET
+
+J$8A0D:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),04H	; 4 
+	RET
+
+J$8A13:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),05H	; 5 
+	RET
+
+C.8A19:	LD	HL,(CSRY)
+	DEC	H
+	CALL	Z,C.8EBB
+	PUSH	HL
+	CALL	C.8FAB
+	DEC	H
+	INC	L
+	CALL	C.8C93
+	CALL	C.89F5
+	POP	HL
+	LD	(CSRY),HL
+	JP	J.8B01
+
+C.8A33:	LD	HL,(CSRY)
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	INC	L
+	CALL	C.8B0A
+	DEC	L
+	DEC	H
+	CALL	C.8C93
+	INC	L
+	CP	86H
+	JR	C,J$8A4D
+	CP	0A7H
+	JR	C,J$8A70
+J$8A4D:	CALL	C.8C93
+	CP	88H
+	JR	Z,J$8A60
+	CP	8BH
+	JR	Z,J$8A68
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),12H	; 18 
+	JP	J.8A8E
+
+J$8A60:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),13H	; 19 
+	JP	J.8A8E
+
+J$8A68:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),14H	; 20 
+	JP	J.8A8E
+
+J$8A70:	CALL	C.8C93
+	CP	88H
+	JR	Z,J$8A82
+	CP	8BH
+	JR	Z,J$8A89
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),07H	; 7 
+	JR	J.8A8E
+
+J$8A82:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),08H	; 8 
+	JR	J.8A8E
+
+J$8A89:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),09H	; 9 
+J.8A8E:	POP	HL
+	LD	(CSRY),HL
+	JP	J.8B01
+
+C.8A95:	LD	HL,(CSRY)
+	DEC	H
+	CALL	Z,C.8EBB
+	LD	(CSRY),HL
+	PUSH	HL
+	INC	L
+	CALL	C.8B0A
+	DEC	H
+	CALL	C.8C93
+	CP	88H
+	JR	Z,J$8AB7
+	CP	8BH
+	JR	Z,J$8ABE
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0BH	; 11 
+	JR	J.8AC3
+
+J$8AB7:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0CH	; 12 
+	JR	J.8AC3
+
+J$8ABE:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0DH	; 13 
+J.8AC3:	POP	HL
+	JP	J.8B01
+
+C.8AC7:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0FH
+	LD	HL,(CSRY)
+	PUSH	HL
+	DEC	H
+	CALL	Z,C.8EBB
+	DEC	H
+	CALL	C.8C93
+	CALL	C.926D
+	LD	A,B
+	CALL	C.8B12			; write character to screen
+	INC	L
+	LD	A,C
+	CALL	C.8B12			; write character to screen
+	DEC	L
+	INC	H
+	CALL	C.8C93
+J$8AE9:	CALL	C.87CF
+	POP	HL
+	LD	(CSRY),HL
+J.8AF0:	LD	HL,(CSRY)
+	DEC	H
+	JR	Z,J$8AFA
+	CALL	C$8EF8
+	RET	C
+J$8AFA:	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),00H
+	RET
+
+J.8B01:	DEC	H
+	RET	NZ
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),00H
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8B0A:	PUSH	AF
+	LD	A,0FCH
+	CALL	C.8B12			; write character to screen
+	POP	AF
+	RET
+
+;	  Subroutine write character to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8B12:	PUSH	BC
+	LD	C,A
+	CALL	C.8CA0			 ; write character to screen
+	POP	BC
+	RET
+
+J$8B19:	LD	HL,I.8B39-2
+	LD	C,12
+J$8B1E:	INC	HL
+	INC	HL
+	AND	A
+	DEC	C
+	JP	M,J.815B		; end of table, finish CHPUT
+	CP	(HL)
+	INC	HL
+	JR	NZ,J$8B1E
+	LD	C,(HL)
+	INC	HL
+	LD	B,(HL)			; address handler
+	DEC	HL
+	LD	HL,(CSRY)
+	CALL	C.8B37			; execute handler
+	XOR	A
+	JP	J.815B			; finish CHPUT
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8B37:	PUSH	BC
+	RET
+
+I.8B39:	DEFB	7
+	DEFW	C.8B5D
+	DEFB	8
+	DEFW	C.8B63
+	DEFB	9
+	DEFW	C.8B81
+	DEFB	10
+	DEFW	C.8B87
+	DEFB	11
+	DEFW	C.8BD7
+	DEFB	12
+	DEFW	C.8BE2
+	DEFB	13
+	DEFW	C.8BE7
+	DEFB	27
+	DEFW	C.8C15
+	DEFB	28
+	DEFW	C.8BEC
+	DEFB	29
+	DEFW	C.8BF9
+	DEFB	30
+	DEFW	C.8C0B
+	DEFB	31
+	DEFW	C.8C10
+
+;	  Subroutine BEL to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8B5D:	CALL	BEEP
+	JP	J.8C05
+
+;	  Subroutine BS to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8B63:	LD	HL,(CSRY)
+	DEC	H			; position right
+	LD	DE,I$8B6F
+	PUSH	DE
+	JP	Z,J.8F60		; was at left most position,
+	POP	DE
+I$8B6F:	CALL	C.928A			; get SLTWRK entry
+	LD	A,(HL)
+	ADD	A,A
+	LD	E,A
+	LD	D,0
+	LD	HL,I$85DF
+	ADD	HL,DE
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	DEC	HL
+	EX	DE,HL
+	JP	(HL)
+
+;	  Subroutine TAB to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8B81:	CALL	C.8D05
+	JP	J.8C05
+
+;	  Subroutine LF to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8B87:	CALL	C.8D19			; get number of display lines
+	CP	L
+	JR	NZ,J$8B95
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+J$8B95:	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),00H
+	INC	HL
+	LD	A,(HL)
+	LD	(HL),00H
+	POP	HL
+	AND	A
+	JR	NZ,J$8BB2
+	PUSH	HL
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J$8BBA
+J$8BB2:	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+J$8BBA:	CALL	C.8D19			; get number of display lines
+	DEC	A
+	CP	L
+	JR	NZ,J.8BD3
+	PUSH	HL
+	LD	L,1
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J.8BD3
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	DEC	L
+J.8BD3:	LD	(CSRY),HL
+	RET
+
+;	  Subroutine HOME to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8BD7:	CALL	C$8D13
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8BDA:	CALL	C.928A			; get SLTWRK entry
+	XOR	A
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	RET
+
+;	  Subroutine FF to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8BE2:	CALL	C$077E			; clear text screen
+	JR	C.8BDA
+
+;	  Subroutine CR to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8BE7:	CALL	C$8D15
+	JR	C.8BDA
+
+;	  Subroutine RIGHT to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8BEC:	CALL	C$8CEF
+	LD	HL,(CSRY)
+	LD	A,01H	; 1 
+	CP	H
+	JR	Z,C.8BDA
+	JR	J.8C05
+
+;	  Subroutine LEFT to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8BF9:	CALL	C$8CE3
+	LD	HL,(CSRY)
+	LD	A,(LINLEN)
+	CP	H
+	JR	Z,C.8BDA
+J.8C05:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),00H
+	RET
+
+;	  Subroutine UP to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8C0B:	CALL	C$8CEB			; cursor up
+	JR	C.8BDA
+
+;	  Subroutine DOWN to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8C10:	CALL	C$8CF5
+	JR	C.8BDA
+
+;	  Subroutine ESC to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8C15:	LD	A,0FFH
+	LD	(ESCCNT),A
+	JR	J.8C05
+
+;	  Subroutine display cursor if enabled
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8C1C:	LD	A,(CSRSR)
+	AND	A
+	RET	Z
+	CALL	C.8C72			; in text screen mode ?
+	RET	NC			; nope, quit
+	LD	HL,(CSRY)
+	PUSH	HL
+	CALL	C.8C93
+	LD	(CURSAV),A
+	LD	L,A
+	LD	H,0
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	EX	DE,HL
+	LD	HL,(CGPBAS)
+	PUSH	HL
+	ADD	HL,DE
+	CALL	C$8C78
+	LD	HL,LINWRK+7
+	LD	B,8
+	LD	A,(CSTYLE)
+	AND	A
+	JR	Z,J.8C4B
+	LD	B,3
+J.8C4B:	LD	A,(HL)
+	CPL
+	LD	(HL),A
+	DEC	HL
+	DJNZ	J.8C4B
+	POP	HL
+	LD	BC,255*8
+	ADD	HL,BC
+	CALL	C$8C85
+	POP	HL
+	LD	C,0FFH			; cursor character
+	JP	C.8CA0			; write character to screen
+
+;	  Subroutine remove cursor if enabled
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8C5F:	LD	A,(CSRSR)
+	AND	A
+	RET	Z
+	CALL	C.8C72			; in text screen mode ?
+	RET	NC			; nope, quit
+	LD	HL,(CSRY)
+	LD	A,(CURSAV)
+	LD	C,A
+	JP	C.8CA0			; write character to screen
+
+;	  Subroutine in text screen mode ?
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8C72:	LD	A,(SCRMOD)
+	CP	2
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8C78:	PUSH	HL
+	LD	C,LOW 8
+	LD	B,HIGH 8
+	LD	DE,LINWRK
+	CALL	LDIRMV
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8C85:	PUSH	HL
+	LD	C,LOW 8
+	LD	B,HIGH 8
+	EX	DE,HL
+	LD	HL,LINWRK
+	CALL	LDIRMV
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8C93:	PUSH	HL
+	CALL	C.8CAC
+	CALL	SETRD
+	EX	(SP),HL
+	EX	(SP),HL
+	IN	A,(98H)
+	POP	HL
+	RET
+
+;	  Subroutine write character to screen
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8CA0:	PUSH	HL
+	CALL	C.8CAC
+	CALL	SETWRT
+	LD	A,C
+	OUT	(98H),A
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8CAC:	PUSH	BC
+	LD	E,H
+	LD	H,0
+	LD	D,H
+	DEC	L
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	LD	C,L
+	LD	B,H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,DE
+	LD	A,(SCRMOD)
+	AND	A			; in TXT40 screen mode ?
+	LD	A,(LINLEN)
+	JR	Z,J$8CC7		; yep,
+	SUB	32+2
+	JR	J$8CCA
+
+J$8CC7:	ADD	HL,BC
+	SUB	40+2
+J$8CCA:	CPL
+	AND	A
+	RRA
+	LD	E,A
+	ADD	HL,DE
+	EX	DE,HL
+	LD	HL,(NAMBAS)
+	ADD	HL,DE
+	DEC	HL
+	POP	BC
+	RET
+
+;	  Subroutine cursor left
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8CD7:	DEC	H
+	RET	Z
+	JR	J.8CFD			; update cursor position
+
+;	  Subroutine cursor right
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8CDB:	LD	A,(LINLEN)
+	CP	H
+	RET	Z
+	INC	H
+	JR	J.8CFD			; update cursor position
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8CE3:	CALL	C$8CD7			; cursor left
+	RET	NZ			; succes, quit
+	LD	A,(LINLEN)
+	LD	H,A
+
+;	  Subroutine cursor up
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8CEB:	DEC	L
+	RET	Z
+	JR	J.8CFD			; update cursor position
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8CEF:	CALL	C.8CDB			; cursor right
+	RET	NZ			; succes, quit
+	LD	H,1
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8CF5:	CALL	C.8D19			; get number of display lines
+	CP	L
+	RET	Z
+	JR	C,J$8D01
+	INC	L
+J.8CFD:	LD	(CSRY),HL
+	RET
+
+J$8D01:	DEC	L
+	XOR	A
+	JR	J.8CFD			; update cursor position
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8D05:	LD	A," "
+	CALL	C.8679
+	LD	A,(CSRX)
+	DEC	A
+	AND	07H
+	JR	NZ,C.8D05
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8D13:	LD	L,1
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8D15:	LD	H,1
+	JR	J.8CFD			; update cursor position
+
+;	  Subroutine get number of display lines
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8D19:	LD	A,(CNSDFG)
+	PUSH	HL
+	LD	HL,CRTCNT
+	ADD	A,(HL)
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8D23:	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	A,(HL)
+	LD	(HL),00H
+	POP	HL
+	AND	A
+	CALL	NZ,C.8D50
+	CALL	C.8D50
+	CALL	C.8D19			; get number of display lines
+	DEC	A
+	CP	L
+	JR	NZ,J.8D4C
+	PUSH	HL
+	LD	L,1
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J.8D4C
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	DEC	L
+J.8D4C:	LD	(CSRY),HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8D50:	XOR	A			; flag = expand
+	CALL	C$0C2B			; update logical line status
+	LD	H,1
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8D5F:	LD	H,1
+	LD	A,(LINLEN)
+	LD	B,A
+J$8D65:	CALL	C.8C93
+	CP	0FCH
+	JR	Z,J$8D91
+	CP	0CH
+	JR	C,J.8D8F
+	CP	10H
+	JR	C,J.8D97
+	CP	20H
+	JR	Z,J$8D8C
+	CP	86H
+	JR	C,J.8D8F
+	CP	99H
+	JR	C,J$8DC8
+	CP	0A1H
+	JR	C,J.8D8F
+	CP	0A6H
+	JR	C,J$8DB7
+	JR	Z,J.8D8F
+	JR	J.8D8F
+
+J$8D8C:	INC	H
+	DJNZ	J$8D65
+J.8D8F:	XOR	A
+	RET
+
+J$8D91:	LD	A,(LINLEN)
+	CP	H
+	JR	Z,J$8D99
+
+J.8D97:	SCF
+	RET
+
+J$8D99:	INC	L
+	CALL	C.8C93
+	CP	0FCH
+	JR	NZ,J.8D97
+	INC	L
+	LD	H,2
+	CALL	C.8C93
+	CP	99H
+	JR	C,J$8DB3
+	CP	0A1H
+	JR	C,J.8D8F
+	CP	0A6H
+	JR	Z,J.8D8F
+J$8DB3:	CALL	C.8D5F
+	RET
+
+J$8DB7:	DEC	L
+	JR	Z,J$8DEB
+	CALL	C.8C93
+	INC	L
+	CP	86H
+	JR	C,J.8D8F
+	CP	99H
+	JR	C,J$8DEC
+	JR	J.8D8F
+
+J$8DC8:	DEC	L
+	JR	Z,J$8E38
+	CALL	C.8C93
+	INC	L
+	CP	0CH
+	JR	C,J.8D97
+	CP	86H
+	JR	C,J.8D8F
+	CP	99H
+	JR	C,J$8E39
+	CP	0A1H
+	JR	C,J.8D97
+	CP	0A6H
+	JR	C,J.8D8F
+	JR	Z,J.8D97
+	CP	0FCH
+	JR	Z,J.8D8F
+	JR	J.8D97
+
+J$8DEB:	INC	L
+J$8DEC:	INC	L
+	CALL	C.8D19			; get number of display lines
+	CP	L
+	JR	C,J.8D97
+	CALL	C.8C93
+	CP	0FCH
+	JR	NZ,J.8D97
+J$8DFA:	DEC	H
+	JR	Z,J.8D8F
+	CALL	C.8C93
+	CP	0CH
+	JR	C,J.8D97
+	CP	0A7H
+	JR	C,J$8E0E
+	CP	0FCH
+	JR	C,J.8D97
+	JR	J.8D8F
+
+J$8E0E:	INC	H
+	LD	A,(LINLEN)
+	CP	H
+	JP	C,J.8D8F
+	INC	L
+	CALL	C.8C93
+	CP	0FCH
+	JP	NZ,J.8D8F
+	INC	L
+	LD	H,2
+	CALL	C.8C93
+	CP	99H
+	JR	C,J$8E33
+	CP	0A1H
+	JP	C,J.8D97
+	CP	0A6H
+	JP	Z,J.8D97
+J$8E33:	CALL	C.8D5F
+	CCF
+	RET
+
+J$8E38:	INC	L
+J$8E39:	INC	L
+	CALL	C.8D19			; get number of display lines
+	CP	L
+	JP	C,J.8D97
+	CALL	C.8C93
+	CP	86H
+	JP	C,J.8D97
+	CP	99H
+	JR	C,J$8E60
+	CP	0A1H
+	JP	C,J.8D97
+	CP	0A6H
+	JR	C,J$8E92
+	JP	Z,J.8D97
+	CP	0FCH
+	JR	Z,J$8DFA
+	JP	J.8D97
+
+J$8E60:	INC	H
+	LD	A,(LINLEN)
+	CP	H
+	JP	C,J.8D97
+	CALL	C.8C93
+	CP	86H
+	JP	C,J.8D97
+	CP	99H
+	JR	C,J$8E7C
+	CP	0FCH
+	JP	Z,J.8D8F
+	JP	J.8D97
+
+J$8E7C:	DEC	L
+	CALL	C.8C93
+	CP	99H
+	JP	C,J.8D97
+	CP	0A1H
+	JP	C,J.8D8F
+	CP	0A6H
+	JP	Z,J.8D8F
+	JP	J.8D97
+
+J$8E92:	INC	L
+	CALL	C.8D19			; get number of display lines
+	CP	L
+	JP	C,J.8D8F
+	CALL	C.8C93
+	CP	0FCH
+	JP	NZ,J.8D8F
+	DEC	H
+	JP	Z,J.8D97
+	CALL	C.8C93
+	CP	0CH
+	JP	C,J.8D8F
+	CP	0A7H
+	JP	C,J.8D97
+	CP	0FCH
+	JP	C,J.8D8F
+	JP	J.8D97
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8EBB:	LD	A,(LINLEN)
+	LD	H,A
+	DEC	L
+	JR	Z,J$8ECC
+	PUSH	HL
+	CALL	C.8ED1
+	POP	HL
+	JR	NC,J.8ECD
+	DEC	L
+	JR	NZ,J.8ECD
+J$8ECC:	INC	L
+J.8ECD:	LD	(CSRY),HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8ED1:	PUSH	BC
+	LD	A,(LINLEN)
+	LD	B,A
+	LD	H,1
+J$8ED8:	CALL	C.8C93
+	CP	0CH
+	JR	C,J.8EEF
+	CP	10H
+	JR	C,J.8EF5
+	CP	86H
+	JR	C,J.8EEF
+	CP	0A6H
+	JR	C,J.8EF5
+	CP	0FCH
+	JR	Z,J.8EF5
+J.8EEF:	INC	H
+	DJNZ	J$8ED8
+	XOR	A
+	JR	J$8EF6
+
+J.8EF5:	SCF
+J$8EF6:	POP	BC
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$8EF8:	PUSH	HL
+	PUSH	BC
+	LD	B,H
+	LD	H,1
+J$8EFD:	CALL	C.8C93
+	CP	10H
+	JR	C,J.8F11
+	CP	86H
+	JR	C,J$8F0A
+	JR	J.8F11
+
+J$8F0A:	INC	H
+	DJNZ	J$8EFD
+	XOR	A
+J$8F0E:	POP	BC
+	POP	HL
+	RET
+
+J.8F11:	SCF
+	JR	J$8F0E
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8F14:	LD	A,B
+	AND	0C0H
+	CP	40H
+	JR	C,J$8F20
+	JR	Z,J$8F23
+	LD	A,0EH
+	RET
+
+J$8F20:	LD	A,0CH
+	RET
+
+J$8F23:	LD	A,0DH
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8F26:	CALL	C.8C93
+	SUB	86H
+	LD	E,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,E
+	CP	55H
+	JR	C,J$8F35
+	SUB	0FAH
+J$8F35:	LD	E,A
+	INC	L
+	PUSH	DE
+	CALL	C.8C93
+	POP	DE
+	SUB	0A1H
+	ADD	A,E
+	ADD	A,0A7H
+	DEC	L
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8F43:	LD	HL,I.1CE0
+J$8F46:	PUSH	HL
+	CALL	RDVRM
+	AND	A
+	JR	Z,J$8F54
+	CALL	C.8F56
+	POP	HL
+	INC	HL
+	JR	J$8F46
+
+J$8F54:	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8F56:	CALL	C.8188
+	CALL	C.81A8
+	CALL	C.81C2
+	RET
+
+J.8F60:	LD	A,(LINLEN)
+	LD	H,A
+	DEC	L
+	JP	Z,J.8FA6
+	CALL	GETTRM			; is logical line expanded ?
+	JP	NZ,J.8FA6		; nope,
+	PUSH	HL
+	CALL	C.8ED1
+	JR	C,J$8F85
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),0
+	POP	HL
+	CALL	C.8C93
+	SUB	0FCH
+	RET	NZ
+	LD	(CSRY),HL
+	RET
+
+J$8F85:	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),1
+	POP	HL
+	DEC	L
+	CALL	C.8C93
+	SUB	0FCH
+	RET	NZ
+	PUSH	HL
+	INC	L
+	CALL	C.8C93
+	SUB	0FCH
+	POP	HL
+	RET	NZ
+	LD	(CSRY),HL
+	LD	A," "
+	CALL	C.8B12			; write character to screen
+	XOR	A
+J$8FA5:	RET
+
+J.8FA6:	POP	DE
+	AND	A
+	LD	H,1
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8FAB:	LD	A," "
+	CALL	C.8B12			; write character to screen
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	A,(HL)
+	POP	HL
+	AND	A
+	RET	Z
+	INC	L
+	LD	A," "
+	CALL	C.8B12			; write character to screen
+	DEC	L
+	RET
+
+;	  Subroutine H.PINL handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8FC1:	LD	A,(KANAMD)
+	OR	A			; hangul on ?
+	RET	NZ			; nope, quit
+	LD	A,(AUTFLG)
+	AND	A
+	JR	NZ,C.8FDB
+	LD	L,0
+	JR	J$8FE8
+
+;	  Subroutine H.QINL
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8FD0:	LD	A,(KANAMD)
+	OR	A			; hangul on ?
+	RET	NZ			; nope, quit
+	LD	A,"?"
+	RST	18H
+	LD	A," "
+	RST	18H
+
+;	  Subroutine H.INLI
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.8FDB:	LD	A,(KANAMD)
+	OR	A			; hangul on ?
+	RET	NZ			; nope, quit
+	LD	HL,(CSRY)
+	DEC	L			; first line ?
+	CALL	NZ,TERMIN		; nope, terminate logical line
+	INC	L
+J$8FE8:	LD	(FSTPOS),HL
+	XOR	A
+	LD	(INTFLG),A
+J$8FEF:	CALL	CHGET
+	LD	HL,I.9012-2
+	LD	C,10
+	CALL	INDJMP			; execute function
+	PUSH	AF
+	CALL	NZ,C$2389
+	POP	AF
+	JR	NC,J$8FEF
+	LD	HL,BUFMIN
+	JR	Z,J$9007
+	CCF
+J$9007:	EXX
+	EX	AF,AF'
+	POP	HL
+	POP	DE
+	POP	AF
+	POP	AF
+	PUSH	DE
+	PUSH	HL
+	EX	AF,AF'
+	EXX
+C.9011:	RET
+
+I.9012:	DEFB	13
+	DEFW	C.9030
+	DEFB	3
+	DEFW	C.90EA
+	DEFB	18
+	DEFW	C.246F
+	DEFB	27
+	DEFW	C.9011
+	DEFB	2
+	DEFW	C.910A
+	DEFB	6
+	DEFW	C.9110
+	DEFB	14
+	DEFW	C.9116
+	DEFB	5
+	DEFW	C.2543
+	DEFB	21
+	DEFW	C.911C
+	DEFB	127
+	DEFW	C.24DA
+
+C.9030:	CALL	C.92B9
+	LD	A,(AUTFLG)
+	AND	A
+	JR	Z,J$903B
+	LD	H,1
+J$903B:	PUSH	HL
+	CALL	C.8C5F			; remove cursor if enabled
+	POP	HL
+	LD	DE,BUF
+	LD	B,0FEH
+	DEC	L
+J$9046:	INC	L
+J.9047:	PUSH	DE
+	PUSH	BC
+	CALL	C.9130
+	POP	BC
+	POP	DE
+	PUSH	HL
+	LD	HL,I.1CE0
+J$9052:	CALL	RDVRM
+	OR	A
+	JR	Z,J$906F
+	CP	20H
+	JR	NC,J$9067
+	DEC	B
+	JR	Z,J.908D
+	LD	C,A
+	LD	A,1
+	LD	(DE),A
+	INC	DE
+	LD	A,C
+	ADD	A,40H
+J$9067:	LD	(DE),A
+	INC	HL
+	INC	DE
+	DEC	B
+	JR	Z,J.908D
+	JR	J$9052
+
+J$906F:	POP	HL
+	LD	A,(LINLEN)
+	CP	H
+	JR	NC,J.9047
+	PUSH	DE
+	CALL	GETTRM			; is logical line expanded ?
+	POP	DE
+	LD	H,1
+	JR	NZ,J.908E		; nope,
+	INC	L
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C.8D5F
+	POP	BC
+	POP	DE
+	POP	HL
+	JR	C,J$9046
+	JR	J.9047
+
+J.908D:	POP	HL
+J.908E:	DEC	DE
+	LD	A,(DE)
+	CP	20H	; " "
+	JR	Z,J.908E
+	INC	DE
+	XOR	A
+	LD	(DE),A
+J.9097:	LD	A,0DH	; 13 
+	AND	A
+J$909A:	PUSH	AF
+	CALL	TERMIN			; terminate logical line
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),00H
+	INC	HL
+	LD	(HL),00H
+	POP	HL
+	PUSH	HL
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J$90C2
+	CALL	TERMIN			; terminate logical line
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+J$90C2:	CALL	C.8D19			; get number of display lines
+	DEC	A
+	CP	L
+	JR	NZ,J.90DB
+	PUSH	HL
+	LD	L,1
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J.90DB
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	DEC	L
+J.90DB:	LD	(CSRY),HL
+	CALL	C.8C1C			; display cursor if enabled
+	XOR	A
+	LD	(INSFLG),A
+	POP	AF
+	SCF
+	POP	HL
+	RET
+
+J$90E9:	INC	L
+
+C.90EA:	CALL	GETTRM			; is logical line expanded ?
+	JR	Z,J$90E9		; yep,
+	CALL	C$23B7
+	XOR	A
+	LD	(BUF+0),A
+	LD	H,1
+	PUSH	HL
+	CALL	GICINI
+	CALL	CKSTTP			; STOP trap valid ?
+	POP	HL
+	JR	C,J.9097		; yep,
+	LD	A,(BASROM)
+	AND	A
+	JR	NZ,J.9097
+	JR	J$909A
+
+C.910A:	CALL	C.9126
+	JP	J$2598
+
+C.9110:	CALL	C.9126
+	JP	J$2582
+
+C.9116:	CALL	C.9126
+	JP	J$2561
+
+C.911C:	PUSH	AF
+	PUSH	HL
+	CALL	C.8BDA
+	POP	HL
+	POP	AF
+	JP	J$2538
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9126:	PUSH	AF
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	POP	HL
+	POP	AF
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9130:	LD	DE,I.1CE0
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	CP	0
+	JR	NZ,J$914A
+J.913F:	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	INC	H
+	JP	J.9157
+
+J$914A:	CP	1
+	JR	Z,J$915E
+	CP	2
+	JR	Z,J.913F
+	CP	3
+	JR	Z,J$91CC
+	INC	H
+J.9157:	XOR	A
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	RET
+
+J$915E:	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	INC	L
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	CP	2
+	JR	NZ,J$9189
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	DEC	L
+	INC	H
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	CP	2
+	JR	Z,J.913F
+	JR	J.9157
+
+J$9189:	DEC	L
+	INC	H
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	CP	02H	; 2 
+	JR	NZ,J.9157
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	INC	L
+	DEC	H
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	CP	1
+	JR	Z,J$91B1
+	INC	H
+	INC	H
+	DEC	L
+	JR	J.9157
+
+J$91B1:	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	INC	H
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	INC	H
+	DEC	L
+	CP	1
+	JP	NZ,J.9157
+	DEC	H
+	JP	J.913F
+
+J$91CC:	LD	A,C
+	CALL	C.926D
+	LD	A,B
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	INC	H
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	CP	2
+	JP	NZ,J$921B
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	DEC	H
+	INC	L
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	INC	H
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	CALL	C.9248
+	INC	H
+	DEC	L
+	CP	1
+	JP	NZ,J.9157
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	JP	J.9157
+
+J$921B:	INC	L
+	DEC	H
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	INC	H
+	DEC	L
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	LD	A,C
+	CP	0FCH
+	JP	NZ,J.9157
+	INC	L
+	PUSH	DE
+	CALL	GETVRM			; read character from VRAM
+	POP	DE
+	LD	A,C
+	EX	DE,HL
+	CALL	WRTVRM
+	EX	DE,HL
+	INC	DE
+	DEC	L
+	INC	H
+	JP	J.9157
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9248:	LD	A,C
+	CP	20H	; " "
+	JR	C,J$9265
+	LD	B,00H
+	CP	86H
+	JR	C,J.9263
+	INC	B
+	CP	99H
+	JR	C,J.9263
+	INC	B
+	CP	0A7H
+	JR	C,J.9263
+	INC	B
+	CP	0FCH
+	JR	C,J.9263
+	INC	B
+J.9263:	LD	A,B
+	RET
+
+J$9265:	LD	B,03H
+	CP	10H
+	JR	C,J.9263
+	XOR	A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.926D:	SUB	0A7H
+	JR	C,J$9284
+	LD	B,0
+J.9273:	SUB	05H
+	JR	C,J$927A
+	INC	B
+	JR	J.9273
+
+J$927A:	ADD	A,05H
+	ADD	A,0A1H
+	LD	C,A
+	LD	A,B
+	ADD	A,86H
+	LD	B,A
+	RET
+
+J$9284:	ADD	A,0A5H
+	LD	B,11H
+	JR	J.9273
+
+;	  Subroutine get SLTWRK entry
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.928A:	PUSH	BC
+	CALL	RSLREG
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	AND	03H
+	LD	C,A
+	LD	B,0
+	LD	HL,EXPTBL
+	ADD	HL,BC
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,A
+	LD	C,A
+	LD	A,(HL)
+	ADD	A,A
+	SBC	A,A
+	AND	30H
+	INC	HL
+	INC	HL
+	INC	HL
+	INC	HL
+	AND	(HL)
+	RRCA
+	RRCA
+	OR	C
+	OR	02H
+	ADD	A,A
+	LD	C,A
+	LD	B,0
+	LD	HL,SLTWRK
+	ADD	HL,BC
+	POP	BC
+	RET
+
+C.92B9:	DEC	L
+	JR	Z,J$92CC
+	CALL	GETTRM			; is logical line expanded ?
+	JR	Z,C.92B9		; yep,
+	INC	L
+	PUSH	HL
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J$92CD
+	DEC	L
+	JR	C.92B9
+
+J$92CC:	INC	L
+J$92CD:	LD	A,(FSTPOS)
+	CP	L
+	LD	H,1
+	RET	NZ
+	LD	HL,(FSTPOS)
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$92D8:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	HL,C.8010
+	LD	BC,C.8679-C.8010
+	XOR	A
+J$92E2:	ADD	A,(HL)
+	INC	HL
+	DEC	BC
+	LD	D,A
+	LD	A,B
+	OR	C
+	LD	A,D
+	JR	NZ,J$92E2		; next
+	CP	0
+	CALL	NZ,C.8114		; disable PINLIN handler
+	POP	BC
+	POP	DE
+	POP	HL
+	RET
+
+
+; begin of garbage
+; 10CB
+
+?.92F4:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	H.CHGE
+	CALL	CHSNS			; check if key
+	JR	NZ,J$930A		; yep,
+	CALL	C$09DA
+J$9302:	CALL	CHSNS			; check if key
+	JR	Z,J$9302		; nope, wait
+	CALL	C$0A27			; cursor off
+J$930A:	LD	HL,INTFLG
+	LD	A,(HL)
+	CP	04H	; 4 
+	JR	NZ,J$9314
+	LD	(HL),00H
+J$9314:	LD	HL,(GETPNT)
+	LD	C,(HL)
+	CALL	C$102D
+	LD	(GETPNT),HL
+	LD	A,C
+	JP	J.08DB			; restore and quit
+
+?.9322:	PUSH	HL
+	LD	HL,0			; BASIC pointer = 0 (no resume when BASIC program is aborted)
+	CALL	ISCNTC			; handle CTRL/STOP or STOP pressed
+	POP	HL
+	RET
+
+?.932B:	DI
+	OUT	(0A0H),A
+	PUSH	AF
+	LD	A,E
+	OUT	(0A1H),A
+	EI
+	POP	AF
+	RET
+
+?.9335:	LD	A,14
+	OUT	(0A0H),A
+	IN	A,(0A2H)
+	RET
+
+?.933C:	XOR	A
+	LD	E,55H	; "U"
+	CALL	C.106D
+	LD	E,A
+	INC	A
+	CALL	C.106D
+	LD	E,0BEH
+	LD	A,07H	; 7 
+	CALL	C.106D
+	LD	E,A
+	INC	A
+	CALL	C.106D
+	LD	BC,2000
+	CALL	C$109E
+	JP	GICINI
+
+J$935C:	DEC	BC
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	A,B
+	OR	C
+	JR	NZ,J$935C
+	RET
+
+?.9364:	LD	B,A
+	CALL	C$13DB
+	DEC	HL
+	LD	D,(HL)
+	DEC	HL
+	LD	E,(HL)
+	DEC	DE
+	LD	(HL),E
+	INC	HL
+	LD	(HL),D
+	LD	A,D
+	OR	E
+	RET	NZ
+	LD	A,B
+	LD	(QUEUEN),A
+	CALL	C.114D
+	CP	0FFH
+	JR	Z,J$93D9
+	LD	D,A
+	AND	0E0H
+	RLCA
+	RLCA
+	RLCA
+	LD	C,A
+	LD	A,D
+	AND	1FH
+	LD	(HL),A
+	CALL	C.114D
+	DEC	HL
+	LD	(HL),A
+	INC	C
+J.938F:	DEC	C
+	RET	Z
+	CALL	C.114D
+	LD	D,A
+	AND	0C0H
+	JR	NZ,J$93AA
+	CALL	C.114D
+	LD	E,A
+	LD	A,B
+	RLCA
+	CALL	C.106D
+	INC	A
+	LD	E,D
+	CALL	C.106D
+	DEC	C
+	JR	J.938F
+
+J$93AA:	LD	H,A
+	AND	80H
+	JR	Z,J$93BE
+	LD	E,D
+	LD	A,B
+	ADD	A,8
+	CALL	C.106D
+	LD	A,E
+	AND	10H	; 16 
+	LD	A,0DH	; 13 
+	CALL	NZ,C.106D
+J$93BE:	LD	A,H
+	AND	40H	; "@"
+	JR	Z,J.938F
+	CALL	C.114D
+	LD	D,A
+	CALL	C.114D
+	LD	E,A
+	LD	A,0BH	; 11 
+	CALL	C.106D
+	INC	A
+	LD	E,D
+	CALL	C.106D
+	DEC	C
+	DEC	C
+	JR	J.938F
+
+J$93D9:	LD	A,B
+	ADD	A,8
+	LD	E,00H
+	CALL	C.106D
+	INC	B
+	LD	HL,MUSICF
+	XOR	A
+	SCF
+J$93E7:	RLA
+	DJNZ	J$93E7
+	AND	(HL)
+	XOR	(HL)
+	LD	(HL),A
+	LD	A,(MUSICF)
+	OR	A
+	RET	NZ
+	LD	HL,PLYCNT
+	LD	A,(HL)
+	OR	A
+	RET	Z
+	DEC	(HL)
+	LD	HL,1
+	LD	(VCBA+0),HL
+	LD	(VCBB+0),HL
+	LD	(VCBC+0),HL
+	LD	A,07H	; 7 
+	LD	(MUSICF),A
+	RET
+
+?.940B:	LD	A,QUEUEN)
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	CALL	C$1437
+	JP	J.08DB			; restore and quit
+
+?.9417:	DEC	A
+	JP	M,J$116B
+	CALL	C.1177
+	LD	HL,I$119E
+J$9421:	AND	0FH	; 15 
+	LD	E,A
+	LD	D,00H
+	ADD	HL,DE
+	LD	A,(HL)
+	RET
+
+?.9429:	CALL	C.1191
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	LD	HL,I$11AE
+	JR	J$9421
+
+?.9435:	LD	B,A
+	LD	A,0FH	; 15 
+	DI
+	CALL	C.1079
+	DJNZ	J$9444
+	AND	0DFH
+	OR	4CH	; "L"
+	JR	J$9448
+
+J$9444:	AND	0AFH
+	OR	03H	; 3 
+J$9448:	OUT	(0A1H),A
+	CALL	C.1077
+	EI
+	RET
+
+?.944F:	DI
+	IN	A,(0AAH)
+	AND	0F0H
+	ADD	A,8
+	OUT	(0AAH),A
+	IN	A,(0A9H)
+	EI
+	RET
+
+?.945C:	NOP
+	DEC	B
+	LD	BC,I.0300
+	INC	B
+	LD	(BC),A
+	INC	BC
+	RLCA
+	LD	B,08H	; 8 
+	RLCA
+	NOP
+	DEC	B
+	LD	BC,C.0000
+	INC	BC
+	DEC	B
+	INC	B
+	LD	BC,I$0002
+	INC	BC
+	RLCA
+	NOP
+	LD	B,05H	; 5 
+	EX	AF,AF'
+	LD	BC,I$0007
+	DEC	A
+	JP	M,J$11D7
+	PUSH	AF
+	AND	01H	; 1 
+	CALL	C.1177
+	POP	BC
+	DEC	B
+	DEC	B
+	LD	B,10H	; 16 
+	JP	M,J$11D2
+	LD	B,20H	; " "
+	AND	B
+J$9491:	SUB	01H	; 1 
+	SBC	A,A
+	RET
+
+?.9495:	CALL	C.1191
+	AND	01H	; 1 
+	JR	J$9491
+
+?.949C:	INC	A
+	AND	A
+	RRA
+	PUSH	AF
+	LD	B,A
+	XOR	A
+	SCF
+J$94A3:	RLA
+	DJNZ	J$94A3
+	LD	B,A
+	POP	AF
+	LD	C,10H	; 16 
+	LD	DE,03AFH
+	JR	NC,J$94B4
+	LD	C,20H	; " "
+	LD	DE,4C9FH
+J$94B4:	LD	A,0FH	; 15 
+	DI
+	CALL	C.1079
+	AND	E
+	OR	D
+	OR	C
+	OUT	(0A1H),A
+	XOR	C
+	OUT	(0A1H),A
+	LD	A,0EH	; 14 
+	OUT	(0A0H),A
+	LD	C,00H
+	IN	A,(0A2H)
+	AND	B
+	JR	Z,J$94D2
+	INC	C
+	JP	NZ,J$120A
+	DEC	C
+J$94D2:	EI
+	LD	A,C
+	RET
+
+?.94D5:	CP	04H	; 4 
+	LD	DE,0CECH
+	JR	C,J$94E1
+	LD	DE,03D3H
+	SUB	04H	; 4 
+J$94E1:	DEC	A
+	JP	M,J$1230
+	DEC	A
+	LD	A,(PADX)
+	RET	M
+	LD	A,(PADY)
+	RET	Z
+	PUSH	AF
+	EX	DE,HL
+	LD	(FILNAM+0),HL
+	SBC	A,A
+	CPL
+	AND	40H	; "@"
+	LD	C,A
+	LD	A,0FH	; 15 
+	DI
+	CALL	C.1079
+	AND	0BFH
+	OR	C
+	OUT	(0A1H),A
+	POP	AF
+	JP	M,J$1253
+	CALL	C.1077
+	EI
+	AND	08H	; 8 
+	SUB	01H	; 1 
+	SBC	A,A
+	RET
+
+J.9511:	LD	C,00H
+	CALL	C.129D
+	CALL	C.129D
+	JR	C,J.9543
+	CALL	C.128B
+	JR	C,J.9543
+	PUSH	DE
+	CALL	C.128B
+	POP	BC
+	JR	C,J.9543
+	LD	A,B
+	SUB	D
+	JR	NC,J$952D
+	CPL
+	INC	A
+J$952D:	CP	05H	; 5 
+	JR	NC,J.9511
+	LD	A,C
+	SUB	E
+	JR	NC,J$9537
+	CPL
+	INC	A
+J$9537:	CP	05H	; 5 
+	JR	NC,J.9511
+	LD	A,D
+	LD	(PADX),A
+	LD	A,E
+	LD	(PADY),A
+J.9543:	EI
+	LD	A,H
+	SUB	01H	; 1 
+	SBC	A,A
+	RET
+
+?.9549:	LD	C,0AH	; 10 
+	CALL	C.129D
+	RET	C
+	LD	D,L
+	PUSH	DE
+	LD	C,00H
+	CALL	C.129D
+	POP	DE
+	LD	E,L
+	XOR	A
+	LD	H,A
+	RET
+
+?.955B:	CALL	C$12C6
+	LD	B,08H	; 8 
+	LD	D,C
+J$9561:	RES	0,D
+	RES	2,D
+	CALL	C.12D8
+	CALL	C.1077
+	LD	H,A
+	RRA
+	RRA
+	RRA
+	RL	L
+	SET	0,D
+	SET	2,D
+	CALL	C.12D8
+	DJNZ	J$9561
+	SET	4,D
+	SET	5,D
+	CALL	C.12D8
+	LD	A,H
+	RRA
+	RET
+
+?.9584:	LD	A,35H	; "5"
+	OR	C
+	LD	D,A
+	CALL	C.12D8
+J$958B:	CALL	C.1077
+	AND	02H	; 2 
+	JR	Z,J$958B
+	RES	4,D
+	RES	5,D
+	PUSH	HL
+	PUSH	DE
+	LD	HL,(FILNAM+0)
+	LD	A,L
+	CPL
+	AND	D
+	LD	D,A
+	LD	A,15
+	OUT	(0A0H),A
+	IN	A,(0A2H)
+	AND	L
+	OR	D
+	OR	H
+	OUT	(0A1H),A
+	POP	DE
+	POP	HL
+	RET
+
+?.95AD:	AND	A
+	JP	M,J$12FD
+J$95B1:	JR	NZ,J$95B6
+	LD	A,9
+	DEFB	0C2H
+J$95B6:	LD	A,8
+	OUT	(0ABH),A
+	RET
+
+?.95BB:	IN	A,(0AAH)
+	AND	10H	; 16 
+	JR	J$95B1
+
+?.95C1:	CALL	H.NMI
+	RETN
+
+	LD	BC,10*16
+	LD	DE,FNKSTR
+	LD	HL,I$1314
+	LDIR
+	RET
+
+; end of garbage
+
+
+J$95D2:	LD	C,A			; store character
+	LD	A,(SCRMOD)
+	SUB	2			; in screen mode 2 ?
+	JR	NZ,J$95F1		; nope,
+	LD	A,C			; restore character
+	CALL	CNVCHR
+	JR	NC,J.95FD		; graphic header character,
+	JR	NZ,J$9627		; graphic character,
+	CP	08H			; BS ?
+	JP	Z,J$96AB		; yep,
+	CP	0DH			; CR ?
+	JR	Z,J$9604		; yep,
+	CP	20H			; other control character ?
+	JR	C,J.95FD		; yep,
+	JR	J$9628
+
+J$95F1:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	INC	HL
+	LD	(HL),0
+	LD	A,C
+	JP	CNVCHR
+
+J.95FD:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	JR	J.966B
+
+;	  Subroutine CR
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$9604:	XOR	A
+	LD	(GRPACX+0),A
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	INC	HL
+	LD	A,(HL)
+	LD	(HL),0
+	AND	A
+	LD	A,(GRPACY+0)
+	JR	Z,J$961B
+	ADD	A,16
+	JR	J$961D
+
+J$961B:	ADD	A,8
+J$961D:	CP	0C0H
+	JR	C,J$9622
+	XOR	A
+J$9622:	LD	(GRPACY+0),A
+	JR	J.966B
+
+J$9627:	LD	C,A			; store character
+J$9628:	LD	HL,I.1CE6
+	CALL	RDVRM
+	EX	DE,HL
+	LD	HL,GRPACY+0
+	CP	(HL)
+	JR	NZ,J.9697
+	INC	HL
+	EX	DE,HL
+	INC	HL
+	CALL	RDVRM
+	EX	DE,HL
+	CP	(HL)
+	JR	NZ,J.9697
+	DEC	HL
+	DEC	HL
+	DEC	HL
+	EX	DE,HL
+	INC	HL
+	CALL	RDVRM
+	EX	DE,HL
+	CP	(HL)
+	JR	NZ,J.96A0
+	INC	HL
+	EX	DE,HL
+	INC	HL
+	CALL	RDVRM
+	EX	DE,HL
+	CP	(HL)
+	JR	NZ,J.96A0
+J.9655:	PUSH	BC
+	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	CALL	SCALXY
+	POP	BC
+	JR	NC,J.966B
+	LD	A,C
+	CALL	C.8188
+	CALL	C.96A7
+J.966B:	LD	HL,I.1CE6
+	LD	A,(GRPACY+0)
+	CALL	WRTVRM
+	INC	HL
+	LD	A,(GRPACY+1)
+	CALL	WRTVRM
+	INC	HL
+	LD	A,(GRPACX+0)
+	CALL	WRTVRM
+	INC	HL
+	LD	A,(GRPACX+1)
+	CALL	WRTVRM
+	POP	IX
+	POP	IY
+	POP	AF
+	POP	AF
+	POP	BC
+	POP	DE
+	POP	HL
+	PUSH	IY
+	PUSH	IX
+	RET
+
+J.9697:	CALL	C.928A			; get SLTWRK entry
+	XOR	A
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	JR	J.9655
+
+J.96A0:	CALL	C.928A			; get SLTWRK entry
+	XOR	A
+	LD	(HL),A
+	JR	J.9655
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.96A7:	PUSH	AF
+	JP	J.81DE
+
+;	  Subroutine BS
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$96AB:	LD	HL,I.1CE6
+	CALL	RDVRM
+	EX	DE,HL
+	LD	HL,GRPACY+0
+	CP	(HL)
+	JR	NZ,J.96EA
+	INC	HL
+	EX	DE,HL
+	INC	HL
+	CALL	RDVRM
+	EX	DE,HL
+	CP	(HL)
+	JR	NZ,J.96EA
+	DEC	HL
+	DEC	HL
+	DEC	HL
+	EX	DE,HL
+	INC	HL
+	CALL	RDVRM
+	EX	DE,HL
+	CP	(HL)
+	JR	NZ,J.96F3
+	INC	HL
+	EX	DE,HL
+	INC	HL
+	CALL	RDVRM
+	EX	DE,HL
+	CP	(HL)
+	JR	NZ,J.96F3
+J.96D8:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	CALL	SCALXY
+	JR	NC,J.966B
+	CALL	C$96FA
+	JR	J.966B
+
+J.96EA:	CALL	C.928A			; get SLTWRK entry
+	XOR	A
+	LD	(HL),A
+	INC	HL
+	LD	(HL),A
+	JR	J.96D8
+
+J.96F3:	CALL	C.928A			; get SLTWRK entry
+	XOR	A
+	LD	(HL),A
+	JR	J.96D8
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$96FA:	CALL	C.928A			; get SLTWRK entry
+	LD	A,(HL)
+	ADD	A,A
+	LD	E,A
+	LD	D,0
+	LD	HL,I$8635
+	ADD	HL,DE
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	DEC	HL
+	EX	DE,HL
+	JP	(HL)
+
+C.970C:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	CALL	C.9CCF
+	CALL	C.9D15
+	RET
+
+C.971B:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	CALL	C.9CCF
+	PUSH	DE
+	LD	A,E
+	CP	0B8H
+	JR	NC,J$9737
+	ADD	A,8
+	LD	E,A
+	CALL	C.9DA7
+	POP	DE
+	CALL	C.9D15
+	RET
+
+J$9737:	POP	DE
+	JP	J.9A2C
+
+C.973B:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+J.9743:	PUSH	AF
+	CALL	C.9CCF
+	POP	AF
+	LD	H,A
+	PUSH	DE
+	LD	A,E
+	CP	0B8H
+	JR	NC,J$975E
+	ADD	A,8
+	LD	E,A
+	LD	A,H
+	CALL	C.9D41
+	CALL	C.9CCF
+	POP	DE
+	CALL	C.9D15
+	RET
+
+J$975E:	POP	DE
+	JP	J.9A2C
+
+C.9762:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	LD	A,C
+	SUB	8
+	LD	C,A
+J.976F:	LD	A,E
+	CP	0B8H
+	JR	NC,J$9783
+	ADD	A,8
+	LD	E,A
+	POP	AF
+	CALL	C.9CCF
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D15
+	RET
+
+J$9783:	POP	AF
+	JP	J.9A2C
+
+C.9787:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	LD	A,C
+	SUB	16
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	POP	AF
+	CALL	C.9CCF
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9DA7
+	RET
+
+C.97A4:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	LD	A,C
+	SUB	8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	LD	H,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	LD	L,A
+	POP	DE
+	CALL	C.9D5E
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	POP	AF
+	CALL	C.9DA7
+	CALL	C.9CCF
+	RET
+
+C.97D4:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	POP	AF
+	CALL	C.9CCF
+	RET
+
+C.97EA:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	CALL	C.9DA7
+	PUSH	DE
+	PUSH	AF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	POP	AF
+	CALL	C.9CCF
+	POP	DE
+	CALL	C.9D15
+	RET
+
+C.9804:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	DE
+	PUSH	AF
+	LD	A,C
+	SUB	16
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	LD	H,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	LD	L,A
+	POP	AF
+	CALL	C.9DA7
+	CALL	C.9CCF
+	POP	DE
+	CALL	C.9D5E
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9DA7
+	RET
+
+C.983B:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	16
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	AF
+	CALL	C.9DA7
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9D41
+	POP	DE
+	CALL	C.9CCF
+J.9867:	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9DA7
+	POP	AF
+	POP	DE
+	CALL	C.9CCF
+	CALL	C.9D15
+	POP	AF
+	JP	J.9743
+
+C.987A:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	16
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	AF
+	CALL	C.9DA7
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9D41
+	POP	DE
+	CALL	C.9CCF
+J.98A6:	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9DA7
+	POP	AF
+	POP	DE
+	CALL	C.9CCF
+	JP	J.976F
+
+C.98B5:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	POP	DE
+	PUSH	AF
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	BC
+	CALL	C.926D
+	LD	A,B
+	LD	L,C
+	POP	BC
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,L
+	CALL	C.9DA7
+	CALL	C.9CCF
+	JP	J.9867
+
+C.98EB:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	POP	DE
+	PUSH	AF
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	BC
+	CALL	C.926D
+	LD	A,B
+	LD	L,C
+	POP	BC
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,L
+	CALL	C.9DA7
+	CALL	C.9CCF
+	JP	J.98A6
+
+C.9921:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	AF
+	CALL	C.9DA7
+	JP	J.9867
+
+C.993D:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	AF
+	CALL	C.9DA7
+	JP	J.98A6
+
+C.9959:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	BC
+	PUSH	DE
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9DA7
+	POP	DE
+	CALL	C.9CCF
+	POP	BC
+	POP	AF
+	JP	J.9743
+
+C.997B:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9DA7
+	POP	DE
+	CALL	C.9CCF
+	JP	J.976F
+
+C.999A:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	16
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	POP	DE
+	PUSH	AF
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	BC
+	CALL	C.926D
+	LD	A,B
+	LD	L,C
+	POP	BC
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,L
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9D41
+	POP	DE
+	CALL	C.9CCF
+	JP	J.9867
+
+C.99E3:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	PUSH	AF
+	PUSH	DE
+	LD	A,C
+	SUB	16
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	POP	DE
+	PUSH	AF
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	BC
+	CALL	C.926D
+	LD	A,B
+	LD	L,C
+	POP	BC
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,L
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9D41
+	POP	DE
+	CALL	C.9CCF
+	JP	J.98A6
+
+J.9A2C:	CALL	C.9D15
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0
+	RET
+
+C.9A35:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	8
+	JR	C,J.9A5B
+	LD	C,A
+	LD	(GRPACX),BC
+	LD	A,E
+	SUB	0B8H
+	JR	NC,J$9A62
+	CALL	C.9DF3
+	CALL	C.9E33
+	JR	C,J.9A5B
+	CALL	C.9E7F
+	CALL	C.9E11
+	RET
+
+J.9A5B:	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),0
+	RET
+
+J$9A62:	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),0
+	CALL	C.9DF3
+	RET
+
+C.9A6C:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	8
+	LD	C,A
+	CALL	C.9DF3
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	(GRPACX),BC
+J$9A83:	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	AF
+	CALL	C.9DF3
+	CALL	C.9E33
+	JR	C,J$9A95
+	CALL	C.9E7F
+	CALL	C.9E11
+J$9A95:	POP	AF
+	CALL	C.9E24
+	RET
+
+C.9A9A:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	(GRPACX),BC
+	JR	J$9A83
+
+C.9AAC:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),2
+	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	16
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9DA7
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9D41
+	POP	DE
+	CALL	C.9CCF
+	RET
+
+C.9AD8:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9DA7
+	POP	DE
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	BC
+	CALL	C.926D
+	LD	A,B
+	LD	L,C
+	POP	BC
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,L
+	CALL	C.9DA7
+	PUSH	AF
+	CALL	C.9CCF
+	POP	AF
+	CALL	C.89F5
+	RET
+
+C.9B0E:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	8
+	LD	C,A
+	CALL	C.9DF3
+	LD	(GRPACX),BC
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.89F5
+	RET
+
+C.9B30:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9DA7
+	LD	A,C
+	SUB	8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	EX	AF,AF'
+	POP	DE
+	CALL	C.9D73			; read character from shadow pattern table
+	CP	86H
+	JR	C,J$9B58
+	CP	0A7H
+	JR	C,J$9B73
+J$9B58:	EX	AF,AF'
+	CP	88H
+	JR	Z,J$9B67
+	CP	8BH
+	JR	Z,J$9B6D
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),12H
+	RET
+
+J$9B67:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),13H
+	RET
+
+J$9B6D:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),14H
+	RET
+
+J$9B73:	EX	AF,AF'
+	CP	88H
+	JR	Z,J$9B82
+	CP	8BH
+	JR	Z,J$9B88
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),07H
+	RET
+
+J$9B82:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),08H
+	RET
+
+J$9B88:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),09H
+	RET
+
+C.9B8E:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	(GRPACX),BC
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9DA7
+	LD	A,C
+	SUB	8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CP	88H
+	JR	Z,J$9BBA
+	CP	8BH
+	JR	Z,J$9BC0
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0BH
+	RET
+
+J$9BBA:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0CH
+	RET
+
+J$9BC0:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0DH
+	RET
+
+C.9BC6:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),0FH
+	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	LD	A,C
+	SUB	16
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9DA7
+	POP	DE
+	CALL	C.9D73			; read character from shadow pattern table
+	PUSH	BC
+	CALL	C.926D
+	LD	A,B
+	LD	L,C
+	POP	BC
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,L
+	CALL	C.9DA7
+	CALL	C.9CCF
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	PUSH	DE
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9D41
+	POP	DE
+	CALL	C.9CCF
+	RET
+
+?.9C0F:	CALL	C.8D19			; get number of display lines
+	CP	L
+	JR	NZ,J$9C1D
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+J$9C1D:	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	PUSH	HL
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),00H
+	INC	HL
+	LD	A,(HL)
+	LD	(HL),00H
+	POP	HL
+	AND	A
+	JR	NZ,J$9C3A
+	PUSH	HL
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J$9C42
+J$9C3A:	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+J$9C42:	CALL	C.8D19			; get number of display lines
+	DEC	A
+	CP	L
+	JR	NZ,J.9C5B
+	PUSH	HL
+	LD	L,01H	; 1 
+	CALL	C.8D5F
+	POP	HL
+	JR	NC,J.9C5B
+	INC	L
+	CALL	C.0908			; new line
+	LD	HL,(CSRY)
+	DEC	L
+	DEC	L
+J.9C5B:	LD	(CSRY),HL
+	RET
+
+?.9C5F:	LD	A,(CNSDFG)
+	PUSH	HL
+	LD	HL,CRTCNT
+	ADD	A,(HL)
+	POP	HL
+	RET
+
+?.9C69:	LD	A,(LINLEN)
+	LD	H,A
+	DEC	L
+	JP	Z,J.9CAF
+	CALL	GETTRM			; is logical line expanded ?
+	JP	NZ,J.9CAF		; nope,
+	PUSH	HL
+	CALL	C.8ED1
+	JR	C,J$9C8E
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),0
+	POP	HL
+	CALL	C.8C93
+	SUB	0FCH
+	RET	NZ
+	LD	(CSRY),HL
+	RET
+
+J$9C8E:	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	(HL),1
+	POP	HL
+	DEC	L
+	CALL	C.8C93
+	SUB	0FCH
+	RET	NZ
+	PUSH	HL
+	INC	L
+	CALL	C.8C93
+	SUB	0FCH
+	POP	HL
+	RET	NZ
+	LD	(CSRY),HL
+	LD	A," "
+	CALL	C.8B12			; write character to screen
+	XOR	A
+	RET
+
+J.9CAF:	POP	DE
+	AND	A
+	LD	H,1
+	RET
+
+J$9CB4:	INC	HL
+	INC	HL
+	AND	A
+	DEC	C
+	JP	M,J.815B		; end of table, finish CHPUT
+	CP	(HL)
+	INC	HL
+	JR	NZ,J$9CB4
+	LD	C,(HL)
+	INC	HL
+	LD	B,(HL)
+	DEC	HL
+	LD	HL,(CSRY)
+	CALL	C$9CCD
+	XOR	A
+	JP	J.815B			; finish CHPUT
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$9CCD:	PUSH	BC
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9CCF:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	PUSH	AF
+	CALL	GETPAT
+	LD	A,(FORCLR)
+	LD	(ATRBYT),A
+	POP	AF
+	POP	BC
+	POP	DE
+	PUSH	DE
+	PUSH	BC
+	CALL	C.9D7C			; write character to shadow pattern table
+	CALL	MAPXYC
+	LD	DE,PATWRK
+	LD	C,8
+J$9CEC:	LD	B,8
+	CALL	FETCHC
+	PUSH	HL
+	PUSH	AF
+	LD	A,(DE)
+J$9CF4:	ADD	A,A
+	PUSH	AF
+	CALL	SETC
+	CALL	C$1636
+	POP	HL
+	JR	C,J$9D03
+	PUSH	HL
+	POP	AF
+	DJNZ	J$9CF4
+J$9D03:	POP	AF
+	POP	HL
+	CALL	STOREC
+	CALL	C.1694
+	JR	C,J$9D11
+	INC	DE
+	DEC	C
+	JR	NZ,J$9CEC
+J$9D11:	POP	BC
+	POP	DE
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9D15:	LD	A,C
+	ADD	A,8
+	JR	C,J$9D1F
+	LD	C,A
+	LD	(GRPACX),A
+	RET
+
+J$9D1F:	XOR	A
+	LD	C,A
+	LD	(GRPACX+0),A
+	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),00H
+	INC	HL
+	LD	A,(HL)
+	LD	(HL),00H
+	AND	A
+	LD	A,E
+	JR	Z,J$9D35
+	ADD	A,16
+	JR	J$9D37
+
+J$9D35:	ADD	A,8
+J$9D37:	CP	0C0H
+	JR	C,J$9D3C
+	XOR	A
+J$9D3C:	LD	E,A
+	LD	(GRPACY+0),A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9D41:	PUSH	DE
+	LD	HL,I.8273
+	SUB	86H
+	LD	E,A
+	LD	D,0
+	ADD	HL,DE
+	POP	DE
+	LD	A,(HL)
+	AND	0C0H
+	CP	40H
+	JR	C,J$9D58
+	JR	Z,J$9D5B
+	LD	A,0EH
+	RET
+
+J$9D58:	LD	A,0CH
+	RET
+
+J$9D5B:	LD	A,0DH
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9D5E:	LD	A,H
+	SUB	86H
+	LD	H,A
+	ADD	A,A
+	ADD	A,A
+	ADD	A,H
+	CP	55H
+	JR	C,J$9D6B
+	SUB	0FAH
+J$9D6B:	LD	H,A
+	LD	A,L
+	SUB	0A1H
+	ADD	A,H
+	ADD	A,0A7H
+	RET
+
+;	  Subroutine read character from shadow pattern table
+;	     Inputs  C = X, E = Y
+;	     Outputs ________________________
+
+C.9D73:	PUSH	HL
+	CALL	C.9D87			; convert graphic position to shadow pattern address
+	CALL	RDVRM
+	POP	HL
+	RET
+
+;	  Subroutine write character to shadow pattern table
+;	     Inputs  C = X, E = Y
+;	     Outputs ________________________
+
+C.9D7C:	PUSH	HL
+	PUSH	AF
+	CALL	C.9D87			; convert graphic position to shadow pattern address
+	POP	AF
+	CALL	WRTVRM
+	POP	HL
+	RET
+
+;	  Subroutine convert graphic position to shadow pattern address
+;	     Inputs  C = X, E = Y
+;	     Outputs ________________________
+
+C.9D87:	PUSH	DE
+	LD	A,E			; Y
+	RRCA
+	RRCA
+	RRCA
+	AND	1FH			; /8
+	LD	L,A			; line
+	LD	A,C			; X
+	RRCA
+	RRCA
+	RRCA
+	AND	1FH			; /8
+	INC	A			; 1 based
+	LD	E,A
+	LD	H,0
+	LD	D,H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL			; line*32
+	ADD	HL,DE
+	EX	DE,HL
+	LD	HL,I.1D00-1		; shadow pattern table, adjust for 1 based
+	ADD	HL,DE
+	POP	DE
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9DA7:	PUSH	AF
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	A,0FCH
+	CALL	C.9D7C			; write character to shadow pattern table
+	CALL	MAPXYC
+	LD	HL,I$9DEB
+	LD	A,C
+	AND	07H
+	LD	C,A
+	ADD	HL,BC
+	LD	A,(HL)
+	LD	E,A
+	CPL
+	LD	D,A
+	LD	B,8
+J$9DC1:	LD	HL,(CLOC)
+	CALL	RDVRM
+	AND	E
+	CALL	WRTVRM
+	LD	A,L
+	AND	0F8H
+	CP	0F8H
+	JR	Z,J$9DDF
+	PUSH	DE
+	LD	DE,8
+	ADD	HL,DE
+	POP	DE
+	CALL	RDVRM
+	AND	D
+	CALL	WRTVRM
+J$9DDF:	CALL	C.1694
+	JR	C,J$9DE6
+	DJNZ	J$9DC1			; next
+J$9DE6:	POP	BC
+	POP	DE
+	POP	HL
+	POP	AF
+	RET
+
+I$9DEB:	DEFB	00H
+	DEFB	80H
+	DEFB	0C0H
+	DEFB	0E0H
+	DEFB	0F0H
+	DEFB	0F8H
+	DEFB	0FCH
+
+C.9DF3:	CALL	C.9DA7
+	LD	A," "
+	CALL	C.9D7C			; write character to shadow pattern table
+	CALL	C.928A			; get SLTWRK entry
+	INC	HL
+	LD	A,(HL)
+	AND	A
+	RET	Z
+	PUSH	DE
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9DA7
+	LD	A," "
+	CALL	C.9D7C			; write character to shadow pattern table
+	POP	DE
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9E11:	LD	HL,I.1CE0
+J$9E14:	PUSH	HL
+	CALL	RDVRM
+	AND	A
+	JR	Z,J$9E22
+	CALL	C.9E24
+	POP	HL
+	INC	HL
+	JR	J$9E14
+
+J$9E22:	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9E24:	LD	BC,(GRPACX)
+	LD	DE,(GRPACY)
+	CALL	C.8188
+	CALL	C.96A7
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9E33:	CALL	C.928A			; get SLTWRK entry
+	LD	(HL),00H
+	LD	A,C
+	SUB	8
+	RET	C
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CP	99H
+	JR	C,J.9E73
+	CP	0A1H
+	JR	C,J.9E52
+	CP	0A6H
+	JR	C,J.9E73
+	JR	Z,J.9E52
+	CP	0FCH
+	JR	C,J.9E73
+J.9E52:	LD	A,C
+	SUB	8
+	JR	C,J.9E73
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CP	02H
+	JR	C,J.9E79
+	CP	0CH
+	JR	C,J.9E73
+	CP	86H
+	JR	C,J.9E79
+	CP	99H
+	JR	C,J.9E73
+	CP	0A7H
+	JR	C,J.9E79
+	CP	0FCH
+	JR	NC,J.9E79
+J.9E73:	LD	(GRPACX),BC
+	XOR	A
+	RET
+
+J.9E79:	LD	A,C
+	ADD	A,8
+	LD	C,A
+	JR	J.9E73
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9E7F:	PUSH	HL
+	LD	HL,I.1CE0
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	CP	0
+	JR	NZ,J$9E99
+J.9E8D:	EX	AF,AF'
+	CALL	WRTVRM
+	INC	HL
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	JP	J.9EAA
+
+J$9E99:	CP	1
+	JR	Z,J$9EB0
+	CP	2
+	JR	Z,J.9E8D
+	CP	3
+	JP	Z,J$9F36
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+J.9EAA:	XOR	A
+	CALL	WRTVRM
+	POP	HL
+	RET
+
+J$9EB0:	EX	AF,AF'
+	CALL	WRTVRM
+	INC	HL
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	CP	2
+	JR	NZ,J$9EDC
+	EX	AF,AF'
+	CALL	WRTVRM
+	INC	HL
+	LD	A,E
+	SUB	8
+	LD	E,A
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	CP	2
+	JR	Z,J.9E8D
+	JR	J.9EAA
+
+J$9EDC:	LD	A,E
+	SUB	8
+	LD	E,A
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	CP	2
+	JR	NZ,J.9EAA
+	EX	AF,AF'
+	CALL	WRTVRM
+	INC	HL
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,C
+	SUB	8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	CP	1
+	JR	Z,J$9F0F
+	LD	A,C
+	ADD	A,16
+	LD	C,A
+	LD	A,E
+	SUB	8
+	LD	E,A
+	JR	J.9EAA
+
+J$9F0F:	EX	AF,AF'
+	CALL	WRTVRM
+	INC	HL
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	PUSH	AF
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	LD	A,E
+	SUB	8
+	LD	E,A
+	POP	AF
+	CP	1
+	JP	NZ,J.9EAA
+	PUSH	AF
+	LD	A,C
+	SUB	8
+	LD	C,A
+	POP	AF
+	JP	J.9E8D
+
+J$9F36:	EX	AF,AF'
+	PUSH	BC
+	CALL	C.926D
+	LD	A,B
+	CALL	WRTVRM
+	INC	HL
+	LD	A,C
+	CALL	WRTVRM
+	POP	BC
+	INC	HL
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	CP	02H	; 2 
+	JP	NZ,J$9F8A
+	EX	AF,AF'
+	CALL	WRTVRM
+	INC	HL
+	LD	A,C
+	SUB	8
+	LD	C,A
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	WRTVRM
+	INC	HL
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	C.9FBF
+	PUSH	AF
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	LD	A,E
+	SUB	8
+	LD	E,A
+	POP	AF
+	CP	1
+	JP	NZ,J.9EAA
+	EX	AF,AF'
+	CALL	WRTVRM
+	INC	HL
+	JP	J.9EAA
+
+J$9F8A:	LD	A,E
+	ADD	A,8
+	LD	E,A
+	LD	A,C
+	SUB	8
+	LD	C,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	WRTVRM
+	INC	HL
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	LD	A,E
+	SUB	8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CP	0FCH
+	JP	NZ,J.9EAA
+	LD	A,E
+	ADD	A,8
+	LD	E,A
+	CALL	C.9D73			; read character from shadow pattern table
+	CALL	WRTVRM
+	INC	HL
+	LD	A,E
+	SUB	8
+	LD	E,A
+	LD	A,C
+	ADD	A,8
+	LD	C,A
+	JP	J.9EAA
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9FBF:	PUSH	BC
+	LD	C,A
+	EX	AF,AF'
+	CALL	C.9248
+	POP	BC
+	RET
+
+J$9FC7:	LD	A,0C9H
+	LD	(H.PINL+0),A
+	LD	(H.SCRE+0),A
+	RET
+
+;	  Subroutine H.SCRE handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.9FD0:	PUSH	AF
+	LD	A,(CONLO)
+	CP	2			; SCREEN2
+	JR	NZ,J$9FFE		; nope, quit
+	POP	AF
+	EXX
+	LD	DE,I.8294
+	LD	HL,I.824B
+	LD	B,12
+J$9FE2:	LD	A,(DE)
+	RRCA
+	RRCA
+	CP	(HL)			; 'check' ok ?
+	JR	NZ,J$9FC7		; nope, disable PINLIN and SCREEN handler and quit
+	INC	DE
+	INC	HL
+	DJNZ	J$9FE2
+	LD	HL,I.1D00		; shadow pattern table (free VRAM arewa)
+	LD	BC,3*256
+	LD	A,20H
+	CALL	FILVRM			; initialize shadow pattern table
+	EXX
+	RET
+
+?.9FF9:	LD	A,(D$2E53)
+	LD	C,B
+	LD	B,E
+J$9FFE:	POP	AF
+	RET
+
+	END
