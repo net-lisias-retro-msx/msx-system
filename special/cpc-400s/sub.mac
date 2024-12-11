@@ -212,11 +212,11 @@ I$FCA6	EQU	0FCA6H	; ----I
 KANAST	EQU	0FCACH	; --SL-
 KANAMD	EQU	0FCADH	; --SL-
 ; hangul mode
-; 0	hangul in TEXT2 mode
-; 1	hangul in TEXT2 mode, no LPTOUT/CHGET handling
-; 2	hangul in TEXT2 mode
-; 3	hangul in GRAPHIC5 mode, 80 colums
-; 4	hangul in GRAPHIC5 mode, 64 colums
+; 0	hangul version 1, hangul in TEXT2 mode
+; 1	hangul version 1, hangul in TEXT2 mode, no LPTOUT/CHGET handling
+; 2	hangul version 2, hangul in TEXT2 mode
+; 3	hangul version 2, hangul in GRAPHIC5 mode, 80 columns
+; 4	hangul version 2, hangul in GRAPHIC5 mode, 64 columns
 SCRMOD	EQU	0FCAFH	; --SL-
 D.FCB0	EQU	0FCB0H	; --SL-
 D.FCB2	EQU	0FCB2H	; --SL-
@@ -231,8 +231,8 @@ SLTWRK	EQU	0FD09H	; --SLI
 ;                                       b5       = memory disk disabled
 ;                                       b6       = memory disk initialized
 
-; SLTWRK+3                              b4       = display mode
-;                                       b2       = printer mode
+; SLTWRK+3                              b6       = printer mode
+;                                       b4       = hangul version (0 = 1, 1 = 2)
 ;                                       b1       = character mode
 ;                                       b0       = firmware mode
 ; SLTWRK+4                              b7-b0    = slot id hangul1 ROM
@@ -946,30 +946,25 @@ C.0336:	LD	HL,I$29F6
         LD	A,02H	; 2 
         OUT	(0D9H),A
         LD	HL,I$050A
-        LD	B,08H	; 8 
+        LD	B,8
 J$0387:	IN	A,(0D9H)
         CP	(HL)
         JR	NZ,J$0391
-;
         INC	HL
         DJNZ	J$0387
-;
         RES	0,C
 J$0391:	IN	A,(0C0H)
         CP	0FFH
         JR	Z,J$0399
-;
         RES	2,C
 J$0399:	IN	A,(0F7H)
         AND	77H	; "w"
         CP	77H	; "w"
         JR	Z,J$03A3
-;
         RES	3,C
 J$03A3:	IN	A,(0C8H)
         CP	0FFH
         JR	Z,J$03AB
-;
         RES	4,C
 J$03AB:	XOR	A
         OUT	(81H),A
@@ -989,12 +984,10 @@ J$03AB:	XOR	A
 I$03C0:	AND	3FH	; "?"
         CP	05H	; 5 
         JR	NZ,J$03C8
-;
         RES	5,C
 J$03C8:	IN	A,(0BBH)
         CP	0FFH
         JR	Z,J$03D0
-;
         RES	6,C
 J$03D0:	LD	A,C
         OUT	(0F5H),A
@@ -1168,28 +1161,31 @@ J$04E3:	LD	DE,I.F406
         POP	DE
         JP	J$1FFC			; japanese MSX2: jp 1FFF
 
-I$04FF:	LD	A,(BC)
-I$0500:	DEFB	0,0
-        INC	B			; japanese MSX2: 01
-        RLCA				; japanese MSX2: 0D
-        LD	(BC),A			; japanese MSX2: 01
-        RRCA
-        INC	B
-        INC	B			; japanese MSX2: 07
-        INC	BC
-        NOP				; japanese MSX2: FF
-I$050A:	LD	B,B			; japanese MSX2: 00
-        ADD	HL,BC			; japanese MSX2: 40
-        RST	38H			; japanese MSX2: 20
-        DJNZ	J$0517
-;
-        INC	B
-        LD	(BC),A
-        LD	BC,I$E5C5
-C$0512	EQU	$-2
+I$04FF: DEFB    0AH
+	DEFB	0
+        DEFB    0
+        DEFB    4			; japanese MSX2: 01
+        DEFB    39 MOD 16		; japanese MSX2: 0D
+        DEFB    39 / 16			; japanese MSX2: 01
+        DEFB    15
+        DEFB    4
+        DEFB    4			; japanese MSX2: 07
+        DEFB    3
+        DEFB    0			; japanese MSX2: FF
+
+I$050A: DEFB    40H			; japanese MSX2: 00
+        DEFB    09H			; japanese MSX2: 40
+        DEFB    0FFH			; japanese MSX2: 20
+        DEFB    10H
+        DEFB    08H
+        DEFB    04H
+        DEFB    02H
+        DEFB    01H
+
+C$0512:	PUSH    BC
+        PUSH    HL
         IN	A,(0A8H)
         AND	03H	; 3 
-J$0517	EQU	$-1
         LD	C,A
         LD	B,00H
         LD	HL,EXPTBL
@@ -1640,9 +1636,8 @@ C$0701:	LD	A,(D.F3E0)
 C.0714:	LD	A,(D.F3E9)
         LD	E,A
         LD	HL,(D.F928)
-        LD	BC,I$2000
+        LD	BC,2000H
 J$071E:	CALL	C.0626
-;
         LD	A,0D1H
         JR	C,J$0727
 ;
@@ -1946,10 +1941,10 @@ J.0881:	LD	A," "
         CALL	C.0977                  ; fill VRAM
         CALL	C$08C1
         LD	HL,LINTTB
-        LD	B,24
-J$088E:	LD	(HL),B
+        LD	B,24                    ; number of lines = 24
+J$088E:	LD	(HL),B                  ; line is not extended
         INC	HL
-        DJNZ	J$088E
+        DJNZ	J$088E                  ; next line
         JP	J$0571
 
 ;	  Subroutine __________________________
@@ -3041,12 +3036,9 @@ J$0E0D:	INC	DE
 ;
 ;	-----------------
 J$0E0F:	CALL	C.0F00
-;
         SUB	L
         RET	C
-;
         JP	Z,J.0EA9
-;
         PUSH	HL
         PUSH	AF
         LD	C,A
@@ -3627,12 +3619,12 @@ C$1081:	PUSH	AF
         JR	Z,J$108D                ; yep, normal
         LD	A,(RG9SAV)
         BIT	3,A                     ; IL = 1 ?
-        JR	NZ,J$1091               ; yep,
+        JR	NZ,J$1091               ; yep, initialize hangul mode from screen width
 J$108D:	POP	AF
         JP	C.09BF                  ; S.CHGMDP
 
 J$1091:	LD	A,E                     ; screen width
-        CP	65H                     ; >100 ?
+        CP	65H                     ; >100 ? BUG, should be 64+1
         LD	IX,I.0186               ; initialize hangul mode 3
         JR	NC,J$109E
         LD	IX,I.0189               ; initialize hangul mode 4
@@ -4434,7 +4426,7 @@ J.1471:	SCF
 J$1474:	PUSH	DE
         PUSH	HL
         LD	HL,(D.F3D5)
-        LD	DE,I$0500
+        LD	DE,0500H
         ADD	HL,DE
         EX	DE,HL
         POP	HL
@@ -4814,17 +4806,17 @@ I$1645:	LD	C,01H	; 1
         RET
 
 C.1649:	EI
-        LD	DE,I$1660
-        PUSH	HL
+        LD	DE,I$1660               ; memory disk CALL statements
+        PUSH	HL                      ; store BASIC pointer
         LD	HL,I.FD89
-        CALL	C.16AD
-        POP	HL
-        RET	C
+        CALL	C.16AD                  ; find statement
+        POP	HL                      ; restore BASIC pointer
+        RET	C                       ; not found, quit
         SCF
         RET	NZ
         CALL	C.165E
         EI
-        AND	A
+        AND	A                       ; CALL statement recognized
         RET
 
 ;	  Subroutine __________________________
@@ -4848,15 +4840,15 @@ I$1660: DEFB    "MEMINI",0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$1683:	PUSH	AF
-        PUSH	HL
-        LD	DE,I$1699
-        CALL	C.16AD
+J$1683:	PUSH	AF                      ; store GET/PUT flag
+        PUSH	HL                      ; store BASIC pointer
+        LD	DE,I$1699               ; GET/PUT statements
+        CALL	C.16AD                  ; find statement
         JR	C,J$1695
-        POP	AF
-        POP	AF
+        POP	AF                      ; discard BASIC pointer
+        POP	AF                      ; restore GET/PUT flag
         DEC	HL
-        CALL	C.165E
+        CALL	C.165E                  ; execute statement
         AND	A
         RET
 
@@ -4872,54 +4864,45 @@ I$1699: DEFB    0CBH,0
         DEFB    "HAN",0
         DEFW    C.2195
         DEFB    0FFH
-;
-;	  Subroutine __________________________
+
+;	  Subroutine find statement in table
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.16AD:	PUSH	HL
+
+C.16AD:	PUSH	HL                      ; store BASIC pointer
         LD	A,(DE)
-        INC	A
-        JR	Z,J$16C6
-;
-        CALL	C.16C9
-;
-        JR	Z,J$16BD
-;
+        INC	A                       ; end of table ?
+        JR	Z,J$16C6                ; yep, quit with Cx set
+        CALL	C.16C9                  ; compare statement name
+        JR	Z,J$16BD                ; found,
         INC	DE
         INC	DE
         INC	DE
         POP	HL
         JR	C.16AD
-;
-;	-----------------
+
 J$16BD:	LD	A,(HL)
-        EX	(SP),HL
+        EX	(SP),HL                 ;
         EX	DE,HL
         INC	HL
         LD	E,(HL)
         INC	HL
         LD	D,(HL)
-        AND	A
-I$16C5:	JR	C,J.16FE
-J$16C6	EQU	$-1
-;
+        AND	A                       ; Cx clear
+        DEFB    038H
+J$16C6:	SCF
         POP	HL
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.16C9:	LD	A,(DE)
         OR	A
         RET	Z
-;
         CP	(HL)
         JR	NZ,J.16D3
-;
         INC	DE
         INC	HL
         JR	C.16C9
@@ -5216,21 +5199,20 @@ C.1825:	CALL	C.05FC
         LD	D,(HL)
         POP	HL
         RET
-;
-;	-----------------
+
 J$1833:	CP	0C5H                    ; SCREEN token ?
         JP	Z,J$1783
         CP	0CBH                    ; TIME token ?
         JP	Z,J$188A
         CP	0C0H                    ; BEEP token ?
         JP	Z,J$19A6
-        LD	DE,I$184F               ; set statements
+        LD	DE,I$184F               ; SET statements
         CALL	C$2DD2
-        JP	C,J.0540
+        JP	C,J.0540                ; not found,
         DEC	HL
-        RST	10H
+        RST	10H                     ; get BASIC character
         PUSH	DE
-        RET
+        RET                             ; execute statement
 
 I$184F: DEFB    "PAGE",0
         DEFW    C.1FB1
@@ -5447,59 +5429,44 @@ C.196C:	PUSH	BC
         BIT	4,B
         POP	BC
         RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.1974:	LD	A,(HL)
         INC	HL
-        SUB	30H	; "0"
+        SUB	"0"
         JR	C,J.197D
-;
-        CP	0AH	; 10 
+        CP	9+1
         RET	C
-;
 J.197D:	JP	J.0546
-;
-;	-----------------
-?.1980:	CP	2CH	; ","
+
+C.1980:	CP	","
         JR	Z,J$198B
-;
         XOR	A
         CALL	C.19EC
-;
         DEC	HL
         RST	10H
-;
         RET	Z
-;
 J$198B:	RST	08H
-;
-        INC	L
+        DEFB    ','
         RST	28H
-;
         RET	NZ
-;
         DEC	A
-        CP	04H	; 4 
+        CP	3+1
         JR	NC,J.197D
-;
         PUSH	AF
         CALL	C.1CF7                  ; select RP-501 bank 2
-;
         LD	B,11                    ; nibble = 11
         CALL	C.1CD2                  ; read nibble from RP-501, next nibble
-        AND	0CH	; 12 
+        AND	0CH                     ; clear b1,b0
         LD	C,A
         POP	AF
         OR	C
         DEC	B
         JP	C.1A59                  ; write nibble to RP-501
-;
-;	-----------------
+
 J$19A6:	CALL	C.1CF7                  ; select RP-501 bank 2
         LD	B,10                    ; nibble = 10
         CALL	C.1CD2                  ; read nibble from RP-501, next nibble
@@ -5507,7 +5474,6 @@ J$19A6:	CALL	C.1CF7                  ; select RP-501 bank 2
         RST	10H
         CP	2CH	; ","
         JR	Z,J$19C8
-;
         RST	28H
 ;
         DEC	A
@@ -6710,21 +6676,16 @@ J$1F0E:	PUSH	HL                      ; store BASIC pointer
         CALL	C.09BF                  ; S.CHGMDP
         LD	A,(D.F3B0)
         LD	E,A
-        CALL	C.2033
+        CALL	C.2033                  ; calculate CLMLST
         POP	HL
         DEC	HL
-        RST	10H
-;
-        RET	Z
-;
+        RST	10H                     ; end of statement ?
+        RET	Z                       ; yep, quit
 J$1F1D:	RST	08H
-;
-        INC	L
+        DEFB    ','
         CP	2CH	; ","
         JR	Z,J$1F3A
-;
         RST	28H
-;
         CP	04H	; 4 
         JP	NC,J.0546
 ;
@@ -6886,42 +6847,42 @@ J$1FD2:	LD	(D.FAF5),DE
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$1FDF:	JP	Z,J.0546
+J$1FDF:	JP	Z,J.0546                ; end of statement,
         LD	A,(D.FCB0)
-        AND	A
+        AND	A                       ; screen mode 0 ?
         LD	A,E
-        JR	Z,J$1FEE
-        CP	32+1
-        JP	NC,J.0546
-J$1FEE:	CP	40+1
-        JR	C,J$1FF7
-        CP	80+1
-        JP	NC,J.0546
+        JR	Z,J$1FEE                ; yep,
+        CP	32+1                    ; screen width valid ?
+        JP	NC,J.0546               ; nope,
+J$1FEE:	CP	40+1                    ; screen width > 40 ?
+        JR	C,J$1FF7                ; nope,
+        CP	80+1                    ; screen width valid ?
+        JP	NC,J.0546               ; nope,
 J$1FF7:	LD	A,(D.F3B0)
-        CP	E
-        RET	Z
-J$1FFC:	CALL	C$2D48
+        CP	E                       ; change screen width ?
+        RET	Z                       ; nope, quit
+J$1FFC:	CALL	C$2D48                  ; clear screen
         LD	A,E
-I$2000:	LD	(D.F3B0),A
-        CALL	C.2033
+	LD	(D.F3B0),A              ; update screen width
+        CALL	C.2033                  ; calculate CLMLST
         LD	A,(D.FCB0)
-        DEC	A
+        DEC	A                       ; screen mode 1 ?
         LD	A,E
-        JR	NZ,J$2014
+        JR	NZ,J$2014               ; nope,
         LD	(D.F3AF),A
         LD	A,12
-        RST	18H
+        RST	18H                     ; clear screen
         RET
 
 J$2014:	LD	C,40+1
         LD	A,(D.F3AE)
-        CP	C
+        CP	C                       ; current screen mode TEXT0 ?
         LD	A,E
-        LD	(D.F3AE),A
-        PUSH	AF
+        LD	(D.F3AE),A              ; update screen width
+        PUSH	AF                      ; store flag
         LD	A,12
-        RST	18H
-        POP	AF
+        RST	18H                     ; clear screen
+        POP	AF                      ; restore flag
         JR	C,J$2028
         CP	C
         RET	NC
@@ -6936,14 +6897,13 @@ J$2028:	CP	C
         POP	AF                      ; restore screen width
         LD	E,A
 
-;	  Subroutine __________________________
+;	  Subroutine calculate CLMLST
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.2033:	SUB	0EH	; 14 
+
+C.2033:	SUB	14
         JR	NC,C.2033
-;
-        ADD	A,1CH
+        ADD	A,14+14
         CPL
         INC	A
         ADD	A,E
@@ -9221,12 +9181,12 @@ C.2AE4:	CALL	C.2B94                  ; store SLTWRK+3, check end of statement
         LD	A,(LINWRK+0)
         AND	0F0H
         OR	B
-        LD	(LINWRK+0),A            ; update b0
+        LD	(LINWRK+0),A            ; update b0 (firmware flag)
 J$2AFF:	POP	AF                      ; restore end of statement
         JP	Z,J.2B60                ; end of statement, update SLTWRK+3 and RP-501
 J$2B03:	RST	08H
         DEFB    ","                     ; check for ,
-        CALL	C.2B9D                  ; evaluate display operand,printer operand
+        CALL	C.2B9D                  ; evaluate hangul version operand,printer operand
 
 J.2B08:	LD	B,13                    ; nibble = 13
         CALL	C.1CD2                  ; read nibble from RP-501, next nibble
@@ -9240,7 +9200,7 @@ J.2B08:	LD	B,13                    ; nibble = 13
         LD	A,(LINWRK+0)
         RRC	A
         RRC	A
-        AND	0CH                     ; to b3,b2
+        AND	0CH                     ; hangul version to b3,b2
         OR	C
         DEC	B                       ; nibble = 3
         CALL	C.1A59                  ; write nibble to RP-501
@@ -9249,8 +9209,8 @@ J.2B08:	LD	B,13                    ; nibble = 13
         RES	2,A                     ; clear b2
         LD	C,A                     ; store b3,b1,b0
         LD	A,(LINWRK+0)
-        BIT	0,A
-        JR	Z,J$2B3B
+        BIT	0,A                     ; firmware flag set ?
+        JR	Z,J$2B3B                ; nope,
         SET	2,C                     ; update b2
 J$2B3B:	LD	A,C
         DEC	B                       ; nibble = 9
@@ -9264,7 +9224,7 @@ J$2B3B:	LD	A,C
         RLC	A
         RLC	A
         RLC	A
-        AND	0CH                     ; to b3,b2
+        AND	0CH                     ; printer mode to b3,b2
         OR	C
         DEC	B                       ; nibble = 11
         CALL	C.1A59                  ; write nibble to RP-501
@@ -9287,8 +9247,8 @@ C.2B65:	CALL	C.2B94                  ; store SLTWRK+3, check end of statement
         PUSH	AF                      ; store end of statement
         CP	1+1                     ; valid character size ?
         JP	NC,J.0546               ; nope,
-        RLCA	                        ; to b1
-        AND	02H
+        RLCA
+        AND	02H	                ; to b1
         LD	B,A
         LD	A,(LINWRK+0)
         AND	0F1H
@@ -9298,10 +9258,10 @@ C.2B65:	CALL	C.2B94                  ; store SLTWRK+3, check end of statement
         JP	Z,J.2B60                ; end of statement, update SLTWRK+3 and RP-501
 J$2B87:	RST	08H
         DEFB    ","                     ; check for ,
-        CALL	C.2B9D                  ; evaluate display operand,printer operand
-        AND	30H                     ; b5,b4 display mode
-        JP	Z,J$2D1B                ; display mode 0
-        JP	J$2D31                  ; display mode 1
+        CALL	C.2B9D                  ; evaluate hangul version operand,printer operand
+        AND	30H                     ; b5,b4 hangul version
+        JP	Z,J$2D1B                ; hangul version 1
+        JP	J$2D31                  ; hangul version 2
 
 ;	  Subroutine store SLTWRK+3, check end of statement
 ;	     Inputs  ________________________
@@ -9313,14 +9273,14 @@ C.2B94:	LD	A,(SLTWRK+3)
         RST	10H                     ; end of statement ?
         RET
 
-;	  Subroutine evaluate display operand,printer operand
+;	  Subroutine evaluate hangul version operand,printer operand
 ;	     Inputs  ________________________
-;	     Outputs A = b4 (display), b2 (printer)
+;	     Outputs A = b4 (hangul version), b6 (printer)
 
 C.2B9D:	CP	","                     ; next operand ?
         JR	Z,J$2BBD                ; yep,
         RST	28H                     ; evaluate byte operand
-        CP	1+1                     ; valid display value ?
+        CP	1+1                     ; valid hangul version value ?
         JP	NC,J.0546               ; nope,
         RLC	A
         RLC	A
@@ -9341,7 +9301,7 @@ J$2BBD:	RST	08H
         CP	1+1                     ; valid printer value ?
         JP	NC,J.0546               ; nope,
         RRC	A
-        RRC	A                       ; to b2
+        RRC	A                       ; to b6
         LD	B,A
         LD	A,(LINWRK+0)
         AND	3FH
@@ -9480,12 +9440,12 @@ J$2C78:	POP	HL
         LD	(TXTATR+1),A            ; clear hangul double byte
         LD	HL,6A00H
 J$2C8B:	CALL	C$2CA1                  ; read from VRAM (16 bit)
-        AND	A
-        JR	Z,J$2C96
-        LD	(DE),A
+        AND	A                       ; end of string ?
+        JR	Z,J$2C96                ; yep,
+        LD	(DE),A                  ; put in LINWRK
         INC	DE
         INC	HL
-        DJNZ	J$2C8B
+        DJNZ	J$2C8B                  ; next
 J$2C96:	INC	B
         DEC	DE
         POP	HL
@@ -9526,7 +9486,7 @@ J.2CB8:	XOR	A                       ; screen mode = 0
 J$2CBC:	CP	9+1                     ; korean screen mode ?
         JP	NC,J.0546               ; nope, illegal function call
         PUSH	HL                      ; store BASIC pointer
-        CALL	C$2D03                  ; change to korean screen mode
+        CALL	C$2D03                  ; initialize hangul mode 3
         POP	HL                      ; restore BASIC pointer
         DEC	HL
         RST	10H                     ; end of statement ?
@@ -9570,11 +9530,11 @@ J$2CFA:	RST	08H
         JP	NC,J.0546               ; nope, illegal function call
         RET
 
-;	  Subroutine change to korean screen mode
+;	  Subroutine initialize hangul mode 3
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$2D03:	LD	IX,I.0186               ; change to korean screen mode (80 columns)
+C$2D03:	LD	IX,I.0186               ; initialize hangul mode 3
         CALL	CALSLT
         RET
 
@@ -9584,7 +9544,7 @@ I$2D0B: DEFB    "HAN",0
         DEFW    C.2AE4
         DEFB    0FFH
 
-;	  Subroutine display mode 0
+;	  Subroutine hangul version 1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -9592,9 +9552,9 @@ J$2D1B:	PUSH	HL                      ; store BASIC pointer
         LD	A,12
         RST	18H                     ; clear screen
         LD	A,(KANAMD)
-        CP	2                       ; hangul mode 0 or 1 ?
+        CP	2                       ; hangul mode 0 or 1 (hangul version 1) ?
         JR	C,J.2D2E                ; yep, quit
-        CP	4+1                     ; illgeal hangul mode ?
+        CP	4+1                     ; illegal hangul mode ?
         JR	NC,J.2D2E               ; yep, quit
         XOR	A
         LD	(KANAMD),A              ; hangul mode 2-4, hangul mode = 0
@@ -9602,7 +9562,7 @@ J.2D2E:	POP	HL                      ; restore BASIC pointer
         AND	A                       ; statement recognized
         RET
 
-;	  Subroutine display mode 1
+;	  Subroutine hangul version 2
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -9610,7 +9570,7 @@ J$2D31:	PUSH	HL                      ; store BASIC pointer
         LD	A,12
         RST	18H                     ; clear screen
         LD	A,(KANAMD)
-        CP	2                       ; hangul mode 0 or 1 ?
+        CP	2                       ; hangul mode 0 or 1 (hangul version 1) ?
         JR	C,J.2D42                ; yep,
         CP	4+1                     ; illegal hangul mode ?
         JR	NC,J.2D42               ; yep,
@@ -9621,7 +9581,7 @@ J$2D45:	POP	HL                      ; restore BASIC pointer
         AND	A                       ; statement recognized
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine hangul patch, clear screen after width change
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -9642,7 +9602,7 @@ J.2D58:	LD	A,12
         POP	HL
         RET
 
-; hangul mode 4
+; currently hangul mode 4
 
 J$2D60:	LD	A,E
         CP	64+1                    ; screen width > 64 ?
@@ -9651,16 +9611,16 @@ J$2D60:	LD	A,E
         PUSH	AF                      ; store function key display flag
         XOR	A
         LD	(CNSDFG),A              ; function key display = off
-        LD	IX,I.0186               ; change to korean screen mode
+        LD	IX,I.0186               ; initialize hangul mode 3
         CALL	CALSLT
         POP	AF
         LD	(CNSDFG),A              ; restore function key display flag
-        JR	J.2D58                  ; yep, clear screen and quit
+        JR	J.2D58                  ; clear screen and quit
 
-;	  Subroutine hangul mode 3
+;	  Subroutine currently hangul mode 3
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$2D7A:	LD	A,E
         CP	64+1                    ; screen width > 64 ?
         RET	NC                      ; yep, quit
@@ -9668,7 +9628,7 @@ C$2D7A:	LD	A,E
         PUSH	AF                      ; store function key display flag
         XOR	A
         LD	(CNSDFG),A              ; function key display = off
-        LD	IX,I.0189
+        LD	IX,I.0189               ; change to hangul mode 4
         CALL	CALSLT
         POP	AF
         LD	(CNSDFG),A              ; restore function key display flag
@@ -9725,13 +9685,13 @@ C$2DB4:	LD	A,3
         EI
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine hangul patch, extend SET statements
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$2DD2:	CALL	C.16AD                  ; find statement
-        RET	NC                      ; yep, quit
-        LD	DE,I$2D0B               ; hangul statements
+        RET	NC                      ; found, quit
+        LD	DE,I$2D0B               ; hangul SET statements
         CALL	C.16AD                  ; find statement
         RET
 

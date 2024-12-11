@@ -15,7 +15,7 @@
         .Z80
         ASEG
         ORG	04000H
-;
+
 RDSLT	EQU	000CH	; -C---
 OUTDO	EQU	0018H
 CALSLT	EQU	001CH	; -C--I
@@ -49,7 +49,7 @@ PUTPNT	EQU	0F3F8H	; ---L-
 GETPNT	EQU	0F3FAH	; --SL-
 LPTPOS	EQU	0F415H	; --S--
 CURLIN	EQU	0F41CH	; ---L-
-I.F55D	EQU	0F55DH	; ----I
+BUFMIN	EQU	0F55DH	; ----I
 BUF	EQU	0F55EH	; --S-I
 TTYPOS	EQU	0F661H	; --S--
 AUTFLG	EQU	0F6AAH	; ---L-
@@ -83,11 +83,11 @@ CSRSW	EQU	0FCA9H	; --SL-
 CSTYLE	EQU	0FCAAH	; --SL-
 KANAMD	EQU	0FCADH
 ; hangul mode
-; 0	hangul in TEXT2 mode
-; 1	hangul in TEXT2 mode, no LPTOUT/CHGET handling
-; 2	hangul in TEXT2 mode
-; 3	hangul in GRAPHIC5 mode, 80 colums
-; 4	hangul in GRAPHIC5 mode, 64 colums
+; 0	hangul version 1, hangul in TEXT2 mode
+; 1	hangul version 1, hangul in TEXT2 mode, no LPTOUT/CHGET handling
+; 2	hangul version 2, hangul in TEXT2 mode
+; 3	hangul version 2, hangul in GRAPHIC5 mode, 80 columns
+; 4	hangul version 2, hangul in GRAPHIC5 mode, 64 columns
 SCRMOD	EQU	0FCAFH	; --SL-
 OLDSCR	EQU	0FCB0H	; --S--
 GRPACX	EQU	0FCB7H	; --SL-
@@ -99,6 +99,7 @@ SLTWRK	EQU	0FD09H
 ; +0	? flag
 ; +1	
 ; +2	hangul get pointer in keyboard
+; +6	slotid of hangul3 ROM (0 if not found)
 
 PROCNM	EQU	0FD89H	; ----I
 
@@ -144,7 +145,7 @@ RG9SAV	EQU	0FFE8H	; --SL-
 ?.4038:	JP	J$40DC			; hangul CHSNS
 ?.403B:	JP	J$6516
 ?.403E:	JP	C.6547
-?.4041:	JP	C.4EC7			; ?? hangul double byte
+?.4041:	JP	C.4EC7			; convert hangul double byte in non-block mode to VRAM buffer 6A00H
 ?.4044:	JP	C.7C4D
 
 ?.4047:	DEFB	0,0,0
@@ -153,7 +154,7 @@ RG9SAV	EQU	0FFE8H	; --SL-
 ?.404D:	JP	C.41A2			; hangul3 8036 subroutine
 ?.4050:	JP	J$4092			; signal change function key definition
 ?.4053:	JP	J$4095			; function key handler for hangul mode 2-4
-?.4056:	JP	C.6371
+?.4056:	JP	C.6371			; write pattern to screen (with interlace support)
 I$4059:	JP	J$4098			; CHPUT handler
 I$405C:	JP	J$409B			; DISCSR handler
 I$405F:	JP	J$409E			; ERACSR handler
@@ -172,7 +173,7 @@ J$4083:	JP	J$44FC			; initialize hangul mode 4 (64 columns)
 J$4086:	JP	J$5D21			; clear text screen hangul
 J$4089:	JP	C.41DA			; read from VRAM (16 bit)
 J$408C:	JP	C.41C2			; write to VRAM (16 bit)
-J$408F:	JP	C.4EC7			; ?? hangul double byte
+J$408F:	JP	C.4EC7			; convert hangul double byte in non-block mode to VRAM buffer 6A00H
 
 J$4092:	JP	J$67BD			; signal change function key definition
 J$4095:	JP	J$68F6			; function key handler for hangul mode 2-4
@@ -797,7 +798,7 @@ I$43E9:	DEFB	"HANON",0
 ;	     Outputs ________________________
 
 C.4404:	LD	A,(KANAMD)
-	CP	2			; hangul mode 0 or 1 ?
+	CP	2			; hangul mode 0 or 1 (hangul version 1) ?
 	JR	C,J$440E		; yep, hangul mode 0
 	CP	4+1			; illegal hangul mode ?
 	RET	C			; nope, quit with Cx (syntax error)
@@ -810,7 +811,7 @@ J$440E:	XOR	A			; clear Cx (statement recognized)
 ;	     Outputs ________________________
 
 C.4413:	LD	A,(KANAMD)
-	CP	2			; hangul mode 0 or 1 ?
+	CP	2			; hangul mode 0 or 1 (hangul version 1) ?
 	JR	C,J$441D		; yep, switch to hangul mode 1
 J$441A:	CP	4+1			; illegal hangul mode ?
 	RET	C			; nope, quit with Cx (syntax error)
@@ -866,6 +867,10 @@ C.4452:	LD	A,0F7H
 	LD	(H.LPTO+2),HL
 	RET
 
+;	  Subroutine initialize hangul mode 2
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 J$4470:	PUSH	HL			; store BASIC pointer
 	LD	A,(RG9SAV)
 	AND	0F7H
@@ -881,7 +886,7 @@ J$4483:	LD	A,2
 	AND	A			; reset Cx
 	RET
 
-;	  Subroutine change to korean screen mode (80 columns)
+;	  Subroutine initialize hangul mode 3 (80 columns)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -927,7 +932,7 @@ J$4499:	LD	A,15
 	AND	A			; statement recognized
 	RET
 
-;	  Subroutine change to korean screen mode (64 columns)
+;	  Subroutine initialize hangul mode 4 (64 columns)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1260,7 +1265,7 @@ C$46C9:	PUSH	IX
 ;	  Subroutine setup for screen mode 6 (without 212 lines)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$46D1:	PUSH	IX
 	LD	IX,I$0C80+3		; setup for screen mode 6 (without 212 lines)
 	JR	J.46DF
@@ -1276,19 +1281,16 @@ J.46DF:	CALL	C.029B			; EXTROM
 	RET
 
 I$46E5:	JR	Z,J$46E7
-;
 J$46E7:	LD	E,00H
 	LD	C,L
 	LD	D,E
 	LD	E,B
 	JR	NZ,J$4730
-;
 	LD	B,C
 	LD	D,E
 	LD	C,C
 	LD	B,E
 	JR	NZ,J$476A
-;
 	LD	H,L
 	LD	(HL),D
 	LD	(HL),E
@@ -1296,11 +1298,9 @@ J$46E7:	LD	E,00H
 J$46F8:	LD	L,A
 	LD	L,(HL)
 	JR	NZ,J$472E
-;
 	LD	L,30H	; "0"
 	NOP
 	DJNZ	J$4701
-;
 J$4701:	LD	L,00H
 	LD	B,E
 	LD	L,A
@@ -1312,15 +1312,11 @@ J$4701:	LD	L,00H
 	LD	L,B
 	LD	(HL),H
 	JR	NZ,J$473F
-;
 	ADD	HL,SP
 	JR	C,J$4746
-;
 	JR	NZ,J$4775
-;
 	LD	A,C
 	JR	NZ,J$4763
-;
 	LD	L,C
 	LD	H,E
 	LD	(HL),D
@@ -1331,19 +1327,16 @@ J$4701:	LD	L,00H
 	LD	(HL),H
 	NOP
 	JR	Z,J$4721
-;
 J$4721:	SUB	D
 	NOP
 	LD	C,L
 	LD	D,E
 	LD	E,B
 	JR	NZ,J$46F8
-;
 	LD	H,L
 	ADC	A,E
 	LD	L,C
 	JR	NZ,J$47A3
-;
 	LD	H,L
 J$472E:	LD	(HL),D
 	LD	(HL),E
@@ -1351,12 +1344,9 @@ J$4730:	LD	L,C
 	LD	L,A
 	LD	L,(HL)
 	JR	NZ,J$4768
-;
 	LD	L,30H	; "0"
 	JR	NC,J$4739
-;
 J$4739:	JR	Z,J$473B
-;
 J$473B:	AND	D
 	NOP
 	LD	B,E
@@ -1369,15 +1359,11 @@ J$473F:	LD	(HL),B
 	LD	L,B
 	LD	(HL),H
 J$4746:	JR	NZ,J.4779
-;
 	ADD	HL,SP
 	JR	C,J$4781
-;
 	JR	NZ,J$47AF
-;
 	LD	A,C
 	JR	NZ,J$46E4
-;
 	ADD	A,C
 	OR	(HL)
 	ADD	A,C
@@ -1389,7 +1375,7 @@ J$4746:	JR	NZ,J.4779
 
 J$4755:	DI
 	LD	A,(KANAMD)
-	CP	2			; hangul mode 0 or 1 ?
+	CP	2			; hangul mode 0 or 1 (hangul version 1) ?
 	RET	C			; yep, quit
 	CP	4+1			; illegal hangul mode ?
 	RET	NC			; yep, quit
@@ -1599,7 +1585,7 @@ J$4880:	LD	A,B
 J.4886:	LD	A,(LINLEN)
 	INC	H
 	INC	H
-	CP	H			; two positions left on line ?
+	CP	H			; two columns left on line ?
 	JR	C,J.4892		; nope, quit with flag set
 	JR	Z,J.4892		; nope, quit with flag set
 	AND	A			; flag reset
@@ -1813,7 +1799,6 @@ J$49CE:	POP	BC
 J.49EE:	PUSH	BC
 	LD	A,B
 	CALL	C.6258
-;
 	JR	J.49FF
 
 J$49F5:	PUSH	BC
@@ -1919,16 +1904,16 @@ C$4A67:	INC	HL
 
 J$4A70:	PUSH	AF			; store character
 	LD	A,(KANAMD)
-	CP	2			; hangul mode 0 or 1 ?
-	JR	C,J.4A96		; yep, quit
+	CP	2			; hangul mode 0 or 1 (hangul version 1) ?
+	JR	C,J.4A96		; yep, resume BIOS call
 	CP	4+1			; illegal hangul mode ?
-	JR	NC,J.4A96		; yep, quit
+	JR	NC,J.4A96		; yep, resume BIOS call
 	PUSH	BC
-	CALL	C.4B2C			; get ? and display mode
+	CALL	C.4B2C			; get printer and display mode
 	LD	A,B
 	CP	0			; display mode = 0 ?
 	POP	BC
-	JR	Z,J.4A96		; yep,
+	JR	Z,J.4A96		; yep, resume BIOS call
 	LD	A,(TXTPAT+0)
 	AND	A			; first of printer hangul double byte ?
 	JR	NZ,J$4A98		; yep,
@@ -1936,7 +1921,7 @@ J$4A70:	PUSH	AF			; store character
 	BIT	7,A			; ASCII character ?
 	RET	Z			; yep, quit
 	LD	(TXTPAT+0),A		; update first of printer hangul double byte
-	JP	J$4AE5
+	JP	J$4AE5			; clear error flag and quit BIOS call
 
 J.4A96:	POP	AF			; restore character
 	RET
@@ -1950,24 +1935,24 @@ J$4A98:	POP	AF			; restore character
 	LD	HL,(TXTATR)
 	PUSH	HL			; store hangul double byte
 	CALL	C$4B17			; hangul double byte = printer hangul double byte
-	CALL	C.4B2C			; get ? and display mode
+	CALL	C.4B2C			; get printer and display mode
 	LD	A,C
-	CP	0			; ? 0 ?
+	CP	0			; printer mode 0 ?
 	JR	Z,J$4AB4		; yep,
-	CALL	C$4B3C
-	JR	J$4AB7
+	CALL	C$4B3C			; convert hangul double byte in block mode to VRAM buffer 6A00H
+	JR	J$4AB7			; continue
 
-J$4AB4:	CALL	C.4EC7			; ?? hangul double byte
+J$4AB4:	CALL	C.4EC7			; convert hangul double byte in non-block mode to VRAM buffer 6A00H
 J$4AB7:	LD	HL,6A00H
 J$4ABA:	PUSH	HL
 	CALL	C.41DA			; read from VRAM (16 bit)
-	CP	0
-	JR	Z,J$4AD9
+	CP	0			; end of string ?
+	JR	Z,J$4AD9		; yep, finish
 	CALL	C$4AE9			; byte to printer when ready
 	POP	HL
-	JR	C,J$4ACB
+	JR	C,J$4ACB		; error,
 	INC	HL
-	JR	J$4ABA
+	JR	J$4ABA			; next
 
 J$4ACB:	POP	HL
 	LD	(TXTATR),HL		; restore hangul double byte
@@ -1976,8 +1961,8 @@ J$4ACB:	POP	HL
 	POP	BC
 	POP	DE
 	POP	HL
-	SCF
-	JR	J$4AE6
+	SCF				; set error flag
+	JR	J$4AE6			; quit BIOS call
 
 J$4AD9:	POP	HL
 	POP	HL
@@ -1987,8 +1972,8 @@ J$4AD9:	POP	HL
 	POP	BC
 	POP	DE
 	POP	HL
-J$4AE5:	AND	A
-J$4AE6:	JP	J.460B
+J$4AE5:	AND	A			; clear error flag
+J$4AE6:	JP	J.460B			; quit BIOS call
 
 ;	  Subroutine byte to printer when ready
 ;	     Inputs  ________________________
@@ -2054,22 +2039,22 @@ C.4B24:	XOR	A
 	LD	(TXTPAT+1),A
 	RET
 
-;	  Subroutine get ? and display mode
+;	  Subroutine get printer and display mode
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.4B2C:	CALL	C.4231			; get SLTWRK+3
-	AND	0F0H			; ?, display mode
+	AND	0F0H			; printer mode, display mode
 	PUSH	AF			; store display mode
 	SLA	A
 	SLA	A			; to b7,b6
 	LD	B,A			; store display mode
 	POP	AF
 	AND	0C0H
-	LD	C,A			; store ?
+	LD	C,A			; store printer mode
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine convert hangul double byte in block mode to VRAM buffer 6A00H
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2080,7 +2065,7 @@ C$4B3C:	LD	HL,6A00H
 	LD	A,(TXTATR+1)		; second of hangul double byte
 	CALL	C.41C2			; write to VRAM (16 bit)
 	INC	HL
-	XOR	A
+	XOR	A			; end of string
 	CALL	C.41C2			; write to VRAM (16 bit)
 	RET
 
@@ -2092,7 +2077,7 @@ J$4B52:	LD	B,A			; store character
 	LD	A,(KANAMD)
 	CP	2			; hangul mode 2 ?
 	JR	Z,J$4B64		; yep,
-	JR	C,J.4B68		; hangul mode 0 or 1,
+	JR	C,J.4B68		; hangul mode 0 or 1 (hangul version 1),
 	CP	4+1			; illegal hangul mode ?
 	JR	NC,J.4B68		; yep,
 	LD	A,B			; restore character
@@ -2198,10 +2183,10 @@ J$4BE4:	POP	AF
 ;	     Outputs ________________________
 
 C.4BE9:	PUSH	AF
-	CP	86H
-	JR	C,J.4C08
-	CP	0A7H
-	JR	NC,J.4C08
+	CP	86H			; first of hangul double byte character ?
+	JR	C,J.4C08		; nope, quit
+	CP	0A7H			; first of hangul double byte character ?
+	JR	NC,J.4C08		; nope, quit
 	LD	HL,I$4FEE
 	SUB	86H
 	LD	E,A
@@ -2233,11 +2218,11 @@ J.4C08:	LD	B,0
 
 C.4C0C:	LD	D,A
 	LD	C,0
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	LD	A,H
-	DEC	A
-	JR	NZ,J$4C1B
+	DEC	A			; cursor at column 1 ?
+	JR	NZ,J$4C1B		; nope,
 	LD	C,1
 	JR	J.4C23
 
@@ -2256,9 +2241,9 @@ J.4C23:	POP	HL
 C.4C26:	PUSH	AF
 	LD	HL,(CSRY)		; cursor position
 	CALL	C.5C3D			; get number of usable display lines
-	CP	L
-	JR	Z,J$4C34
-	JR	C,J$4C38
+	CP	L			; cursor at last line ?
+	JR	Z,J$4C34		; yep,
+	JR	C,J$4C38		; beyond,
 	JR	J.4C3D
 
 J$4C34:	LD	A,B
@@ -2328,7 +2313,6 @@ J$4C92:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	RET
 
 J$4C98:	CALL	C.4D22
-;
 	JR	J.4C82
 
 ;	  Subroutine __________________________
@@ -2336,23 +2320,21 @@ J$4C98:	CALL	C.4D22
 ;	     Outputs ________________________
 
 C.4C9D:	PUSH	AF
-	CP	86H
-	JR	C,J.4CB3
-;
-	CP	0A7H
-	JR	NC,J.4CB3
-;
+	CP	86H			; first of hangul double byte character ?
+	JR	C,J.4CB3		; nope,
+	CP	0A7H			; first of hangul double byte character ?
+	JR	NC,J.4CB3		; nope,
 	LD	HL,I$5099
 	SUB	86H
 	LD	E,A
-	LD	D,00H
+	LD	D,0
 	ADD	HL,DE
 	LD	A,(HL)
 	LD	B,A
 	POP	AF
 	RET
 
-J.4CB3:	LD	B,00H
+J.4CB3:	LD	B,0
 	POP	AF
 	RET
 
@@ -2365,8 +2347,8 @@ C$4CB7:	LD	D,A			; store
 	LD	HL,(CSRY)
 	PUSH	HL			; store cursor position
 	LD	A,H
-	DEC	A
-	JR	NZ,J$4CC6
+	DEC	A			; cursor at column 1 ?
+	JR	NZ,J$4CC6		; nope,
 	LD	C,1
 	JR	J.4CCE
 
@@ -2381,12 +2363,12 @@ J.4CCE:	POP	HL			; restore cursor position (?? HL was never changed)
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$4CD1:	PUSH	AF
 	LD	HL,(CSRY)		; cursor position
 	CALL	C.4D12			; get number of usable display lines
-	CP	L
-	JP	C,J$4D1C
+	CP	L			; cursor at last line ?
+	JP	C,J$4D1C		; nope,
 	POP	AF
 	PUSH	AF
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
@@ -2398,7 +2380,7 @@ C$4CD1:	PUSH	AF
 	POP	HL
 	INC	HL
 	LD	E,(HL)
-	LD	D,00H
+	LD	D,0
 	SLA	E
 	LD	HL,I$5073
 	ADD	HL,DE
@@ -2461,10 +2443,8 @@ C.4D22:	JP	P,J$4D2C
 
 J$4D2C:	DEC	A
 	JR	Z,J$4D4D
-;
 	DEC	A
 	JR	Z,J$4D57
-;
 	DEC	A
 	LD	(HL),A
 	LD	A,(LINLEN)
@@ -2480,7 +2460,6 @@ J$4D42:	LD	B,A
 	INC	A
 	LD	(DE),A
 	RET	C
-;
 	LD	A,B
 	LD	(DE),A
 	RET
@@ -2550,17 +2529,17 @@ J$4DA6:	CALL	C.5C83
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.4DAC:	LD	B,A
+C.4DAC:	LD	B,A			; store character
 	LD	A,(TXTATR+0)
 	AND	A			; first of hangul double byte ?
-	LD	A,B
+	LD	A,B			; restore character
 	JP	NZ,J$4DC2		; yep,
 	BIT	7,A			; ASCII ?
 	JR	Z,J$4DBD		; yep,
 	LD	(TXTATR+0),A		; update first of hangul double byte
 	RET
 
-J$4DBD:	LD	A,B
+J$4DBD:	LD	A,B			; restore character
 	CALL	C.569B
 	RET
 
@@ -2569,8 +2548,8 @@ J$4DC2:	LD	(TXTATR+1),A		; update second of hangul double byte
 	JP	NC,J$4186		; hangul3 ROM found,
 	LD	HL,(CSRY)		; cursor position
 	LD	A,(LINLEN)
-	CP	H
-	CALL	Z,C.5E0E
+	CP	H			; cursor at last column ?
+	CALL	Z,C.5E0E		; yep,
 	LD	HL,(CSRY)		; cursor position
 	CALL	C.627A
 	LD	HL,(CSRY)		; cursor position
@@ -2584,8 +2563,8 @@ J$4DC2:	LD	(TXTATR+1),A		; update second of hangul double byte
 	INC	H
 	INC	H
 	LD	A,(LINLEN)
-	CP	H
-	JR	C,J$4DFF
+	CP	H			; 2 columns left ?
+	JR	C,J$4DFF		; nope,
 	LD	(CSRY),HL		; update cursor position
 	RET
 
@@ -2624,16 +2603,12 @@ J$4E2A:	CALL	C.60FB
 	RET
 
 J$4E35:	CALL	C.6209
-;
 	JR	NC,J$4E3E
-;
 	LD	BC,I$A705
 	RET
 
 J$4E3E:	CALL	C.4E63
-;
 	JR	NZ,J$4E47
-;
 	LD	BC,I$A702
 	RET
 
@@ -2649,19 +2624,14 @@ C.4E4B:	CALL	C.60FB
 	RET	Z
 	CP	05H	; 5 
 	RET	Z
-;
 	CP	0EH	; 14 
 	RET	Z
-;
 	CP	12H	; 18 
 	RET	Z
-;
 	CP	17H
 	RET	Z
-;
 	CP	1CH
 	RET	Z
-;
 	CP	1DH
 	RET
 
@@ -2718,13 +2688,13 @@ J$4E9A:	CALL	C.4B7C			; byte to hangul screen
 
 J$4EA2:	POP	AF
 	LD	(TXTATR+1),A		; update second of hangul double byte
-	CALL	C.4EC7			; ?? hangul double byte
+	CALL	C.4EC7			; convert hangul double byte in non-block mode to VRAM buffer 6A00H
 	CALL	C.4BC6			; clear hangul double byte
 	LD	HL,6A00H
 J$4EAF:	PUSH	HL
 	CALL	C.41DA			; read from VRAM (16 bit)
-	CP	0
-	JR	Z,J$4EBE
+	CP	0			; end of string ?
+	JR	Z,J$4EBE		; yep,
 	CALL	C.4B7C			; byte to hangul screen
 	POP	HL
 	INC	HL
@@ -2736,7 +2706,7 @@ J$4EBE:	POP	HL
 	LD	(HL),A			; clear ? flag
 J.4EC4:	JP	J.4B70
 
-;	  Subroutine ?? hangul double byte
+;	  Subroutine convert hangul double byte in non-block mode to VRAM buffer 6A00H
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2746,47 +2716,47 @@ C.4EC7:	PUSH	AF
 	PUSH	HL
 	LD	DE,6A00H
 	LD	A,(TXTATR+0)		; first of hangul double byte
-	AND	7CH
+	AND	7CH			; b6-b2
 	RRCA
 	RRCA
 	CALL	C$4F42
-	JP	C,J.4F26
+	JP	C,J.4F26		; found, end of string and quit
 	ADD	A,84H
 	CP	85H
 	CALL	NZ,C.4FB1		; write to VRAM, update address
 	LD	HL,TXTATR+0
 	LD	A,(HL)			; first of hangul double byte
-	AND	03H
+	AND	03H			; b1-b0
 	ADD	A,A
 	ADD	A,A
 	ADD	A,A
-	LD	C,A
+	LD	C,A			; to b4-b3
 	INC	HL
 	LD	A,(HL)
-	AND	0E0H
+	AND	0E0H			; b7-b5
 	RLCA
 	RLCA
-	RLCA
+	RLCA				; to b2-b0
 	OR	C
 	CALL	C$4F5E
-	JP	C,J.4F26
-	CP	02H
+	JP	C,J.4F26		; found, end of string and quit
+	CP	2
 	JR	Z,J$4F0A
 	LD	HL,I$5056
 	CALL	C.4F2F
-	JP	NZ,J$4F83
+	JP	NZ,J$4F83		; not found,
 J$4F07:	CALL	C.4FB1			; write to VRAM, update address
 J$4F0A:	LD	A,(TXTATR+1)		; second of hangul double byte
-	AND	1FH
+	AND	1FH			; b4-b0
 	CALL	C$4F71
 	JP	C,J.4F26
 	CP	01H
 	JP	Z,J.4F26
 	LD	HL,I$5035
 	CALL	C.4F2F
-	JP	NZ,J$4F92
+	JP	NZ,J$4F92		; not found,
 J$4F23:	CALL	C.4FB1			; write to VRAM, update address
-J.4F26:	XOR	A
+J.4F26:	XOR	A			; end of string
 	CALL	C.4FB1			; write to VRAM, update address
 	POP	HL
 	POP	DE
@@ -2801,15 +2771,15 @@ J.4F26:	XOR	A
 C.4F2F:	PUSH	BC
 	LD	B,A
 J$4F31:	LD	A,(HL)
-	CP	B
+	CP	B			; found in table ?
 	INC	HL
 	INC	HL
-	JR	Z,J$4F3E
-	AND	A
-	JR	NZ,J$4F31
+	JR	Z,J$4F3E		; yep,
+	AND	A			; end of table ?
+	JR	NZ,J$4F31		; nope, next
 	LD	A,B
-	AND	A
-	JR	J$4F40
+	AND	A			; clear Zx
+	JR	J$4F40			; quit
 
 J$4F3E:	DEC	HL
 	LD	A,(HL)
@@ -2835,7 +2805,7 @@ J.4F52:	POP	AF
 	POP	BC
 	POP	DE
 	POP	HL
-	AND	A
+	AND	A			; reset Cx
 	RET
 
 J.4F58:	POP	AF
@@ -2919,15 +2889,25 @@ C.4FB1:	EX	DE,HL
 	INC	DE
 	RET
 
-I$4FB8:	DEFB	0EH,99H,0A1H,0FH,9AH,0A1H,12H,0A6H
-	DEFB	0A1H,15H,9DH,0A3H,16H,9EH,0A3H,17H
-	DEFB	0A6H,0A3H,1CH,0A6H,0A5H
+I$4FB8:	DEFB	0EH,99H,0A1H
+	DEFB	0FH,9AH,0A1H
+	DEFB	12H,0A6H,0A1H
+	DEFB	15H,9DH,0A3H
+	DEFB	16H,9EH,0A3H
+	DEFB	17H,0A6H,0A3H
+	DEFB	1CH,0A6H,0A5H
 
 I$4FCD:	DEFB	04H,8FH,86H
-	DEFB	06H,92H,88H,07H,98H,88H,0AH,86H
-	DEFB	8BH,0BH,8CH,8BH,0CH,8DH,8BH,0DH
-	DEFB	8FH,8BH,0EH,96H,8BH,0FH,97H,8BH
-	DEFB	10H,98H,8BH,14H,8FH,8DH
+	DEFB	06H,92H,88H
+	DEFB	07H,98H,88H
+	DEFB	0AH,86H,8BH
+	DEFB	0BH,8CH,8BH
+	DEFB	0CH,8DH,8BH
+	DEFB	0DH,8FH,8BH
+	DEFB	0EH,96H,8BH
+	DEFB	0FH,97H,8BH
+	DEFB	10H,98H,8BH
+	DEFB	14H,8FH,8DH
 
 I$4FEE:	DEFB	02H,01H,03H,01H,09H,04H,05H,02H
 	DEFB	09H,06H,01H,01H,07H,09H,01H,01H
@@ -2941,24 +2921,43 @@ I$501B:	DEFB	00H,15H,16H,17H,18H,19H,1AH,1BH
 	DEFB	1CH,1DH,1EH,1FH
 
 I$5027:	DEFB	00H,01H,08H,09H,10H,11H,18H,19H
-	DEFB	1EH
-	DEFB	1FH
+	DEFB	1EH,1FH
 
 I$5031:	DEFB	00H,12H,1EH,1FH
 
-I$5035:	DEFB	02H
+I$5035:	DEFB	02H,86H
+	DEFB	03H,87H
+	DEFB	05H,88H
+	DEFB	08H,89H
+	DEFB	09H,8BH
+	DEFB	11H,8CH
+	DEFB	13H,8DH
+	DEFB	15H,8FH
+	DEFB	16H,90H
+	DEFB	17H,91H
+	DEFB	18H,92H
+	DEFB	19H,94H
+	DEFB	1AH,95H
+	DEFB	1BH,96H
+	DEFB	1CH,97H
+	DEFB	1DH,98H
+	DEFB	0
 
-I$5036:	DEFB	86H,03H,87H,05H,88H,08H,89H,09H
-	DEFB	8BH,11H,8CH,13H,8DH,15H,8FH,16H
-	DEFB	90H,17H
-	DEFB	91H,18H,92H,19H,94H,1AH,95H,1BH
-	DEFB	96H,1CH,97H,1DH,98H,00H
-
-I$5056:	DEFB	03H,99H,04H,9AH,05H,9BH,06H,9CH
+I$5056:	DEFB	03H,99H
+	DEFB	04H,9AH
+	DEFB	05H,9BH
+	DEFB	06H,9CH
 	DEFB	07H,9DH
-	DEFB	0AH,9EH,0BH,9FH,0CH,0A0H,0DH,0A1H
-	DEFB	13H,0A2H,14H,0A3H,1AH,0A4H,1BH,0A5H
-	DEFB	1DH,0A6H,00H
+	DEFB	0AH,9EH
+	DEFB	0BH,9FH
+	DEFB	0CH,0A0H
+	DEFB	0DH,0A1H
+	DEFB	13H,0A2H
+	DEFB	14H,0A3H
+	DEFB	1AH,0A4H
+	DEFB	1BH,0A5H
+	DEFB	1DH,0A6H
+	DEFB	0
 
 I$5073:	DEFW	C.569B			; 0
 	DEFW	C.56E0			; 1
@@ -2986,12 +2985,30 @@ I$5099:	DEFB	02H,01H,03H,01H,09H,04H,05H,02H
 	DEFB	0CH,0AH,0AH,0EH,11H,0FH,11H,10H
 	DEFB	0DH
 
-I.50BA:	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
-	DEFB	01H,01H,01H,01H,01H,01H,01H
-	DEFB	01H,01H,01H,01H,01H,00H,02H,00H
-	DEFB	02H,00H,02H,00H,02H,00H,01H,00H
-	DEFB	01H,00H,01H,00H,01H,00H,00H,01H
-	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
+I.50BA:	DEFB	00H,00H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	00H,02H
+	DEFB	00H,02H
+	DEFB	00H,02H
+	DEFB	00H,02H
+	DEFB	00H,01H
+	DEFB	00H,01H
+	DEFB	00H,01H
+	DEFB	00H,01H
+	DEFB	00H,00H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H,01H
+	DEFB	01H
 	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
 	DEFB	01H,02H,02H,02H,02H,02H,02H,02H
 	DEFB	02H,03H,03H,04H,03H,05H,03H,06H
@@ -3030,9 +3047,10 @@ I.50BA:	DEFB	00H,00H,01H,01H,01H,01H,01H,01H
 	DEFB	01H,10H,06H,01H,01H,01H,01H,10H
 	DEFB	06H,10H,06H,01H,01H,10H,06H,01H
 	DEFB	01H,02H,09H,02H,09H,02H,09H,02H
-	DEFB	09H,03H,0AH
+	DEFB	09H
+	DEFB	03H,0AH
 
-I$521C:	DEFB	04H,0AH,05H,0AH,06H,0AH,00H,00H
+	DEFB	04H,0AH,05H,0AH,06H,0AH,00H,00H
 	DEFB	01H,01H,01H,01H,01H,01H,01H,01H
 	DEFB	01H,01H,01H,01H,01H
 	DEFB	01H,01H,01H,01H,01H,02H,09H,02H
@@ -3115,14 +3133,14 @@ I$53D3:	DEFW	C.53FD			; 0
 C.53FD:	LD	HL,(CSRY)
 	PUSH	AF
 	LD	A,1
-	CP	H
-	JR	NZ,J$540E
-	PUSH	HL
+	CP	H			; cursor at column 1 ?
+	JR	NZ,J$540E		; yep,
+	PUSH	HL			; store cursor position
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	INC	HL			; +1
 	XOR	A
 	LD	(HL),A
-	POP	HL
+	POP	HL			; restore cursor position
 J$540E:	POP	AF
 	CALL	C.5A63			; write character at screen location, save BC
 	CALL	C.5BFF			; cursor right
@@ -3131,9 +3149,9 @@ J$540E:	POP	AF
 
 C.5419:	LD	HL,(CSRY)		; cursor position
 	CALL	C.5A63			; write character at screen location, save BC
-	INC	L
+	INC	L			; next line
 	CALL	C.5A5B
-	DEC	L
+	DEC	L			; restore line
 	CALL	C.5BFF			; cursor right
 	CALL	Z,C.5C47		; cursor at end of line,
 	RET
@@ -3142,19 +3160,19 @@ C.542B:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
 	BIT	0,C
 	JR	Z,J.543F
-	PUSH	HL
+	PUSH	HL			; store cursor position
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	A,(HL)			; ? flag
-	POP	HL
+	POP	HL			; restore cursor position
 	AND	A			; ? flag ?
-	JR	Z,J.543F		; nope,
+	JR	Z,J.543F		; nope, skip
 	CALL	C.5452
 J.543F:	POP	AF
 	CALL	C.5A63			; write character at screen location, save BC
-	INC	L
+	INC	L			; next line
 	CALL	C.7430
 	CALL	C.5A63			; write character at screen location, save BC
-	DEC	L
+	DEC	L			; restore line
 	CALL	C.5BFF			; cursor right
 	CALL	Z,C.5C47		; cursor at end of line,
 	RET
@@ -3192,55 +3210,55 @@ C.5452:	LD	D,H
 
 C.547A:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
-	DEC	H
-	CALL	Z,C.73D7
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	POP	AF
-J$5483:	INC	L
+J$5483:	INC	L			; next line
 	CALL	C.5A63			; write character at screen location, save BC
-	DEC	L
+	DEC	L			; restore line
 	CALL	C.5BFF			; cursor right
 	CALL	Z,C.5C47		; cursor at end of line,
 	RET
 
-C.548F:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+C.548F:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	PUSH	AF
-	DEC	H
-	CALL	Z,C.73D7
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	POP	AF
 	DEC	H
-	INC	L
+	INC	L			; next line
 	CALL	C.5A63			; write character at screen location, save BC
 	INC	H
 	CALL	C.5A5B
 	POP	HL
-	LD	(CSRY),HL		; update cursor position
+	LD	(CSRY),HL		; restore cursor position
 	RET
 
-C.54A7:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+C.54A7:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	PUSH	AF
-	DEC	H
-	CALL	Z,C.73D7
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	CALL	C.7442
 	CALL	C.5A63			; write character at screen location, save BC
 	INC	L
 	POP	AF
 	CALL	C.5A63			; write character at screen location, save BC
 	POP	HL
-	LD	(CSRY),HL		; update cursor position
+	LD	(CSRY),HL		; restore cursor position
 	RET
 
-C.54C0:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+C.54C0:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor postion
 	PUSH	AF
-	DEC	H
-	CALL	Z,C.73D7
-	INC	L
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
+	INC	L			; next line
 	POP	AF
 	CALL	C.5A63			; write character at screen location, save BC
 	POP	HL
-	LD	(CSRY),HL		; update cursor position
+	LD	(CSRY),HL		; restore cursor position
 	RET
 
 C.54D3:	LD	HL,(CSRY)		; cursor position
@@ -3249,43 +3267,43 @@ C.54D3:	LD	HL,(CSRY)		; cursor position
 	JR	Z,J$54DE
 	CALL	C.5452
 J$54DE:	CALL	C.5A5B
-	INC	L
+	INC	L			; next line
 	POP	AF
 	CALL	C.5A63			; write character at screen location, save BC
-	DEC	L
+	DEC	L			; restore line
 	CALL	C.5BFF			; cursor right
 	CALL	Z,C.5C47		; cursor at end of line,
 	RET
 
-C.54EE:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+C.54EE:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	PUSH	AF
-	DEC	H
-	CALL	Z,C.73D7
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	DEC	H
 	CALL	C.7442
 	CALL	C.5A63			; write character at screen location, save BC
-	INC	L
+	INC	L			; next line
 	POP	AF
 	CALL	C.5A63			; write character at screen location, save BC
 	INC	H
 	CALL	C.5A5B
 	POP	HL
-	LD	(CSRY),HL		; update cursor position
+	LD	(CSRY),HL		; restore cursor position
 	RET
 
 C.550C:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
 	PUSH	BC
-	PUSH	HL
+	PUSH	HL			; store cursor position
 	BIT	1,C
 	JR	Z,J$5531
 	CALL	C$5547
-	POP	HL
+	POP	HL			; restore cursor position
 	CALL	C.5A5B
-	INC	L
+	INC	L			; next line
 	CALL	C.5A5B
-	DEC	L
+	DEC	L			; restore line
 	PUSH	BC
 	CALL	C.5C47
 	POP	BC
@@ -3330,7 +3348,7 @@ C.5548:	DEC	H
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$5553:	CALL	C.5BC6			; read character from screen location, save BC
 	PUSH	HL
 	CALL	C.4BD9
@@ -3342,11 +3360,11 @@ C$5553:	CALL	C.5BC6			; read character from screen location, save BC
 
 C.5563:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
-	PUSH	HL
-	DEC	H
-	CALL	Z,C.73D7
+	PUSH	HL			; store cursor position
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	CALL	C.5548
-	POP	HL
+	POP	HL			; restore cursor position
 J.5570:	LD	A,C
 	CALL	C.5A63			; write character at screen location, save BC
 	POP	AF
@@ -3355,38 +3373,35 @@ J.5570:	LD	A,C
 C.5578:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
 	PUSH	BC
-	PUSH	HL
+	PUSH	HL			; store cursor position
 	BIT	1,C
 	JR	Z,J$559E
 	DEC	H
 	CALL	C.55B7
 	CALL	C.5A5B
-	INC	L
+	INC	L			; next line
 	CALL	C.5A5B
-	DEC	L
+	DEC	L			; restore line
 	PUSH	BC
 	CALL	C.5C47
-;
 	POP	BC
 	PUSH	HL
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	INC	HL			; +1
 	LD	(HL),1
-	POP	HL
+	POP	HL			; restore cursor position
 	JP	J.5539
 
 J$559E:	DEC	H
 	CALL	Z,C.73D7
-;
 	CALL	C.55B7
-;
 	JP	J.5539
 
 C.55A8:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
-	PUSH	HL
-	DEC	H
-	CALL	Z,C.73D7
+	PUSH	HL			; store cursor position
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	CALL	C.55B7
 	JP	J.5570
 
@@ -3414,7 +3429,7 @@ C.55B7:	INC	L
 C.55D1:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
 	PUSH	BC
-	PUSH	HL
+	PUSH	HL			; store cursor position
 	BIT	1,C
 	JR	Z,J$55F7
 	DEC	H
@@ -3440,9 +3455,9 @@ J$55F7:	DEC	H
 
 C.5601:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
-	PUSH	HL
-	DEC	H
-	CALL	Z,C.73D7
+	PUSH	HL			; store cursor position
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	CALL	C.5610
 	JP	J.5570
 
@@ -3463,51 +3478,46 @@ C.561B:	LD	HL,(CSRY)		; cursor position
 	PUSH	BC
 	BIT	0,C
 	JR	Z,J$562E
-	PUSH	HL
+	PUSH	HL			; store cursor position
 	CALL	C.73D7
 	CALL	C.5610
 	JP	J.5539
 
 J$562E:	DEC	H
-	PUSH	HL
+	PUSH	HL			; store cursor position
 	CALL	C.5610
 	JP	J.5539
 
-C.5636:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+C.5636:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	PUSH	AF
-	DEC	H
-	CALL	Z,C.73D7
-	INC	L
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
+	INC	L			; next line
 	CALL	C.5BC6			; read character from screen location, save BC
-	DEC	L
+	DEC	L			; restore line
 	CALL	C.5A63			; write character at screen location, save BC
-	INC	L
+	INC	L			; next line
 	POP	AF
 	CALL	C.5A63			; write character at screen location, save BC
 	POP	HL
-	LD	(CSRY),HL		; update cursor position
+	LD	(CSRY),HL		; restore cursor position
 	RET
 
 C.5651:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
 	PUSH	BC
-	PUSH	HL
+	PUSH	HL			; store cursor position
 	BIT	1,C
 	JR	Z,J$5677
-;
 	DEC	H
 	CALL	C.5690
-;
 	CALL	C.5A5B
-;
 	INC	L
 	CALL	C.5A5B
-;
 	DEC	L
 	PUSH	BC
 	CALL	C.5C47
-;
 	POP	BC
 	PUSH	HL
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
@@ -3518,19 +3528,15 @@ C.5651:	LD	HL,(CSRY)		; cursor position
 
 J$5677:	DEC	H
 	CALL	Z,C.73D7
-;
 	CALL	C.5690
-;
 	JP	J.5539
 
 C.5681:	LD	HL,(CSRY)		; cursor position
 	PUSH	AF
-	PUSH	HL
-	DEC	H
-	CALL	Z,C.73D7
-;
+	PUSH	HL			; store cursor position
+	DEC	H			; cursor at first column ?
+	CALL	Z,C.73D7		; yep,
 	CALL	C.5690
-;
 	JP	J.5570
 
 ;	  Subroutine __________________________
@@ -3540,9 +3546,7 @@ C.5681:	LD	HL,(CSRY)		; cursor position
 C.5690:	PUSH	HL
 	DEC	H
 	CALL	C.55B7
-;
 	CALL	C$5553
-;
 	POP	HL
 	EX	(SP),HL
 	RET
@@ -3551,32 +3555,32 @@ C.5690:	PUSH	HL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.569B:	PUSH	AF
+C.569B:	PUSH	AF			; store character
 	CALL	C.4BC6			; clear hangul double byte
 	LD	HL,(CSRY)		; cursor position
 	CALL	C$62AD
-	POP	AF
-	PUSH	AF
+	POP	AF			; restore character
+	PUSH	AF			; store character
 	LD	HL,(CSRY)		; cursor position
 	CALL	C.630B			; write character at screen location
-	CALL	C.6338
-	POP	AF
+	CALL	C.6338			; indicate no hangul character at screen location, table #1
+	POP	AF			; restore character
 	CALL	C.6547
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	LD	A,(KANAMD)
 	CP	3			; hangul mode 3 ?
 	LD	B,6			; horizontal character size = 6
 	JR	Z,J$56C3		; yep,
 	LD	B,8			; horizontal character size = 8
-J$56C3:	CALL	C.6371
-	POP	HL
+J$56C3:	CALL	C.6371			; write pattern to screen (with interlace support)
+	POP	HL			; restore cursor position
 	LD	A,(LINLEN)
-	CP	H
-	JR	C,C.56D4
-	JR	Z,C.56D4
-	INC	H
-	LD	(CSRY),HL		; cursor position
+	CP	H			; cursor at last column ?
+	JR	C,C.56D4		; beyond,
+	JR	Z,C.56D4		; yep,
+	INC	H			; next column
+	LD	(CSRY),HL		; update cursor position
 	RET
 
 ;	  Subroutine __________________________
@@ -3585,8 +3589,8 @@ J$56C3:	CALL	C.6371
 
 C.56D4:	CALL	C.0BDA			; mark line as succession
 	CALL	C.5E1D			; new line
-	LD	H,1
-	LD	(CSRY),HL		; cursor position
+	LD	H,1			; column = 1
+	LD	(CSRY),HL		; update cursor position
 	RET
 
 C.56E0:	PUSH	AF
@@ -3594,9 +3598,7 @@ C.56E0:	PUSH	AF
 	CP	C
 	LD	HL,(CSRY)		; cursor position
 	CALL	Z,C.5E0E
-;
 	CALL	C.627A
-;
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	A,(HL)
 	AND	A			; ? flag ?
@@ -3611,26 +3613,22 @@ C.56E0:	PUSH	AF
 	CALL	C.613E
 	LD	HL,(CSRY)		; cursor position
 	CALL	C.5991
-	LD	C,01H	; 1 
+	LD	C,1
 	LD	HL,(CSRY)		; cursor position
 	CALL	C.62EF			; clear LINWRK
 	CALL	C$62DA
-;
 J$5718:	LD	HL,(CSRY)		; cursor position
-	INC	H
+	INC	H			; next column
 	LD	A,(LINLEN)
-	CP	H
-	JP	Z,C.56D4
-;
-	INC	H
+	CP	H			; cursor at last column ?
+	JP	Z,C.56D4		; yep,
+	INC	H			; next column
 	LD	(CSRY),HL		; update cursor position
 	RET
 
 J$5728:	CALL	C.6300			; clear hangul double byte, LINWRK
-;
-	LD	A,01H	; 1 
+	LD	A,1
 	CALL	C.60E4
-;
 	POP	AF
 	CALL	C.623C
 	CALL	C.6113
@@ -3660,8 +3658,8 @@ J$5764:	PUSH	BC
 	CALL	C.623C
 	CALL	C.6113
 J$576B:	LD	HL,(CSRY)		; cursor position
-	DEC	H
-	JR	NZ,J$5776
+	DEC	H			; cursor at first column ?
+	JR	NZ,J$5776		; nope,
 	LD	A,(LINLEN)
 	LD	H,A
 	DEC	L
@@ -3673,11 +3671,9 @@ J$5776:	DEC	H
 	JP	C.59BD
 
 J$5782:	CALL	C.60FB
-;
 	LD	B,A
 	POP	AF
 	CALL	C.623C
-;
 	LD	C,A
 	CALL	C.614B
 	CALL	C.6113
@@ -3690,10 +3686,8 @@ C.5797:	LD	BC,I$0702
 
 C.579C:	PUSH	AF
 	CALL	C.4E4B
-;
 	LD	B,0A8H
 	JR	Z,J$57A6
-;
 	LD	B,98H
 J$57A6:	POP	AF
 	LD	C,03H	; 3 
@@ -3701,8 +3695,8 @@ J.57A9:	PUSH	BC
 	CALL	C.6258
 	CALL	C.613E
 	LD	HL,(CSRY)		; cursor position
-	DEC	H
-	JR	NZ,J$57BB
+	DEC	H			; cursor at first column ?
+	JR	NZ,J$57BB		; nope,
 	LD	A,(LINLEN)
 	LD	H,A
 	DEC	L
@@ -3718,19 +3712,15 @@ C.57C7:	LD	BC,I.9804
 
 C.57CC:	PUSH	AF
 	CALL	C.4E4B
-;
 	LD	B,0A8H
 	JR	Z,J$57D6
-;
 	LD	B,98H
 J$57D6:	POP	AF
 	LD	C,03H	; 3 
 	PUSH	BC
 	PUSH	AF
 	CALL	C.6209
-;
 	JR	Z,J$57E6
-;
 	POP	AF
 	POP	BC
 	LD	C,06H	; 6 
@@ -3748,8 +3738,8 @@ J.57E8:	PUSH	BC
 	CALL	C.619D
 	CALL	C.613E
 	LD	HL,(CSRY)		; cursor position
-	DEC	H
-	JR	NZ,J$5804
+	DEC	H			; cursor at first column ?
+	JR	NZ,J$5804		; nope,
 	LD	A,(LINLEN)
 	LD	H,A
 	DEC	L
@@ -3767,7 +3757,6 @@ C.5815:	PUSH	AF
 	CALL	C.4E4B
 	LD	B,0A8H
 	JR	Z,J$581F
-;
 	LD	B,98H
 J$581F:	POP	AF
 	LD	C,06H	; 6 
@@ -3799,8 +3788,8 @@ J$5828:	PUSH	BC
 	CALL	C.59BD
 	LD	HL,(CSRY)		; cursor position
 	LD	A,(LINLEN)
-	CP	H
-	JR	NZ,J$585B
+	CP	H			; cursor at last column ?
+	JR	NZ,J$585B		; nope,
 	CALL	C.5E0E
 J$585B:	PUSH	HL
 	CALL	C.627A
@@ -3829,10 +3818,10 @@ J$585B:	PUSH	HL
 	CALL	C.62EF			; clear LINWRK
 	CALL	C.59BD
 	LD	HL,(CSRY)		; cursor position
-	INC	H
+	INC	H			; next column
 	LD	A,(LINLEN)
-	CP	H
-	JR	NZ,J$58A2
+	CP	H			; cursor at last column ?
+	JR	NZ,J$58A2		; nope,
 	JP	C.56D4
 
 J$58A2:	INC	H
@@ -3844,9 +3833,8 @@ J$58A2:	INC	H
 ;	     Outputs ________________________
 
 C$58A7:	LD	HL,(CSRY)		; cursor position
-	DEC	H
-	JR	NZ,J$58B2
-;
+	DEC	H			; cursor at first column ?
+	JR	NZ,J$58B2		; nope,
 	LD	A,(LINLEN)
 	LD	H,A
 	DEC	L
@@ -3875,28 +3863,22 @@ C.58D6:	LD	BC,I$0502
 
 C.58DB:	PUSH	AF
 	CALL	C.60FB
-;
 	CALL	C.6209
-;
 	JR	NC,J$58E9
-;
 	LD	BC,I$0601
 	JR	J.58EC
 
 J$58E9:	LD	BC,I$0301
 J.58EC:	CALL	C.4E4B
-;
 	LD	A,0A0H
 	JR	Z,J$58F5
-;
 	LD	A,90H
 J$58F5:	OR	B
 	LD	B,A
 	PUSH	BC
 	LD	HL,(CSRY)		; cursor position
-	DEC	H
-	JR	NZ,J$5903
-;
+	DEC	H			; cursor at first column ?
+	JR	NZ,J$5903		; nope,
 	LD	A,(LINLEN)
 	LD	H,A
 	DEC	L
@@ -3925,18 +3907,13 @@ J$5903:	DEC	H
 	CALL	C.59D3
 	LD	HL,(CSRY)		; cursor position
 	LD	A,(LINLEN)
-	CP	H
-	JR	NZ,J$5937
-;
+	CP	H			; cursor at last column ?
+	JR	NZ,J$5937		; nope,
 	CALL	C.56D4
-;
 J$5937:	CALL	C.627A
-;
 	CALL	C.6300			; clear hangul double byte, LINWRK
-;
 	POP	AF
 	CALL	C.60E4
-;
 	POP	BC
 	POP	AF
 	PUSH	BC
@@ -3952,22 +3929,18 @@ J$5937:	CALL	C.627A
 	CALL	C.62EF			; clear LINWRK
 	CALL	C.59BD
 	LD	HL,(CSRY)		; cursor position
-	INC	H
+	INC	H			; next column
 	LD	A,(LINLEN)
-	CP	H
-	JP	Z,C.56D4
-;
+	CP	H			; cursor at last column ?
+	JP	Z,C.56D4		; yep,
 	INC	H
 	LD	(CSRY),HL		; update cursor position
 	RET
 
 C.5971:	PUSH	AF
 	CALL	C.60FB
-;
 	CALL	C.6209
-;
 	JR	NC,J$5980
-;
 	LD	BC,I$0602
 J.597D:	JP	J.58EC
 
@@ -4007,11 +3980,11 @@ C.5991:	PUSH	BC
 
 C.59A9:	LD	A,(TXTATR+0)		; first of hangul double byte
 	CALL	C.630B			; write character at screen location
-	CALL	C$6334
+	CALL	C$6334			; indicate first hangul character at screen location, table #1
 	INC	H
 	LD	A,(TXTATR+1)		; second of hangul double byte
 	CALL	C.630B			; write character at screen location
-	CALL	C$6330
+	CALL	C$6330			; indicate second hangul character at screen location, table #1
 	RET
 
 ;	  Subroutine __________________________
@@ -4025,7 +3998,7 @@ C.59BD:	LD	A,(KANAMD)
 	JP	C,J.62CE		; hangul3 ROM not found,
 	CALL	C.41A2			; hangul3 8036 subroutine
 	LD	B,16			; horizontal character size = 16
-	JP	C.6371
+	JP	C.6371			; write pattern to screen (with interlace support)
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -4038,7 +4011,7 @@ C.59D3:	LD	A,(KANAMD)
 	JP	C,C.62BE		; hangul3 ROM not found,
 	CALL	C.41A2			; hangul3 8036 subroutine
 	LD	B,16			; horizontal character size = 16
-	JP	C.6371
+	JP	C.6371			; write pattern to screen (with interlace support)
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -4062,30 +4035,30 @@ I$59F9:	JR	NZ,C.59FC
 
 C.59FC:	CALL	C.5BC6			; read character from screen location, save BC
 	CP	99H
-	JR	C,J.5A2F
+	JR	C,J.5A2F		; update
 	CP	0A1H
 	JR	C,J.5A11
 	CP	0A6H
-	JR	C,J.5A2F
+	JR	C,J.5A2F		; update
 	JR	Z,J.5A11
 	CP	0FCH
-	JR	C,J.5A2F
-J.5A11:	DEC	H
-	JR	Z,J.5A34
+	JR	C,J.5A2F		; update
+J.5A11:	DEC	H			; previous column
+	JR	Z,J.5A34		; already at start of line, restore column
 	CALL	C.5BC6			; read character from screen location, save BC
-	CP	02H	; 2 
-	JR	C,J.5A34
-	CP	0CH	; 12 
-	JR	C,J.5A2F
-	CP	86H
-	JR	C,J.5A34
+	CP	02H
+	JR	C,J.5A34		; restore column
+	CP	0CH
+	JR	C,J.5A2F		; update column
+	CP	86H			; first of hangul double byte character ?
+	JR	C,J.5A34		; nope, restore column
 	CP	99H
-	JR	C,J.5A2F
-	CP	0A7H
-	JR	C,J.5A34
+	JR	C,J.5A2F		; update column
+	CP	0A7H			; first of hangul double byte character ?
+	JR	C,J.5A34		; yep, restore column
 	CP	0FCH
-	JR	NC,J.5A34
-J.5A2F:	LD	(CSRY),HL		; cursor position
+	JR	NC,J.5A34		; restore column
+J.5A2F:	LD	(CSRY),HL		; update cursor position
 	XOR	A
 	RET
 
@@ -4212,10 +4185,10 @@ C.5ABA:	CALL	C.5C3D			; get number of usable display lines
 	CALL	C.0965			; screen code LF
 	LD	HL,(CSRY)		; cursor position
 	DEC	L
-J$5AC8:	INC	L
+J$5AC8:	INC	L			; next line
 	CALL	C.0965			; screen code LF
 	LD	HL,(CSRY)		; cursor position
-	DEC	L
+	DEC	L			; restore line
 	PUSH	HL
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	(HL),0			; clear ? flag
@@ -4237,14 +4210,11 @@ J$5AED:	CALL	C.5C3D			; get number of usable display lines
 	DEC	A
 	CP	L
 	JR	NZ,J.5B06
-;
 	PUSH	HL
 	LD	L,01H	; 1 
 	CALL	C.727B
-;
 	POP	HL
 	JR	NC,J.5B06
-;
 	INC	L
 	CALL	C.0965			; screen code LF
 	LD	HL,(CSRY)		; cursor position
@@ -4257,7 +4227,7 @@ J.5B06:	LD	(CSRY),HL		; update cursor position
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5B0A:	CALL	C$5C37
+C.5B0A:	CALL	C$5C37			; cursor postion = home
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -4281,7 +4251,7 @@ C.5B15:	CALL	C$07CE			; do cls
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5B1A:	CALL	C$5C39
+C.5B1A:	CALL	C$5C39			; cursor postion = first column
 	JR	C.5B0D
 
 ;	  Subroutine hangul screen code 28 (cursor right)
@@ -4291,19 +4261,19 @@ C.5B1A:	CALL	C$5C39
 C.5B1F:	CALL	C$5C13
 	LD	HL,(CSRY)		; cursor position
 	LD	A,1
-	CP	H
-	JR	Z,C.5B0D
+	CP	H			; cursor at first column ?
+	JR	Z,C.5B0D		; yep,
 	JR	J.5B38
 
 ;	  Subroutine hangul screen code 8/29 (BS/cursor left)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5B2C:	CALL	C$5C07
+C.5B2C:	CALL	C$5C07			; cursor left with warp around to previous line
 	LD	HL,(CSRY)		; cursor position
 	LD	A,(LINLEN)
-	CP	H
-	JR	Z,C.5B0D
+	CP	H			; cursor at last column ?
+	JR	Z,C.5B0D		; yep,
 J.5B38:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	(HL),0			; clear ? flag
 	RET
@@ -4339,7 +4309,7 @@ C.5B4F:	LD	A,(CSRSW)
 	RET	Z			; yep, quit
 	CALL	C.5BA5			; graphic screen mode ?
 	RET	NC			; yep, quit
-	LD	HL,(CSRY)		; cursor position
+	LD	HL,(CSRY)
 	PUSH	HL			; store cursor position
 	CALL	C.5BC6			; read character from screen location, save BC
 	LD	(CURSAV),A		; store character
@@ -4421,7 +4391,7 @@ C$5BB8:	PUSH	HL
 
 ;	  Subroutine read character from screen location, save BC
 ;	     Inputs  ________________________
-;	     Outputs ________________________
+;	     Outputs A = character
 
 C.5BC6:	PUSH	BC
 	CALL	C.0B83			; read character from screen location
@@ -4435,9 +4405,14 @@ C.5BC6:	PUSH	BC
 C.5BCC:	CALL	C.0B8D			; write character at screen location
 	RET
 
+;	  Subroutine convert location to pointer in name table
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;	     Remark  UNUSED
+
 ?.5BD0:	PUSH	BC
 	LD	E,H
-	LD	H,00H
+	LD	H,0
 	LD	D,H
 	DEC	L
 	ADD	HL,HL
@@ -4449,14 +4424,14 @@ C.5BCC:	CALL	C.0B8D			; write character at screen location
 	ADD	HL,HL
 	ADD	HL,DE
 	LD	A,(SCRMOD)
-	AND	A
+	AND	A			; screen mode 0 ?
 	LD	A,(LINLEN)
-	JR	Z,J$5BEB
-	SUB	22H
+	JR	Z,J$5BEB		; yep,
+	SUB	32+2
 	JR	J$5BEE
 
 J$5BEB:	ADD	HL,BC
-	SUB	2AH
+	SUB	40+2
 J$5BEE:	CPL
 	AND	A
 	RRA
@@ -4473,7 +4448,7 @@ J$5BEE:	CPL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$5BFB:	DEC	H			; cursor at start of the line ?
+C$5BFB:	DEC	H			; cursor at first column ?
 	RET	Z			; yep, quit
 	JR	J.5C21			; update cursor position
 
@@ -4482,25 +4457,25 @@ C$5BFB:	DEC	H			; cursor at start of the line ?
 ;	     Outputs ________________________
 
 C.5BFF:	LD	A,(LINLEN)
-	CP	H			; cursor at end of line ?
+	CP	H			; cursor at last column ?
 	RET	Z			; yep, quit
-	INC	H
+	INC	H			; next column
 	JR	J.5C21			; update cursor position
 
-;	  Subroutine __________________________
+;	  Subroutine cursor left with warp around to previous line
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$5C07:	CALL	C$5BFB			; cursor left
 	RET	NZ			; cursor not at start of line, quit
 	LD	A,(LINLEN)
-	LD	H,A			; end of the line
+	LD	H,A			; column = last column
 
 ;	  Subroutine cursor up
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$5C0F:	DEC	L			; cursor at line 1 ?
+C$5C0F:	DEC	L			; cursor at first line ?
 	RET	Z			; yep, quit
 	JR	J.5C21			; update cursor position
 
@@ -4510,17 +4485,17 @@ C$5C0F:	DEC	L			; cursor at line 1 ?
 
 C$5C13:	CALL	C.5BFF			; cursor right
 	RET	NZ			; not end of end of line, quit
-	LD	H,1			; start of line
+	LD	H,1			; column = first column
 
 ;	  Subroutine cursor down
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$5C19:	CALL	C.5C3D			; get number of usable display lines
-	CP	L
-	RET	Z
-	JR	C,J$5C25
-	INC	L
+	CP	L			; cursor at last line ?
+	RET	Z			; yep, quit
+	JR	C,J$5C25		; beyond,
+	INC	L			; next line
 J.5C21:	LD	(CSRY),HL		; update cursor position
 	RET
 
@@ -4540,17 +4515,17 @@ C.5C29:	LD	A," "
 	JR	NZ,C.5C29
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine cursor postion = home
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$5C37:	LD	L,1
 
-;	  Subroutine __________________________
+;	  Subroutine cursor postion = first column
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$5C39:	LD	H,1
+C$5C39:	LD	H,1			; column = first column
 	JR	J.5C21			; update cursor position
 
 ;	  Subroutine get number of usable display lines
@@ -4584,10 +4559,8 @@ C.5C47:	PUSH	HL
 	PUSH	HL
 	LD	L,01H	; 1 
 	CALL	C.727B
-;
 	POP	HL
 	JR	NC,J.5C70
-;
 	INC	L
 	CALL	C.0965			; screen code LF
 	LD	HL,(CSRY)		; cursor position
@@ -4602,11 +4575,11 @@ J.5C70:	LD	(CSRY),HL		; update cursor position
 
 C.5C74:	XOR	A			; mark
 	CALL	C$0BDB			; mark/unmark line as succession
-	LD	H,01H	; 1 
-	INC	L
+	LD	H,1			; column = first column
+	INC	L			; next line
 	CALL	C.0965			; screen code LF
 	LD	HL,(CSRY)		; cursor position
-	DEC	L
+	DEC	L			; previous line
 	RET
 
 ;	  Subroutine __________________________
@@ -4617,8 +4590,8 @@ C.5C83:	PUSH	AF			; store control character
 	CALL	C.5C94
 	CALL	C.4BC6			; clear hangul double byte
 	POP	AF			; restore control character
-	LD	HL,I$5CAC-2		; ASCII control code table
-	LD	C,12
+	LD	HL,I.5CAC-2		; ASCII control code table
+	LD	C,12			; number of entries = 12
 	CALL	C.0976			; INDJMP
 	RET
 
@@ -4640,13 +4613,13 @@ C$5C9B:	PUSH	AF
 	CALL	C.4BC6			; clear hangul double byte
 	POP	AF
 	LD	HL,I$5CD0-2		; ESC code table
-	LD	C,15
+	LD	C,15			; number of entries = 15
 	CALL	C.0976			; INDJMP
 	RET
 
 ; ASCII control code output table
 
-?.5CAC:	DEFB	7
+I.5CAC:	DEFB	7
 	DEFW	C.5D0C
 	DEFB	8
 	DEFW	C.7677
@@ -4733,21 +4706,21 @@ C.5D06:	LD	A,0FFH
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5D0C:	CALL	BEEP
-	JP	J.5D92
+C.5D0C:	CALL	BEEP			; beep
+	JP	J.5D92			; clear ? flag and quit
 
 ;	  Subroutine character code 9 (HT)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5D12:	CALL	C.5D7E
-	JP	J.5D92
+C.5D12:	CALL	C.5D7E			; do horizontal tab
+	JP	J.5D92			; clear ? flag and quit
 
 ;	  Subroutine character code 11/ESC H (VT)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5D18:	CALL	C$5D8C
+C.5D18:	CALL	C$5D8C			; update cursor position to home
 J.5D1B:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	XOR	A
 	LD	(HL),A			; clear ? flag
@@ -4758,18 +4731,18 @@ J.5D1B:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 ;	     Outputs ________________________
 
 C.5D21:	LD	A,(RG9SAV)
-	BIT	3,A
-	JR	NZ,J$5D30
+	BIT	3,A			; IL = 1 ?
+	JR	NZ,J$5D30		; yep,
 	LD	A,2
 	LD	(KANAMD),A		; hangul mode = 2
-	JP	C.5B15
+	JP	C.5B15			; clear screen and quit
 
-J$5D30:	CALL	C.4598
-	CALL	C.45C6
+J$5D30:	CALL	C.4598			; initialize 'pattern' table #0, clear extended lines
+	CALL	C.45C6			; initialize 'pattern' table #1
 	LD	A,(SCRMOD)
-	PUSH	AF
+	PUSH	AF			; store screen mode
 	LD	A,6
-	LD	(SCRMOD),A
+	LD	(SCRMOD),A		; screen mode = 6
 	XOR	A
 	LD	(ACPAGE),A		; active page = 0
 	PUSH	IX
@@ -4786,16 +4759,16 @@ J$5D30:	CALL	C.4598
 	XOR	A
 	LD	(ACPAGE),A		; active page = 0
 	POP	AF
-	LD	(SCRMOD),A
+	LD	(SCRMOD),A		; restore screen mode
 	CALL	C.0B3A			; FNKSB
-	JR	J.5D1B
+	JR	J.5D1B			; clear ? flag and quit
 
 ;	  Subroutine character code 13 (CR)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5D6E:	CALL	C$5D8E
-	JR	J.5D1B
+C.5D6E:	CALL	C$5D8E			; update cursor position to start of line
+	JR	J.5D1B			; clear ? flag and quit
 
 ;	  Subroutine character code 27 (ESC)
 ;	     Inputs  ________________________
@@ -4803,54 +4776,54 @@ C.5D6E:	CALL	C$5D8E
 
 C.5D73:	LD	A,0FFH
 	LD	(ESCCNT),A
-	JR	J.5D92
+	JR	J.5D92			; clear ? flag and quit
 
 J$5D7A:	LD	(CSRY),HL		; update cursor position
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine do horizontal tab
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5D7E:	LD	A,20H	; " "
+C.5D7E:	LD	A," "
 	CALL	C.569B
 	LD	A,(CSRX)
 	DEC	A
-	AND	07H	; 7 
+	AND	07H
 	JR	NZ,C.5D7E
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine update cursor position to home
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$5D8C:	LD	L,01H	; 1 
+C$5D8C:	LD	L,1
 
-;	  Subroutine __________________________
+;	  Subroutine update cursor position to start of line
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$5D8E:	LD	H,01H	; 1 
+C$5D8E:	LD	H,1
 	JR	J$5D7A
 
 J.5D92:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	(HL),0			; clear ? flag
 	RET
 
-;	  Subroutine character code 28/ESC C
+;	  Subroutine character code 28/ESC C (cursor right)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5D98:	CALL	C.5E06
+C.5D98:	CALL	C.5E06			; clear ? flag
 	CALL	C$5DD8
 	RET	NZ
-	LD	H,01H	; 1 
+	LD	H,1
 
-;	  Subroutine screen code 31/ESC B
+;	  Subroutine screen code 31/ESC B (cursor down)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5DA1:	CALL	C.5E06
+C.5DA1:	CALL	C.5E06			; clear ? flag
 	PUSH	HL
 	CALL	C.4D12			; get number of usable display lines
 	POP	HL
@@ -4859,56 +4832,54 @@ C.5DA1:	CALL	C.5E06
 	JR	C,J$5DC2
 	INC	L
 J.5DAE:	LD	(CSRY),HL		; update cursor position
-	DEC	H
-	RET	Z
+	DEC	H			; cursor at first column ?
+	RET	Z			; yep, quit
 	INC	H
-	CALL	C.6277
-;
-	CP	02H	; 2 
-	RET	NZ
-;
+	CALL	C.6277			; read character from screen location, table #1
+	CP	2			; second hangul character ?
+	RET	NZ			; nope, quit
 	DEC	H
 	LD	(CSRY),HL		; update cursor position
-	LD	A,01H	; 1 
+	LD	A,1
 	AND	A
 	RET
 
 J$5DC2:	DEC	L
 	XOR	A
-	JR	J.5DAE
+	JR	J.5DAE			; update cursor position and quit
 
-;	  Subroutine screen code 29/ESC D
+;	  Subroutine screen code 29/ESC D (cursor left)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5DC6:	CALL	C.5E06
+C.5DC6:	CALL	C.5E06			; clear ? flag
 	CALL	C$5DE8
 	RET	NZ
 	LD	A,(LINLEN)
 	LD	H,A
 
-;	  Subroutine screen code 30/ESC A
+;	  Subroutine screen code 30/ESC A (cursor up)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5DD1:	CALL	C.5E06
+C.5DD1:	CALL	C.5E06			; clear ? flag
 	DEC	L
 	RET	Z
-	JR	J.5DAE
+	JR	J.5DAE			; update cursor position and quit
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$5DD8:	CALL	C.6277
-	CP	01H	; 1 
-	JR	NZ,J$5DE0
-	INC	H
+C$5DD8:	CALL	C.6277			; read character from screen location, table #1
+	CP	1			; first hangul character ?
+	JR	NZ,J$5DE0		; nope,
+	INC	H			; next column
 J$5DE0:	LD	A,(LINLEN)
-	CP	H
-	RET	Z
-	INC	H
-	JR	J.5DAE
+	CP	H			; at end of line ?
+	RET	Z			; yep, quit
+	INC	H			; next column
+	JR	J.5DAE			; update cursor position and quit
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -4916,21 +4887,17 @@ J$5DE0:	LD	A,(LINLEN)
 
 C$5DE8:	DEC	H
 	RET	Z
-;
-	LD	A,01H	; 1 
+	LD	A,1
 	CP	H
 	JR	NZ,J$5DF4
-;
 	LD	(CSRY),HL		; update cursor position
 	AND	A
 	RET
 
 J$5DF4:	DEC	H
-	CALL	C.6277
-;
-	CP	01H	; 1 
-	JR	NZ,J$5E01
-;
+	CALL	C.6277			; read character from screen location, table #1
+	CP	1			; first hangul character ?
+	JR	NZ,J$5E01		; nope,
 	LD	(CSRY),HL		; update cursor position
 	ADD	A,H
 	RET
@@ -4939,7 +4906,7 @@ J$5E01:	INC	H
 	LD	(CSRY),HL		; update cursor position
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine clear ? flag
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -4956,7 +4923,7 @@ C.5E06:	PUSH	HL
 
 C.5E0E:	CALL	C.7802
 	CALL	C.0BDA			; mark line as succession
-	LD	H,1
+	LD	H,1			; column = first column
 	LD	(CSRY),HL		; update cursor position
 	CALL	C.5E1D			; new line
 	RET
@@ -4968,27 +4935,27 @@ C.5E0E:	CALL	C.7802
 C.5E1D:	CALL	C$0ABE			; cursor down if possible
 	RET	NZ
 	CALL	C$0AC6			; update cursor position
-	LD	L,01H	; 1 
-	JR	C.5E2B
+	LD	L,1			; line = first line
+	JR	C.5E2B			; remove line and quit
 
-;	  Subroutine ESC M
+;	  Subroutine ESC M (remove line)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.5E28:	CALL	C.5D6E			; to start of line
 
-;	  Subroutine __________________________
+;	  Subroutine remove line
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.5E2B:	CALL	C.0BE2			; get max line number
 	SUB	L
 	RET	C
-	JP	Z,C.5FC6		; clear line
+	JP	Z,C.5FC6		; clear line and quit
 	PUSH	HL
 	PUSH	AF
 	LD	C,A
-	LD	B,00H
+	LD	B,0
 	CALL	C.0BCD			; get LINTTB entry
 	LD	H,D
 	LD	L,E
@@ -5002,60 +4969,46 @@ C.5E2B:	CALL	C.0BE2			; get max line number
 	PUSH	AF
 	PUSH	AF
 	LD	A,(LINLEN)
-	CP	40+1
-	JR	NC,J$5E6A
+	CP	40+1			; 80 column mode ?
+	JR	NC,J$5E6A		; yep,
 	POP	AF
 J$5E51:	PUSH	AF
 	INC	L
 	CALL	C.5E94
-;
 	DEC	L
 	CALL	C.5EE6
-;
 	INC	L
 	CALL	C.5EBD
-;
 	DEC	L
 	CALL	C.5F0F
-;
 	INC	L
 	POP	AF
 	DEC	A
 	JR	NZ,J$5E51
-;
 	JP	J.5F81
 
 J$5E6A:	POP	AF
 J$5E6B:	PUSH	AF
 	INC	L
 	CALL	C.5E95
-;
 	DEC	L
 	CALL	C.5EE7
-;
 	INC	L
 	CALL	C.5EBE
-;
 	DEC	L
 	CALL	C.5F10
-;
 	INC	L
 	CALL	C.5EAE
-;
 	DEC	L
 	CALL	C.5F01
-;
 	INC	L
 	CALL	C.5ED7
-;
 	DEC	L
 	CALL	C.5F2A
-;
 	INC	L
 	POP	AF
 	DEC	A
 	JR	NZ,J$5E6B
-;
 	JP	J.5F81
 
 ;	  Subroutine __________________________
@@ -5101,17 +5054,15 @@ C.5EBD:	DEFB	0F6H
 C.5EBE:	XOR	A
 	PUSH	HL
 	PUSH	AF
-	LD	H,01H	; 1 
-	CALL	C.5F58
+	LD	H,1
+	CALL	C.5F58			; convert screen location to VRAM address table #1
 	POP	AF
 	LD	A,(LINLEN)
 	JR	NZ,J$5ECE
-;
 	SUB	40
 J$5ECE:	LD	C,A
 J$5ECF:	LD	DE,LINWRK
 	CALL	C.5F71
-;
 	POP	HL
 	RET
 
@@ -5124,9 +5075,8 @@ C.5ED7:	PUSH	HL
 	SUB	40
 	INC	A
 	LD	H,A
-	CALL	C.5F58
-;
-	LD	C,28H	; "("
+	CALL	C.5F58			; convert screen location to VRAM address table #1
+	LD	C,40
 	JR	J$5ECF
 
 ;	  Subroutine __________________________
@@ -5147,7 +5097,6 @@ J$5EF7:	LD	C,A
 J$5EF8:	EX	DE,HL
 	LD	HL,LINWRK
 	CALL	C.5F77
-;
 	POP	HL
 	RET
 
@@ -5167,23 +5116,21 @@ C.5F01:	PUSH	HL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.5F0F:	OR	0AFH
-C.5F10	EQU	$-1
+C.5F0F:	DEFB	0F6H
+
+C.5F10:	XOR	A
 	PUSH	HL
 	PUSH	AF
-	LD	H,01H	; 1 
-	CALL	C.5F58
-;
+	LD	H,1
+	CALL	C.5F58			; convert screen location to VRAM address table #1
 	POP	AF
 	LD	A,(LINLEN)
 	JR	NZ,J$5F20
-;
 	SUB	40
 J$5F20:	LD	C,A
 J$5F21:	EX	DE,HL
 	LD	HL,LINWRK
 	CALL	C.5F77
-;
 	POP	HL
 	RET
 
@@ -5195,9 +5142,8 @@ C.5F2A:	PUSH	HL
 	LD	A,(LINLEN)
 	SUB	40-1
 	LD	H,A
-	CALL	C.5F58
-;
-	LD	C,28H	; "("
+	CALL	C.5F58			; convert screen location to VRAM address table #1
+	LD	C,40
 	JR	J$5F21
 
 ;	  Subroutine convert screen location to VRAM address
@@ -5215,14 +5161,14 @@ C.5F38:	LD	DE,(NAMBAS)
 	LD	(NAMBAS),DE		; restore NAMBAS
 	RET
 
-;	  Subroutine ESC L
+;	  Subroutine ESC L (insert line)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.5F52:	CALL	C.5D6E			; to start of line
-	JP	C.7B0F
+	JP	C.7B0F			; insert line
 
-;	  Subroutine __________________________
+;	  Subroutine convert screen location to VRAM address table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -5234,7 +5180,7 @@ C.5F58:	CALL	C.5F38			; convert screen location to VRAM address
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$5F60:	LD	B,A
 	RLC	A
 	RLC	A
@@ -5259,11 +5205,10 @@ C.5F71:	XOR	A
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.5F77:	XOR	A
 	LD	B,A
 	CALL	C$5F7D
-;
 	RET
 
 ;	  Subroutine __________________________
@@ -5308,42 +5253,42 @@ J$5FBD:	LD	A,0
 	DEC	A
 	JR	NZ,J$5F8A
 
-;	  Subroutine ESC l
-;	     Inputs  ________________________
+;	  Subroutine ESC l (clear line)
+;	     Inputs  L = Y position
 ;	     Outputs ________________________
 
 C.5FC6:	LD	H,1
 
-;	  Subroutine ESC K
-;	     Inputs  ________________________
+;	  Subroutine ESC K (clear to end of line)
+;	     Inputs  H = X position, L = Y position
 ;	     Outputs ________________________
 
 C.5FC8:	CALL	C.0BD9			; unmark line as succession
-	PUSH	HL
-	PUSH	HL
+	PUSH	HL			; store position
+	PUSH	HL			; store position
 	CALL	C.5F38			; convert screen location to VRAM address
 	CALL	C.06B3			; NSTWRT
-	POP	HL
+	POP	HL			; restore position
 J$5FD4:	LD	A," "
 	OUT	(98H),A
-	INC	H
+	INC	H			; update X position
 	LD	A,(LINLEN)
-	CP	H
-	JR	NC,J$5FD4
-	POP	HL
-	PUSH	HL
-	PUSH	HL
-	CALL	C.5F58
+	CP	H			; at end of line ?
+	JR	NC,J$5FD4		; nope, continue
+	POP	HL			; restore position
+	PUSH	HL			; store position
+	PUSH	HL			; store position
+	CALL	C.5F58			; convert screen location to VRAM address table #1
 	CALL	C.06B3			; NSTWRT
-	POP	HL
+	POP	HL			; restore position
 J$5FE9:	LD	A,0
 	OUT	(98H),A
-	INC	H
+	INC	H			; update X position
 	LD	A,(LINLEN)
-	CP	H
-	JR	NC,J$5FE9
-	POP	HL
-	PUSH	HL
+	CP	H			; at end of line ?
+	JR	NC,J$5FE9		; nope, continue
+	POP	HL			; restore position
+	PUSH	HL			; store position
 	XOR	A
 	LD	(ACPAGE),A		; active page = 0
 	LD	A,(BAKCLR)
@@ -5351,8 +5296,8 @@ J$5FE9:	LD	A,0
 	CALL	C.6080			; write VDP register 44
 	XOR	A
 	CALL	C.6048			; set VDP command flags
-J$6007:	POP	HL
-	PUSH	HL
+J$6007:	POP	HL			; restore position
+	PUSH	HL			; store position
 	CALL	C.608B			; wait for VDP command to complete
 	CALL	C.64C0			; convert screen position to graphic X and Y
 	CALL	C.609D			; set DX,DY using ACPAGE
@@ -5376,10 +5321,10 @@ J$6007:	POP	HL
 J$602F:	CALL	C.608B			; wait for VDP command to complete
 	XOR	A
 	LD	(ACPAGE),A		; active page = 0
-	POP	HL
+	POP	HL			; restore position
 	RET
 
-;	  Subroutine ESC J
+;	  Subroutine ESC J (clear to end of screen)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -5892,11 +5837,11 @@ J.6273:	DEC	A
 J$6274:	SUB	7AH
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine read character from screen location, table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6277:	JP	C.6367
+C.6277:	JP	C.6367			; read character from screen location, table #1
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -5904,27 +5849,27 @@ C.6277:	JP	C.6367
 
 C.627A:	PUSH	HL
 	PUSH	AF
-	CALL	C.6277
-	CP	01H	; 1 
-	JR	Z,J.62AA
-	INC	H
+	CALL	C.6277			; read character from screen location, table #1
+	CP	1			; first hangul character ?
+	JR	Z,J.62AA		; yep,
+	INC	H			; next position
 	LD	A,(LINLEN)
-	CP	H
-	JR	Z,J.62AA
-	CALL	C.6367
-	AND	A
-	JR	Z,J.62AA
+	CP	H			; at end of line ?
+	JR	Z,J.62AA		; yep, quit
+	CALL	C.6367			; read character from screen location, table #1
+	AND	A			; ASCII character ?
+	JR	Z,J.62AA		; yep,
 J$6290:	INC	H
 	LD	A," "
 	CALL	C.630B			; write character at screen location
-	CALL	C.6338
+	CALL	C.6338			; indicate no hangul character at screen location, table #1
 	CALL	C.62EF			; clear LINWRK
 	LD	B,6			; horizontal character size = 6
 	LD	A,(KANAMD)
 	CP	3			; hangul mode 3 ?
 	JR	Z,J$62A7		; yep,
 	LD	B,8			; horizontal character size = 8
-J$62A7:	CALL	C.6371
+J$62A7:	CALL	C.6371			; write pattern to screen (with interlace support)
 J.62AA:	POP	AF
 	POP	HL
 	RET
@@ -5935,11 +5880,11 @@ J.62AA:	POP	AF
 
 C$62AD:	PUSH	HL
 	PUSH	AF
-J$62AF:	CALL	C.6277
-	CP	02H	; 2 
-	JR	Z,J$62BB
-	AND	A
-	JR	Z,J.62AA
+J$62AF:	CALL	C.6277			; read character from screen location, table #1
+	CP	2			; second hangul character ?
+	JR	Z,J$62BB		; yep,
+	AND	A			; ASCII character ?
+	JR	Z,J.62AA		; yep,
 	JR	J$6290
 
 J$62BB:	INC	H
@@ -5955,7 +5900,7 @@ C.62BE:	PUSH	BC
 	RRCA
 	RRCA
 	RRCA
-	AND	0FH	; 15 
+	AND	0FH
 	LD	C,A
 	CALL	C.6138			; second of hangul double byte (lower 5 bits)
 	CALL	C.6573
@@ -5979,7 +5924,7 @@ C$62DA:	CALL	C.60D7
 	CP	3			; hangul mode 3 ?
 	JR	Z,J$62EB		; yep,
 	LD	B,16			; horizontal character size = 16
-J$62EB:	CALL	C.6371
+J$62EB:	CALL	C.6371			; write pattern to screen (with interlace support)
 	RET
 
 ;	  Subroutine clear LINWRK
@@ -6042,27 +5987,27 @@ J$6312:	CALL	C.608B			; wait for VDP command to complete
 	POP	BC
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine indicate second hangul character at screen location, table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$6330:	LD	A,2
-	JR	C.6339
+	JR	C.6339			; write character at screen location, table #1
 
-;	  Subroutine __________________________
+;	  Subroutine indicate first hangul character at screen location, table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$6334:	LD	A,1
-	JR	C.6339
+	JR	C.6339			; write character at screen location, table #1
 
-;	  Subroutine __________________________
+;	  Subroutine indicate no hangul character at screen location, table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.6338:	XOR	A
 
-;	  Subroutine __________________________
+;	  Subroutine write character at screen location, table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -6072,7 +6017,7 @@ C.6339:	PUSH	BC
 	PUSH	AF
 	CALL	C.5F38			; convert screen location to VRAM address
 	SET	3,H			; +800H
-	JR	J$6312
+	JR	J$6312			; write character
 
 ;	  Subroutine read character from screen location
 ;	     Inputs  ________________________
@@ -6102,7 +6047,7 @@ J$634A:	CALL	C.608B			; wait for VDP command to complete
 	POP	HL
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine read character from screen location, table #1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -6111,9 +6056,9 @@ C.6367:	PUSH	HL
 	PUSH	BC
 	CALL	C.5F38			; convert screen location to VRAM address
 	SET	3,H			; +800H
-	JR	J$634A
+	JR	J$634A			; read character
 
-;	  Subroutine __________________________
+;	  Subroutine write pattern to screen (with interlace support)
 ;	     Inputs  B = horizontal character size
 ;	     Outputs ________________________
 
@@ -6344,10 +6289,10 @@ C.64C0:	PUSH	BC
 	LD	E,A
 	JR	NC,J$64DA
 	LD	H,1
-J$64DA:	ADD	HL,DE
+J$64DA:	ADD	HL,DE			; *6
 	EX	DE,HL
 	LD	A,(LINLEN)
-	SUB	52H
+	SUB	80+2
 	CPL
 	AND	A
 	RRA
@@ -6374,16 +6319,16 @@ J$64FB:	LD	L,H
 	LD	H,0
 	ADD	HL,HL
 	ADD	HL,HL
-	ADD	HL,HL
+	ADD	HL,HL			; *8
 	EX	DE,HL
 	LD	A,(LINLEN)
-	SUB	42H
+	SUB	64+2
 	CPL
 	AND	A
 	RRA
 	ADD	A,A
 	ADD	A,A
-	ADD	A,A
+	ADD	A,A			; *8
 	LD	L,A
 	LD	H,0
 	JR	NC,J.64F3
@@ -6433,7 +6378,7 @@ C.6547:	PUSH	HL
 	PUSH	AF
 	CALL	C.62EF			; clear LINWRK
 	POP	AF
-	LD	C,0
+	LD	C,0			; type = ASCII
 	CALL	C.6573
 	POP	AF
 	POP	BC
@@ -6474,64 +6419,64 @@ C.6573:	PUSH	HL
 	PUSH	AF
 	LD	A,C
 	AND	A
-	JP	Z,J$6602
-	CP	07H	; 7 
+	JP	Z,J$6602		; get pattern of ASCII character
+	CP	7
 	JR	NC,J$659F
-	LD	HL,I$0014
-	CALL	C.6617
+	LD	HL,20
+	CALL	C.6617			; *32
 	DEC	A
-	CALL	C.661D
-	EX	DE,HL
-	POP	AF
-	DEC	A
-	LD	H,00H
-	LD	L,A
-	CALL	C.6617
-	ADD	HL,DE
-	LD	DE,J.4014
-	CALL	C.655A			; read word from hangul2 ROM
-	ADD	HL,DE
-	JP	J.65E6
-
-J$659F:	CP	09H	; 9 
-	JR	NC,J$65C3
-	SUB	07H	; 7 
-	LD	HL,C.001C
-	CALL	C.6617
-	CALL	C.661D
-	EX	DE,HL
-	POP	AF
-	DEC	A
-	DEC	A
-	LD	H,00H
-	LD	L,A
-	CALL	C.6617
-	ADD	HL,DE
-	LD	DE,I$4016
-	CALL	C.655A			; read word from hangul2 ROM
-	ADD	HL,DE
-	JP	J.65E6
-
-J$65C3:	CP	0BH	; 11 
-	JR	C,J$65CA
-	POP	AF
-	JR	J$65FD
-
-J$65CA:	SUB	09H	; 9 
-	LD	HL,I$001D
-	CALL	C.6617
-	CALL	C.661D
+	CALL	C.661D			; multiply
 	EX	DE,HL
 	POP	AF
 	DEC	A
 	LD	H,0
 	LD	L,A
-	CALL	C.6617
+	CALL	C.6617			; *32
+	ADD	HL,DE
+	LD	DE,J.4014
+	CALL	C.655A			; read word from hangul2 ROM
+	ADD	HL,DE
+	JP	J.65E6			; update pattern in LINWRK
+
+J$659F:	CP	9
+	JR	NC,J$65C3
+	SUB	7
+	LD	HL,28
+	CALL	C.6617			; *32
+	CALL	C.661D			; multiply
+	EX	DE,HL
+	POP	AF
+	DEC	A
+	DEC	A
+	LD	H,0
+	LD	L,A
+	CALL	C.6617			; *32
+	ADD	HL,DE
+	LD	DE,I$4016
+	CALL	C.655A			; read word from hangul2 ROM
+	ADD	HL,DE
+	JP	J.65E6			; update pattern in LINWRK
+
+J$65C3:	CP	11
+	JR	C,J$65CA
+	POP	AF
+	JR	J$65FD			; quit
+
+J$65CA:	SUB	9
+	LD	HL,29
+	CALL	C.6617			; *32
+	CALL	C.661D			; multiply
+	EX	DE,HL
+	POP	AF
+	DEC	A
+	LD	H,0
+	LD	L,A
+	CALL	C.6617			; *32
 	ADD	HL,DE
 	LD	DE,I$4018
 	CALL	C.655A			; read word from hangul2 ROM
 	ADD	HL,DE
-J.65E6:	LD	B,32
+J.65E6:	LD	B,32			; number of bytes = 32
 J$65E8:	LD	DE,LINWRK
 J$65EB:	PUSH	BC
 	PUSH	DE
@@ -6553,20 +6498,20 @@ J$65FD:	POP	AF
 	RET
 
 J$6602:	POP	AF
-	SUB	10H	; 16 
+	SUB	10H
 	LD	L,A
-	LD	H,00H
+	LD	H,0
 	ADD	HL,HL
 	ADD	HL,HL
 	ADD	HL,HL
-	ADD	HL,HL
+	ADD	HL,HL			; *16
 	LD	DE,I$401A
 	CALL	C.655A			; read word from hangul2 ROM
 	ADD	HL,DE
-	LD	B,16
-	JR	J$65E8
+	LD	B,16			; number of bytes = 16
+	JR	J$65E8			; update pattern in LINWRK
 
-;	  Subroutine __________________________
+;	  Subroutine *32
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -6577,22 +6522,21 @@ C.6617:	ADD	HL,HL
 	ADD	HL,HL
 	RET
 
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
+;	  Subroutine multiply
+;	     Inputs  HL = operand 1, A = operand 2
+;	     Outputs HL = result
 
 C.661D:	PUSH	DE
-	AND	A
+	AND	A			; 0 ?
 	LD	D,H
 	LD	E,L
-	JR	NZ,J.6628
-	LD	HL,0
+	JR	NZ,J.6628		; nope,
+	LD	HL,0			; offset = 0
 	POP	DE
 	RET
 
 J.6628:	DEC	A
 	JR	Z,J$662E
-;
 	ADD	HL,DE
 	JR	J.6628
 
@@ -6605,20 +6549,14 @@ J$662E:	POP	DE
 
 C.6630:	CP	05H	; 5 
 	RET	C
-;
 	JR	Z,J$6648
-;
 	CP	09H	; 9 
 	JR	C,J$6646
-;
 	JR	Z,J$6647
-;
 	CP	13H	; 19 
 	JR	C,J.6644
-;
 	CP	19H
 	JR	NC,J.6644
-;
 	DEC	A
 J.6644:	SUB	06H	; 6 
 J$6646:	DEC	A
@@ -6638,8 +6576,8 @@ J.664A:	LD	A,(SCRMOD)
 	JR	Z,J$665A		; yep,
 	CP	4			; hangul mode 4 ?
 	RET	NZ			; nope, quit
-J$665A:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+J$665A:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	LD	HL,LINWRK
 	LD	A,0FFH
 	LD	B,16
@@ -6688,7 +6626,7 @@ J$6687:	XOR	A
 	POP	HL
 	POP	AF
 	LD	(LOGOPR),A		; restore logical operation
-	JP	J.460B
+	JP	J.460B			; quit BIOS call
 
 J$66BC:	JP	J.664A			; ENACSR/DISCSR handler
 
@@ -6729,7 +6667,7 @@ J$66EC:	LD	A,(NEWKEY+6)
 	LD	L,20H	; " "
 	LD	A,0
 J$66FA:	LD	(FNKSWI),A
-	LD	H,01H	; 1 
+	LD	H,1
 	LD	A,(LINLEN)
 	CALL	C$68E8
 	JR	C,J.6725
@@ -6752,7 +6690,7 @@ J$671B:	ADD	A,H
 	DEC	C
 	JR	NZ,J$670C
 J.6725:	POP	HL
-	JP	J.460B
+	JP	J.460B			; quit BIOS call
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -6794,8 +6732,8 @@ C.675F:	LD	A,(LINLEN)
 	LD	A,(KANAMD)
 	CP	3			; hangul mode 3 ?
 	LD	A,80
-	JR	Z,J$676E		; yep,
-	LD	A,64
+	JR	Z,J$676E		; yep, use 80
+	LD	A,64			; use 64
 J$676E:	LD	(LINLEN),A
 	XOR	A
 	CALL	C.6048			; set VDP command flags
@@ -6818,7 +6756,7 @@ J$676E:	LD	(LINLEN),A
 	LD	A,6
 	JR	Z,J$679E		; yep,
 	LD	A,8
-J$679E:	CALL	C.661D
+J$679E:	CALL	C.661D			; multiply
 	LD	A,40			; NX low byte
 	CALL	C.6051			; set VDP direct register and update registers
 	RET
@@ -6868,9 +6806,9 @@ J$67DA:	DEC	A
 	LD	A,B
 	JR	Z,J$680B		; yep,
 	LD	HL,16
-	CALL	C.661D
+	CALL	C.661D			; multiply
 	INC	HL
-	LD	B,0FH	; 15 
+	LD	B,15
 J$67ED:	LD	H,L
 	LD	L,C
 	LD	A,(LINLEN)
@@ -6886,10 +6824,10 @@ J$67FE:	LD	(LINLEN),A
 	LD	(LINLEN),A
 	JP	C.6880
 
-J$680B:	LD	HL,I$000D
-	CALL	C.661D
+J$680B:	LD	HL,13
+	CALL	C.661D			; multiply
 	INC	HL
-	LD	B,0CH	; 12 
+	LD	B,12
 	JR	J$67ED
 
 ;	  Subroutine display fixed string
@@ -6919,50 +6857,50 @@ J$682C:	POP	BC
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C$6835:	LD	HL,1*256+31
+
+C$6835:	LD	HL,1*256+31		; column = 1, line = 31
 	LD	DE,FNKSTR+0*16		; F1-F5
 	LD	C,5			; function key count = 5
-	LD	B,15
+	LD	B,15			; maximum characters from string = 15
 	LD	A,(KANAMD)
 	CP	3			; hangul mode 3 ?
 	JR	Z,J.6848		; yep,
-	LD	B,12
-J.6848:	PUSH	HL
-	PUSH	BC
+	LD	B,12			; maximum characters from string = 12
+J.6848:	PUSH	HL			; store position
+	PUSH	BC			; store maximum characters, count
 	CALL	C.6816			; display fixed string
-	POP	BC
-	POP	HL
+	POP	BC			; restore maximum characters, count
+	POP	HL			; restore position
 	LD	A,B
 	ADD	A,H
-	LD	H,A
+	LD	H,A			; update column
 	CALL	C.6880
 	INC	DE
-	INC	H
+	INC	H			; next column
 	LD	A,15
-	CP	B
-	JR	Z,J$685F
+	CP	B			; displayed all characters ?
+	JR	Z,J$685F		; yep,
 	INC	DE
 	INC	DE
-	INC	DE
-J$685F:	DEC	C
+	INC	DE			; pointer to next function key string
+J$685F:	DEC	C			; update count
 	JR	NZ,J.6848		; next
-	LD	HL,256*1+32
+	LD	HL,256*1+32		; column = 1, line = 32
 	LD	DE,FNKSTR+5*16		; F6-F10
 	LD	C,5			; function key count = 5
-J$686A:	PUSH	BC
+J$686A:	PUSH	BC			; store maximum characters, count
 	CALL	C.6816			; display fixed string
-	POP	BC
+	POP	BC			; restore maximum characters, count
 	CALL	C.6880
 	INC	DE
-	INC	H
+	INC	H			; next column
 	LD	A,15
 	CP	B
 	JR	Z,J$687C
 	INC	DE
 	INC	DE
 	INC	DE
-J$687C:	DEC	C
+J$687C:	DEC	C			; update count
 	JR	NZ,J$686A		; next
 	RET
 
@@ -7000,7 +6938,7 @@ C$6889:	PUSH	DE
 	LD	B,A
 J$68A3:	CALL	C.62EF			; clear LINWRK
 	LD	A,B			; restore character
-	LD	C,0
+	LD	C,0			; type = ASCII
 	CALL	C.6573
 	POP	HL
 	PUSH	HL
@@ -7011,7 +6949,7 @@ J$68A3:	CALL	C.62EF			; clear LINWRK
 	LD	B,8			; horizontal character size = 8
 J$68B9:	LD	A,2
 	LD	(ACPAGE),A		; active page = 2
-	CALL	C.6371
+	CALL	C.6371			; write pattern to screen (with interlace support)
 	XOR	A
 	LD	(ACPAGE),A		; active page = 0
 J.68C5:	POP	HL
@@ -7108,11 +7046,9 @@ J$6931:	LD	HL,(CURLIN)
 	OR	04H	; 4 
 	CP	(HL)
 	JP	Z,J.692C
-;
 	LD	(HL),A
 	XOR	05H	; 5 
 	JP	NZ,J.692C
-;
 	LD	A,(ONGSBF)
 	INC	A
 	LD	(ONGSBF),A
@@ -7134,12 +7070,12 @@ C$695D:	PUSH	AF
 
 J$696E:	POP	AF
 	LD	(TXTATR+1),A		; update second of hangul double byte
-	CALL	C.4EC7			; ?? hangul double byte
+	CALL	C.4EC7			; convert hangul double byte in non-block mode to VRAM buffer 6A00H
 	CALL	C.4BC6			; clear hangul double byte
 	LD	HL,6A00H
 J$697B:	CALL	C.41DA			; read from VRAM (16 bit)
-	AND	A
-	RET	Z
+	AND	A			; end of string ?
+	RET	Z			; yep, quit
 	PUSH	HL
 	CALL	C.0F55			; put keycode in keyboard buffer
 	POP	HL
@@ -7172,8 +7108,8 @@ J$69A0:	LD	A,(KANAMD)
 	CP	4+1			; illegal hangul mode ?
 	RET	NC			; yep, quit
 	LD	A,(AUTFLG)
-	AND	A
-	JR	NZ,J.69C6
+	AND	A			; in auto numbering mode ?
+	JR	NZ,J.69C6		; yep, continue with INLIN
 	LD	L,0
 	JR	J$69D7
 
@@ -7201,8 +7137,8 @@ J.69C6:	LD	A,(KANAMD)
 	CP	4+1			; illegal hangul mode ?
 	RET	NC			; yep, quit
 	LD	HL,(CSRY)		; cursor position
-	DEC	L
-	CALL	NZ,C.0BD9		; unmark line as succession
+	DEC	L			; cursor at first line ?
+	CALL	NZ,C.0BD9		; nope, unmark line as succession
 	INC	L
 J$69D7:	LD	(FSTPOS),HL
 	XOR	A
@@ -7210,25 +7146,27 @@ J$69D7:	LD	(FSTPOS),HL
 	LD	A,(KANAMD)
 	CP	3			; hangul mode 0-2 ?
 	JR	C,J.69E8		; yep,
-	JP	J.6BA8
+	JP	J.6BA8			; line input hangul mode 3-4
+
+; line input hangul mode 0-2
 
 J.69E8:	CALL	C.4A3B			; wait for key
 	LD	HL,I$6C0F-2
-	LD	C,11
+	LD	C,11			; number of entries = 11
 	CALL	C.0976			; INDJMP
 	PUSH	AF
-	CALL	NZ,C.6A03		; not recognized,
+	CALL	NZ,C.6A03		; key not recognized,
 	POP	AF
-	JR	NC,J.69E8
-	LD	HL,I.F55D
+	JR	NC,J.69E8		; do not quit, loop
+	LD	HL,BUFMIN
 	JR	Z,J.6A00
-	CCF
-J.6A00:	JP	J.460B
+	CCF				; set abort flag
+J.6A00:	JP	J.460B			; quit BIOS call
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.6A03:	PUSH	AF
 	LD	A,(KANAMD)
 	CP	2			; hangul mode 2 ?
@@ -7244,30 +7182,30 @@ J$6A15:	POP	AF
 J.6A16:	PUSH	AF
 	CP	09H			; TAB ?
 	JR	NZ,J$6A73		; nope,
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.727B
-	POP	HL
+	POP	HL			; restore cursor position
 	JR	NC,J$6A26
 	DEC	L
 J$6A26:	CALL	C.59FC
 	LD	A,(INSFLG)
-	AND	A
-	JR	Z,J$6A3E
+	AND	A			; insert mode on ?
+	JR	Z,J$6A3E		; nope,
 	POP	AF
-J$6A30:	LD	A,20H	; " "
+J$6A30:	LD	A," "
 	CALL	C.6A03
 	LD	A,(CSRX)
 	DEC	A
-	AND	07H	; 7 
+	AND	07H
 	JR	NZ,J$6A30
 	RET
 
 J$6A3E:	POP	AF
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.6EC6
-	POP	HL
+	POP	HL			; restore cursor position
 	JR	NC,J$6A53
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	INC	HL			; +1
@@ -7281,7 +7219,7 @@ J.6A55:	PUSH	BC
 	CP	00H
 	JR	Z,J$6A64
 	LD	HL,(CSRY)		; cursor position
-	INC	L
+	INC	L			; next line
 	LD	C," "
 	CALL	C.0B8D			; write character at screen location
 J$6A64:	LD	A," "
@@ -7301,8 +7239,8 @@ J$6A73:	POP	AF
 	JP	C,J$6B85		; yep,
 	PUSH	AF
 	LD	A,(HL)
-	AND	A
-	JP	NZ,J$6C31
+	AND	A			; insert mode on ?
+	JP	NZ,J$6C31		; yep,
 	POP	AF
 J$6A87:	PUSH	AF
 	LD	HL,(CSRY)		; cursor position
@@ -7364,7 +7302,6 @@ J.6AE2:	POP	DE
 	DEC	H
 	POP	DE
 	CALL	C.6B26
-;
 	POP	AF
 	LD	(CSRY),HL		; update cursor position
 	PUSH	DE
@@ -7372,8 +7309,8 @@ J.6AE2:	POP	DE
 	POP	DE
 	LD	HL,(CSRY)		; cursor position
 	LD	A,(LINLEN)
-	CP	H
-	JR	Z,J$6B11
+	CP	H			; cursor at last column ?
+	JR	Z,J$6B11		; yep,
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -7385,12 +7322,10 @@ C$6B09:	EX	DE,HL
 	RET
 
 J$6B11:	CALL	C$6B09
-;
 	LD	HL,(CSRY)		; cursor position
-	LD	A,01H	; 1 
-	CP	H
-	RET	NZ
-;
+	LD	A,1
+	CP	H			; cursor at first column ?
+	RET	NZ			; nope, quit
 	DEC	L
 	PUSH	HL
 	CALL	C$6B6F
@@ -7406,9 +7341,7 @@ J$6B11:	CALL	C$6B09
 C.6B26:	PUSH	HL
 	PUSH	DE
 	CALL	C.6EC6
-;
 	JR	NC,J$6B36
-;
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	INC	HL			; +1
 	LD	(HL),1			; in hangul double byte sequence
@@ -7424,7 +7357,7 @@ J$6B36:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	PUSH	HL
 	PUSH	DE
 	CALL	C.0BCD			; get LINTTB entry
-	JR	NZ,J$6B67
+	JR	NZ,J$6B67		; logical line stops, quit
 	POP	DE
 	POP	HL
 	PUSH	HL
@@ -7443,7 +7376,7 @@ J$6B36:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	DEC	E
 	RET
 
-J$6B5B:	LD	H,01H	; 1 
+J$6B5B:	LD	H,1
 	INC	L
 	CALL	C.0AE5			; delete line
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
@@ -7464,9 +7397,9 @@ J.6B6A:	POP	AF
 C$6B6F:	LD	A,(LINLEN)
 	LD	B,A
 J$6B73:	CALL	C.0B83			; read character from screen location
-	CP	" "
-	JR	NZ,J$6B7F
-	INC	H
+	CP	" "			; space ?
+	JR	NZ,J$6B7F		; nope,
+	INC	H			; next column
 J$6B7B:	DJNZ	J$6B73
 	SCF
 	RET
@@ -7503,28 +7436,30 @@ J$6BA3:	POP	AF
 	CALL	C.4B7C			; byte to hangul screen
 	RET
 
+; line input hangul mode 3-4
+
 J.6BA8:	CALL	C.4A3B			; wait for key
 	LD	HL,I.70BD-2
-	LD	C,11
+	LD	C,11			; number of entries = 11
 	CALL	C.0976			; INDJMP
 	PUSH	AF
-	CALL	NZ,C.6BC3		; not recognized,
+	CALL	NZ,C.6BC3		; key not recognized,
 	POP	AF
-	JR	NC,J.6BA8
-	LD	HL,I.F55D
+	JR	NC,J.6BA8		; do not quit, loop
+	LD	HL,BUFMIN
 	JR	Z,J$6BC0
-	CCF
-J$6BC0:	JP	J.460B
+	CCF				; set abort flag
+J$6BC0:	JP	J.460B			; quit BIOS call
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.6BC3:	PUSH	AF
-	CP	80H
-	JR	C,J.6BCE
-	CP	86H
-	JR	NC,J.6BCE
+	CP	80H			; ASCII character ?
+	JR	C,J.6BCE		; yep,
+	CP	86H			; valid hangul first of double byte ?
+	JR	NC,J.6BCE		; yep,
 	POP	AF
 	RET
 
@@ -7549,14 +7484,14 @@ J$6BE3:	POP	AF
 	JR	C,J$6BFC		; yep,
 	PUSH	AF
 	LD	A,(HL)
-	AND	A
-	CALL	NZ,C$7871
+	AND	A			; insert mode on ?
+	CALL	NZ,C$7871		; yep,
 	POP	AF
 	JP	C.4C5B
 
 J$6BF9:	JP	C.4C5B
 
-J$6BFC:	LD	(HL),00H
+J$6BFC:	LD	(HL),0			; insert mode = off
 	CALL	C.4C5B
 	LD	A,3EH			; ?? left over code
 	XOR	A			; cursor style = block
@@ -7569,27 +7504,27 @@ J$6BFC:	LD	(HL),00H
 ; input key table
 
 I.6C0F:	DEFB	13
-	DEFW	C.6EEA
+	DEFW	C.6EEA			; CR
 	DEFB	3
-	DEFW	C.7174
+	DEFW	C.7174			; CTRL-C
 	DEFB	18
 	DEFW	C.24E5			; input key 18, INSERT
 	DEFB	27
-	DEFW	C.6C30
+	DEFW	C.6C30			; ESC
 	DEFB	2
-	DEFW	C.6FA9
+	DEFW	C.6FA9			; CTRL-B, previous word
 	DEFB	6
-	DEFW	C.6FAF
+	DEFW	C.6FAF			; CTRL-F, next word
 	DEFB	8
-	DEFW	C.6E1E
+	DEFW	C.6E1E			; BS
 	DEFB	14
-	DEFW	C.6FB5
+	DEFW	C.6FB5			; CTRL-N, move to end of line
 	DEFB	5
-	DEFW	C.6DB1
+	DEFW	C.6DB1			; CTRL-E, delete to end of line
 	DEFB	21
-	DEFW	C.6FBB
+	DEFW	C.6FBB			; CTRL-U
 	DEFB	127
-	DEFW	C.6DF3
+	DEFW	C.6DF3			; DEL
 
 ;	  Subroutine input key 27, ESC
 ;	     Inputs  ________________________
@@ -7608,14 +7543,14 @@ J$6C31:	POP	AF
 	JR	NC,J$6C44
 	DEC	L
 J$6C44:	CALL	C.723E
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
-	DEC	H
-	JR	NZ,J$6C6A
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
+	DEC	H			; cursor at first column ?
+	JR	NZ,J$6C6A		; nope,
 	DEC	L
 	JR	Z,J.6C6D
 	CALL	C.0BCD			; get LINTTB entry
-	JP	NZ,J.6C6D
+	JP	NZ,J.6C6D		; logical line stops,
 	POP	HL
 	CALL	C.59E9
 	PUSH	HL
@@ -7623,7 +7558,7 @@ J$6C44:	CALL	C.723E
 	POP	HL
 	JR	C,J$6C80
 	INC	L
-	LD	H,1
+	LD	H,1			; column = first column
 	LD	(CSRY),HL		; update cursor position
 	JR	J$6C6E
 
@@ -7643,12 +7578,10 @@ J$6C6E:	POP	AF
 	JR	J$6C93
 
 J$6C7D:	CALL	C.59E9
-;
 J$6C80:	POP	AF
 	PUSH	AF
 	PUSH	HL
 	CALL	C.6D8B
-;
 	POP	HL
 J$6C87:	XOR	A
 	LD	C,A
@@ -7656,27 +7589,22 @@ J$6C87:	XOR	A
 	LD	HL,(CSRY)		; cursor position
 	LD	DE,I.2100
 	CALL	C.74E0
-;
 J$6C93:	POP	BC
 	POP	AF
 	PUSH	BC
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	INC	DE
 	XOR	A
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	INC	DE
 J$6CA3:	LD	A,(LINLEN)
 	CP	H
 	JR	C,J$6CAE
-;
 J$6CA9:	CALL	C.74E0
-;
 	JR	J$6CA3
 
 J$6CAE:	PUSH	HL
@@ -7684,23 +7612,21 @@ J$6CAE:	PUSH	HL
 	CALL	C.0BCD			; get LINTTB entry
 	POP	DE
 	POP	HL
-	JR	Z,J$6CBB
-	LD	B,00H
+	JR	Z,J$6CBB		; logical line continues,
+	LD	B,0
 	JR	J.6CD2
 
 J$6CBB:	POP	BC
 	LD	A,B
 	CP	00H
 	JR	Z,J$6CC2
-;
 	INC	L
 J$6CC2:	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	PUSH	AF
 	PUSH	HL
 	PUSH	DE
 	CALL	C.6DA4
-;
 	POP	DE
 	POP	HL
 	POP	AF
@@ -7711,11 +7637,9 @@ J$6CC2:	INC	L
 J.6CD2:	DEC	DE
 	EX	DE,HL
 	CALL	C.41DA			; read from VRAM (16 bit)
-;
 	EX	DE,HL
 	CP	20H	; " "
 	JR	NZ,J$6CDF
-;
 	INC	B
 	JR	J.6CD2
 
@@ -7723,7 +7647,6 @@ J$6CDF:	INC	DE
 	XOR	A
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	LD	A,B
 	POP	BC
@@ -7733,11 +7656,9 @@ J$6CDF:	INC	DE
 	ADD	A,B
 	CP	01H	; 1 
 	JR	NZ,J.6CF9
-;
 	LD	A,B
 	CP	00H
 	JR	NZ,J.6CF9
-;
 	POP	AF
 	POP	BC
 	JR	J$6CFF
@@ -7746,29 +7667,26 @@ J.6CF9:	POP	AF
 	CP	03H	; 3 
 	POP	BC
 	JR	NC,J.6D4A
-;
 J$6CFF:	LD	A,B
 	CP	00H
 	JR	Z,J$6D05
-;
 	INC	L
 J$6D05:	INC	L
 	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	PUSH	AF
 	CALL	C.0BE2			; get max line number
 	CP	L
 	JR	NC,J$6D27
-;
 	POP	AF
-	LD	L,01H	; 1 
+	LD	L,1
 	CP	00H
 	JR	Z,J$6D1D
 	CALL	C.0AE5			; delete line
-	CALL	C.6DAC
-J$6D1D:	LD	L,01H	; 1 
+	CALL	C.6DAC			; cursor up
+J$6D1D:	LD	L,1
 	CALL	C.0AE5			; delete line
-	CALL	C.6DAC
+	CALL	C.6DAC			; cursor up
 	JR	J.6D4A
 
 J$6D27:	DEC	L
@@ -7777,8 +7695,8 @@ J$6D27:	DEC	L
 	LD	B,A
 J$6D2D:	CALL	C.0B83			; read character from screen location
 	LD	A,C
-	CP	" "
-	JR	NZ,J$6D3C
+	CP	" "			; space ?
+	JR	NZ,J$6D3C		; nope,
 	INC	H
 	DJNZ	J$6D2D
 	POP	HL
@@ -7793,11 +7711,11 @@ J$6D3C:	POP	HL
 	CALL	C.0AF1			; INSLN0
 	POP	HL
 J$6D47:	CALL	C.0AF1			; INSLN0
-J.6D4A:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+J.6D4A:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	LD	A,H
 	LD	B,A
-	LD	H,01H	; 1 
+	LD	H,1
 	CALL	C.6ECC
 	JR	C,J$6D61
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
@@ -7821,7 +7739,6 @@ J$6D69:	POP	HL
 	POP	HL
 	PUSH	DE
 	CALL	C.7462
-;
 	POP	DE
 	EX	DE,HL
 	LD	(CSRY),HL		; update cursor position
@@ -7835,18 +7752,14 @@ J$6D69:	POP	HL
 
 C.6D8B:	PUSH	AF
 	CALL	C.6EC6
-;
 	JR	NC,J$6D95
-;
 	POP	AF
 J.6D92:	LD	B,01H	; 1 
 	RET
 
 J$6D95:	POP	AF
 	CALL	C.6ED8
-;
 	JR	C,J$6D9E
-;
 	LD	B,00H
 	RET
 
@@ -7859,18 +7772,16 @@ J$6D9E:	INC	L
 ;	     Outputs ________________________
 
 C.6DA4:	CALL	C.6EC6
-;
 	JR	C,J.6D92
-;
 	LD	B,00H
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine cursor up
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.6DAC:	LD	HL,CSRY
-	DEC	(HL)		; decrease cursor Y position
+	DEC	(HL)		; update cursor position to previous line
 	RET
 
 ;	  Subroutine input key 5, CTRL-E
@@ -7881,15 +7792,12 @@ C.6DB1:	PUSH	HL
 	CALL	C.727B
 	POP	HL
 	JR	NC,J$6DB9
-;
 	DEC	L
 J$6DB9:	CALL	C.723E
-;
 	PUSH	HL
 	CALL	C.0A8B			; remove cursor when enabled
 	POP	HL
 	CALL	C.6DC6
-;
 	JR	J.6DD1
 
 ;	  Subroutine __________________________
@@ -7900,7 +7808,7 @@ C.6DC6:	CALL	C.0BCD			; get LINTTB entry
 	PUSH	AF
 	CALL	C$6DDB
 	POP	AF
-	RET	NZ
+	RET	NZ			; logical line stops, quit
 	JR	C.6DC6
 
 J.6DD1:	CALL	C.0A3E			; display cursor when enabled
@@ -7914,14 +7822,13 @@ J.6DD1:	CALL	C.0A3E			; display cursor when enabled
 
 C$6DDB:	PUSH	HL
 	CALL	C.6EC6
-;
 	POP	HL
 	PUSH	HL
 	JR	C,J$6DEB
 J$6DE3:	CALL	C.0B05			; EOL
 	POP	HL
 	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	RET
 
 J$6DEB:	CALL	C.0B05			; EOL
@@ -7934,11 +7841,11 @@ J$6DEB:	CALL	C.0B05			; EOL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6DF3:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+C.6DF3:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.0A8B			; remove cursor when enabled
 	CALL	C.727B
-	POP	HL
+	POP	HL			; restore cursor position
 	JR	NC,J$6E01
 	DEC	L
 J$6E01:	CALL	C.723E
@@ -7952,24 +7859,24 @@ J$6E01:	CALL	C.723E
 J$6E11:	POP	HL
 	CALL	C.74DD
 	CALL	C.745F
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	JR	J.6E3B
 
 ;	  Subroutine input key 8, BS
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6E1E:	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+C.6E1E:	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.0A8B			; remove cursor when enabled
 	CALL	C.727B
 	POP	HL
 	JR	NC,J$6E2C
 	DEC	L
 J$6E2C:	CALL	C.723E
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	DEC	H
 	JR	NZ,J.6E3B
 	DEC	L
@@ -7986,17 +7893,14 @@ J.6E3B:	POP	HL
 	PUSH	DE
 	PUSH	HL
 	CALL	C.6DA4
-;
 	POP	HL
 	PUSH	HL
 	PUSH	BC
 	LD	DE,I.2100
 J.6E50:	CALL	C.74E0
-;
 	LD	A,(LINLEN)
 	CP	H
 	JR	C,J$6E5B
-;
 	JR	J.6E50
 
 J$6E5B:	PUSH	HL
@@ -8004,22 +7908,20 @@ J$6E5B:	PUSH	HL
 	CALL	C.0BCD			; get LINTTB entry
 	POP	DE
 	POP	HL
-	JR	Z,J$6E66
+	JR	Z,J$6E66		; logical line continues,
 	JR	J.6E7D
 
 J$6E66:	POP	BC
 	LD	A,B
 	CP	00H
 	JR	Z,J$6E6D
-;
 	INC	L
 J$6E6D:	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	PUSH	AF
 	PUSH	HL
 	PUSH	DE
 	CALL	C.6DA4
-;
 	POP	DE
 	POP	HL
 	POP	AF
@@ -8030,18 +7932,15 @@ J$6E6D:	INC	L
 J.6E7D:	DEC	DE
 	EX	DE,HL
 	CALL	C.41DA			; read from VRAM (16 bit)
-;
 	EX	DE,HL
 	CP	20H	; " "
 	JR	NZ,J$6E89
-;
 	JR	J.6E7D
 
 J$6E89:	INC	DE
 	XOR	A
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	POP	BC
 	POP	HL
@@ -8050,15 +7949,12 @@ J$6E89:	INC	DE
 	PUSH	HL
 	LD	(CSRY),HL		; update cursor position
 	LD	A,H
-	DEC	A
+	DEC	A			; cursor at first column ?
 	LD	B,A
-	LD	H,01H	; 1 
+	LD	H,1
 	CALL	C.6ECC
-;
 	JR	C,J$6EA7
-;
 	CALL	C.4B73
-;
 	JR	J$6EAF
 
 J$6EA7:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
@@ -8068,21 +7964,19 @@ J$6EA7:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 J$6EAF:	POP	HL
 	PUSH	HL
 	CALL	C.6DC6
-;
 	LD	HL,I.2100
 	CALL	C.7462
-;
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	(HL),0			; clear ? flag
 	POP	HL
-	LD	(CSRY),HL		; update cursor position
+	LD	(CSRY),HL		; restore cursor position
 	JP	C.0A3E			; display cursor when enabled
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6EC6:	LD	H,01H	; 1 
+C.6EC6:	LD	H,1
 	LD	A,(LINLEN)
 	LD	B,A
 
@@ -8091,12 +7985,9 @@ C.6EC6:	LD	H,01H	; 1
 ;	     Outputs ________________________
 
 C.6ECC:	CALL	C.6ED5
-;
 	RET	C
-;
 	INC	H
 	DJNZ	C.6ECC
-;
 	AND	A
 	RET
 
@@ -8109,18 +8000,14 @@ C.6ED5:	CALL	C.0B83			; read character from screen location
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.6ED8:	CP	10H	; 16 
+
+C.6ED8:	CP	10H
 	JR	C,J.6EE8
-;
 	CP	86H
 	JR	C,J$6EE6
-;
 	CP	0FCH
 	JR	C,J.6EE8
-;
 	JR	Z,J.6EE8
-;
 J$6EE6:	AND	A
 	RET
 
@@ -8136,43 +8023,41 @@ C.6EEA:	LD	A,(KANAMD)
 	JP	Z,J$7BC8		; yep,
 	CALL	C.7658
 	LD	A,(AUTFLG)
-	AND	A
-	JR	Z,J$6EFD
-	LD	H,01H	; 1 
+	AND	A			; in auto numbering mode ?
+	JR	Z,J$6EFD		; nope,
+	LD	H,1
 J$6EFD:	PUSH	HL
 	CALL	C.5B92			; remove cursor when enabled
 	POP	HL
 	LD	DE,BUF
-	LD	B,0FEH
+	LD	B,254
 	DEC	L
 J$6F08:	INC	L
 J.6F09:	PUSH	DE
 	PUSH	BC
 	CALL	C.74DD
-;
 	POP	BC
 	POP	DE
 	PUSH	HL
 	LD	HL,6A00H
 J$6F14:	CALL	C.41DA			; read from VRAM (16 bit)
-	OR	A
-	JR	Z,J$6F31
-	CP	20H	; " "
-	JR	NC,J$6F29
+	OR	A			; end of string ?
+	JR	Z,J$6F31		; yep,
+	CP	20H			; control character ?
+	JR	NC,J$6F29		; nope,
 	DEC	B
 	JR	Z,J.6F4F
 	LD	C,A
-	LD	A,01H	; 1 
+	LD	A,1
 	LD	(DE),A
 	INC	DE
 	LD	A,C
-	ADD	A,40H	; "@"
+	ADD	A,40H
 J$6F29:	LD	(DE),A
 	INC	HL
 	INC	DE
 	DEC	B
 	JR	Z,J.6F4F
-;
 	JR	J$6F14
 
 J$6F31:	POP	HL
@@ -8182,31 +8067,28 @@ J$6F31:	POP	HL
 	PUSH	DE
 	CALL	C.0BCD			; get LINTTB entry
 	POP	DE
-	LD	H,01H	; 1 
-	JR	NZ,J.6F50
+	LD	H,1
+	JR	NZ,J.6F50		; logical line stops,
 	INC	L
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
 	CALL	C.727B
-;
 	POP	BC
 	POP	DE
 	POP	HL
 	JR	C,J$6F08
-;
 	JR	J.6F09
 
 J.6F4F:	POP	HL
 J.6F50:	DEC	DE
 	LD	A,(DE)
-	CP	20H	; " "
-	JR	Z,J.6F50
-;
+	CP	" "
+	JR	Z,J.6F50		; remove trailing spaces
 	INC	DE
 	XOR	A
 	LD	(DE),A
-J$6F59:	LD	A,0DH	; 13 
+J$6F59:	LD	A,0DH
 	AND	A
 	PUSH	AF
 	CALL	C.0BD9			; unmark line as succession
@@ -8244,31 +8126,31 @@ J$6F82:	CALL	C.5C3D			; get number of usable display lines
 J.6F9B:	LD	(CSRY),HL		; update cursor position
 	CALL	C.5B4F			; display cursor when enabled
 J$6FA1:	XOR	A
-	LD	(INSFLG),A
+	LD	(INSFLG),A		; insert mode = off
 	POP	AF
-	SCF
-	POP	HL
+	SCF				; set quit flag
+	POP	HL			; discard return address
 	RET
 
 ;	  Subroutine input key 2, CTRL-B
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6FA9:	CALL	C.6FDC
+C.6FA9:	CALL	C.6FDC			; clear ? flag
 	JP	J$700D
 
 ;	  Subroutine input key 6, CTRL-F
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6FAF:	CALL	C.6FDC
+C.6FAF:	CALL	C.6FDC			; clear ? flag
 	JP	J$6FE6
 
 ;	  Subroutine input key 14, CTRL-N
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6FB5:	CALL	C.6FDC
+C.6FB5:	CALL	C.6FDC			; clear ? flag
 	JP	J$25D7
 
 ;	  Subroutine input key 21, CTRL-U
@@ -8281,8 +8163,8 @@ C.6FBB:	PUSH	AF
 	POP	HL
 	POP	AF
 	CALL	C.0A8B			; remove cursor when enabled
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.727B
 	POP	HL
 	JR	NC,J$6FD0
@@ -8292,7 +8174,7 @@ J$6FD0:	CALL	C.723E
 	LD	(CSRY),HL		; update cursor position
 	JP	C.6DC6
 
-;	  Subroutine __________________________
+;	  Subroutine clear ? flag
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -8305,56 +8187,37 @@ C.6FDC:	PUSH	AF
 	RET
 
 J$6FE6:	CALL	C.0A8B			; remove cursor when enabled
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.727B
-;
 	POP	HL
 	JR	NC,J$6FF4
-;
 	DEC	L
 J$6FF4:	CALL	C.723E
-;
 	CALL	C.7044
-;
 J$6FFA:	CALL	C.7034
-;
 	JP	Z,J.6DD1
 	JR	C,J$6FFA
-;
 J$7002:	CALL	C.7034
-;
 	JP	Z,J.6DD1
-;
 	JR	NC,J$7002
-;
 	JP	J.6DD1
 
 J$700D:	CALL	C.0A8B			; remove cursor when enabled
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.727B
-;
 	POP	HL
 	JR	NC,J$701B
-;
 	DEC	L
 J$701B:	CALL	C.723E
-;
 J$701E:	CALL	C.7044
-;
 	JP	Z,J.6DD1
-;
 	JR	NC,J$701E
-;
 J$7026:	CALL	C.7044
-;
 	JP	Z,J.6DD1
-;
 	JR	C,J$7026
-;
 	CALL	C.7097
-;
 	JP	J.6DD1
 
 ;	  Subroutine __________________________
@@ -8363,9 +8226,7 @@ J$7026:	CALL	C.7044
 
 C.7034:	LD	HL,(CSRY)		; cursor position
 	CALL	C.7097
-;
 	CALL	C.0BE2			; get max line number
-;
 	LD	E,A
 	LD	A,(LINLEN)
 	LD	D,A
@@ -8377,10 +8238,9 @@ C.7034:	LD	HL,(CSRY)		; cursor position
 
 C.7044:	LD	HL,(CSRY)		; cursor position
 	CALL	C$707C
-;
 	LD	DE,1*256+1
 J$704D:	LD	HL,(CSRY)		; cursor position
-	RST	20H
+	RST	20H			; compare
 	RET	Z
 	LD	DE,I$7078
 	PUSH	DE
@@ -8416,23 +8276,17 @@ I$7078:	LD	A,0
 ;	     Outputs ________________________
 
 C$707C:	CALL	C$7093
-;
 	RET	NZ
-;
 	LD	A,(LINLEN)
 	LD	H,A
 	DEC	L
 	RET	Z
-;
 	PUSH	HL
 	CALL	C.727B
-;
 	POP	HL
 	JR	NC,J$708E
-;
 	DEC	L
 J$708E:	CALL	C.723E
-;
 	JR	J.70AD
 
 ;	  Subroutine __________________________
@@ -8441,7 +8295,6 @@ J$708E:	CALL	C.723E
 
 C$7093:	DEC	H
 	RET	Z
-;
 	JR	J.70AD
 
 ;	  Subroutine __________________________
@@ -8449,22 +8302,16 @@ C$7093:	DEC	H
 ;	     Outputs ________________________
 
 C.7097:	CALL	C$70B1
-;
 	RET	NZ
-;
-	LD	H,01H	; 1 
+	LD	H,1
 	CALL	C.0BE2			; get max line number
 	CP	L
 	RET	Z
-;
 	JR	C,J$70B9
-;
 	PUSH	HL
 	CALL	C.6EC6
-;
 	POP	HL
 	JR	NC,J$70AC
-;
 	INC	L
 J$70AC:	INC	L
 J.70AD:	LD	(CSRY),HL		; update cursor position
@@ -8527,14 +8374,14 @@ C.70DF:	PUSH	HL
 	POP	HL
 	CALL	C.266C			; get start of logical line
 	LD	A,(AUTFLG)
-	AND	A
-	JR	Z,J$70F4
-	LD	H,01H	; 1 
+	AND	A			; auto number mode ?
+	JR	Z,J$70F4		; nope,
+	LD	H,1			; include line number in input
 J$70F4:	PUSH	HL
 	CALL	C.0A8B			; remove cursor when enabled
 	POP	HL
 	LD	DE,BUF
-	LD	B,0FEH
+	LD	B,254
 	DEC	L
 J$70FF:	INC	L
 J$7100:	PUSH	DE
@@ -8542,41 +8389,38 @@ J$7100:	PUSH	DE
 	CALL	C.6344			; read character from screen location
 	POP	BC
 	POP	DE
-	AND	A
-	JR	Z,J.7134
+	AND	A			; null character ?
+	JR	Z,J.7134		; yep,
 	CP	0FEH
 	JR	NZ,J.7120
 	PUSH	AF
 	PUSH	DE
 	PUSH	BC
-	CALL	C.6367
+	CALL	C.6367			; read character from screen location, table #1
 	POP	BC
 	POP	DE
-	CP	00H
-	JR	Z,J$711D
+	CP	0			; ASCII character ?
+	JR	Z,J$711D		; yep,
 	POP	AF
 	JR	J.7120
 
 J$711D:	POP	AF
 	JR	J.7134
 
-J.7120:	CP	20H	; " "
-	JR	NC,J$712F
-;
+J.7120:	CP	20H			; graphic character ?
+	JR	NC,J$712F		; nope,
 	DEC	B
 	JR	Z,J.7146
-;
 	LD	C,A
-	LD	A,01H	; 1 
+	LD	A,1
 	LD	(DE),A
 	INC	DE
 	LD	A,C
-	ADD	A,40H	; "@"
+	ADD	A,40H
 J$712F:	LD	(DE),A
 	INC	DE
 	DEC	B
 	JR	Z,J.7146
-;
 J.7134:	INC	H
 	LD	A,(LINLEN)
 	CP	H
@@ -8584,22 +8428,22 @@ J.7134:	INC	H
 	PUSH	DE
 	CALL	C.0BCD			; get LINTTB entry
 	POP	DE
-	LD	H,01H	; 1 
-	JR	Z,J$70FF
+	LD	H,1
+	JR	Z,J$70FF		; logical line continues, continue
 J$7144:	JR	J.7153
 
 J.7146:	PUSH	DE
-	CALL	C.6367
+	CALL	C.6367			; read character from screen location, table #1
 	POP	DE
-	CP	01H	; 1 
-	JR	NZ,J.7153
+	CP	1			; first hangul character ?
+	JR	NZ,J.7153		; nope,
 	DEC	DE
-	LD	A,20H	; " "
+	LD	A," "
 	LD	(DE),A
 J.7153:	DEC	DE
 	LD	A,(DE)
-	CP	20H	; " "
-	JR	Z,J.7153
+	CP	" "
+	JR	Z,J.7153		; remove trailing spaces
 	PUSH	HL
 	PUSH	DE
 	CALL	C.0A3E			; display cursor when enabled
@@ -8607,15 +8451,15 @@ J.7153:	DEC	DE
 	POP	HL
 	INC	DE
 	XOR	A
-	LD	(DE),A
-J$7163:	LD	A,0DH	; 13 
-	AND	A
+	LD	(DE),A			; add trailing null character
+J$7163:	LD	A,0DH			; input key = CR
+	AND	A			; reset Zx (end normally)
 J$7166:	PUSH	AF
 	CALL	C.0BD9			; unmark line as succession
 	CALL	C$08EB			; POSIT
 	LD	A,0AH
 	RST	OUTDO			; new line
-	JP	J$6FA1
+	JP	J$6FA1			; finish line input
 
 J$7173:	INC	L
 
@@ -8624,11 +8468,11 @@ J$7173:	INC	L
 ;	     Outputs ________________________
 
 C.7174:	CALL	C.0BCD			; get LINTTB entry
-	JR	Z,J$7173
+	JR	Z,J$7173		; logical line continues,
 	CALL	C.242D			; select overwrite mode
 	XOR	A
 	LD	(BUF+0),A
-	LD	H,01H	; 1 
+	LD	H,1
 	PUSH	HL
 	CALL	GICINI
 	CALL	C$0549			; execute ON STOP GOSUB valid ?
@@ -8637,11 +8481,11 @@ C.7174:	CALL	C.0BCD			; get LINTTB entry
 	LD	A,(BASROM)
 	AND	A			; BASIC program in ROM ?
 	JP	NZ,J$6F59		; yep,
-	JP	J$7166
+	JP	J$7166			; end with abort
 
 J.7197:	CALL	C.0A3E			; display cursor when enabled
 	XOR	A
-	LD	(INSFLG),A
+	LD	(INSFLG),A		; insert mode = off
 	JP	C.242D			; select overwrite mode
 
 ;	  Subroutine input key 14, CTRL-N
@@ -8653,7 +8497,7 @@ C.71A1:	CALL	C.0A8B			; remove cursor when enabled
 	DEC	L
 J$71A8:	INC	L
 	CALL	C.0BCD			; get LINTTB entry
-	JR	Z,J$71A8
+	JR	Z,J$71A8		; logical line continues,
 	LD	A,(LINLEN)
 	LD	H,A
 	INC	H
@@ -8759,18 +8603,13 @@ C.7232:	PUSH	AF
 C.723E:	CALL	C.5BC6			; read character from screen location, save BC
 	CP	99H
 	JR	C,J.7273
-;
 	CP	0A1H
 	JR	C,J.7255
-;
 	CP	0A6H
 	JR	C,J.7273
-;
 	JR	Z,J.7255
-;
 	CP	0FCH
 	JR	C,J.7273
-;
 	JR	J.7273
 
 J.7255:	DEC	H
@@ -8778,22 +8617,16 @@ J.7255:	DEC	H
 	CALL	C.5BC6			; read character from screen location, save BC
 	CP	02H	; 2 
 	JR	C,J.7278
-;
 	CP	0CH	; 12 
 	JR	C,J.7273
-;
 	CP	86H
 	JR	C,J.7278
-;
 	CP	99H
 	JR	C,J.7273
-;
 	CP	0A7H
 	JR	C,J.7278
-;
 	CP	0FCH
 	JR	NC,J.7278
-;
 J.7273:	LD	(CSRY),HL		; update cursor position
 	XOR	A
 	RET
@@ -8805,49 +8638,37 @@ J.7278:	INC	H
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.727B:	LD	H,01H	; 1 
+C.727B:	LD	H,1
 	LD	A,(LINLEN)
 	LD	B,A
 J$7281:	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	0FCH
 	JR	Z,J$72AD
-;
 	CP	0CH	; 12 
 	JR	C,J.72AB
-;
 	CP	10H	; 16 
 	JR	C,J.72B3
-;
 	CP	20H	; " "
 	JR	Z,J$72A8
-;
 	CP	86H
 	JR	C,J.72AB
-;
 	CP	99H
 	JR	C,J$72E4
-;
 	CP	0A1H
 	JR	C,J.72AB
-;
 	CP	0A6H
 	JR	C,J$72D3
-;
 	JR	Z,J.72AB
-;
 	JR	J.72AB
 
 J$72A8:	INC	H
 	DJNZ	J$7281
-;
 J.72AB:	XOR	A
 	RET
 
 J$72AD:	LD	A,(LINLEN)
 	CP	H
 	JR	Z,J$72B5
-;
 J.72B3:	SCF
 	RET
 
@@ -8855,39 +8676,30 @@ J$72B5:	INC	L
 	CALL	C.5BC6			; read character from screen location, save BC
 	CP	0FCH
 	JR	NZ,J.72B3
-;
 	INC	L
 	LD	H,02H	; 2 
 	CALL	C.5BC6			; read character from screen location, save BC
 	CP	99H
 	JR	C,J$72CF
-;
 	CP	0A1H
 	JR	C,J.72AB
-;
 	CP	0A6H
 	JR	Z,J.72AB
-;
 J$72CF:	CALL	C.727B
-;
 	RET
 
 J$72D3:	DEC	L
 	JR	Z,J$7307
-;
 	CALL	C.5BC6			; read character from screen location, save BC
 	INC	L
 	CP	86H
 	JR	C,J.72AB
-;
 	CP	99H
 	JR	C,J$7308
-;
 	JR	J.72AB
 
 J$72E4:	DEC	L
 	JR	Z,J$7354
-;
 	CALL	C.5BC6			; read character from screen location, save BC
 	INC	L
 	CP	0CH	; 12 
@@ -8896,18 +8708,13 @@ J$72E4:	DEC	L
 	JR	C,J.72AB
 	CP	99H
 	JR	C,J$7355
-;
 	CP	0A1H
 	JR	C,J.72B3
-;
 	CP	0A6H
 	JR	C,J.72AB
-;
 	JR	Z,J.72B3
-;
 	CP	0FCH
 	JR	Z,J.72AB
-;
 	JR	J.72B3
 
 J$7307:	INC	L
@@ -8918,49 +8725,35 @@ J$7308:	INC	L
 	CALL	C.5BC6			; read character from screen location, save BC
 	CP	0FCH
 	JR	NZ,J.72B3
-;
 J$7316:	DEC	H
 	JR	Z,J.72AB
-;
 	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	0CH	; 12 
 	JR	C,J.72B3
-;
 	CP	0A7H
 	JR	C,J$732A
-;
 	CP	0FCH
 	JR	C,J.72B3
-;
 	JR	J.72AB
 
 J$732A:	INC	H
 	LD	A,(LINLEN)
 	CP	H
 	JP	C,J.72AB
-;
 	INC	L
 	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	0FCH
 	JP	NZ,J.72AB
-;
 	INC	L
 	LD	H,02H	; 2 
 	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	99H
 	JR	C,J$734F
-;
 	CP	0A1H
 	JP	C,J.72B3
-;
 	CP	0A6H
 	JP	Z,J.72B3
-;
 J$734F:	CALL	C.727B
-;
 	CCF
 	RET
 
@@ -8972,79 +8765,56 @@ J$7355:	INC	L
 	CALL	C.5BC6			; read character from screen location, save BC
 	CP	86H
 	JP	C,J.72B3
-;
 	CP	99H
 	JR	C,J$737C
-;
 	CP	0A1H
 	JP	C,J.72B3
-;
 	CP	0A6H
 	JR	C,J$73AE
-;
 	JP	Z,J.72B3
-;
 	CP	0FCH
 	JR	Z,J$7316
-;
 	JP	J.72B3
 
 J$737C:	INC	H
 	LD	A,(LINLEN)
 	CP	H
 	JP	C,J.72B3
-;
 	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	86H
 	JP	C,J.72B3
-;
 	CP	99H
 	JR	C,J$7398
-;
 	CP	0FCH
 	JP	Z,J.72AB
-;
 	JP	J.72B3
 
 J$7398:	DEC	L
 	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	99H
 	JP	C,J.72B3
-;
 	CP	0A1H
 	JP	C,J.72AB
-;
 	CP	0A6H
 	JP	Z,J.72AB
-;
 	JP	J.72B3
 
 J$73AE:	INC	L
 	CALL	C.5C3D			; get number of usable display lines
 	CP	L
 	JP	C,J.72AB
-;
 	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	0FCH
 	JP	NZ,J.72AB
-;
 	DEC	H
 	JP	Z,J.72B3
-;
 	CALL	C.5BC6			; read character from screen location, save BC
-;
 	CP	0CH	; 12 
 	JP	C,J.72AB
-;
 	CP	0A7H
 	JP	C,J.72B3
-;
 	CP	0FCH
 	JP	C,J.72AB
-;
 	JP	J.72B3
 
 ;	  Subroutine __________________________
@@ -9055,16 +8825,12 @@ C.73D7:	LD	A,(LINLEN)
 	LD	H,A
 	DEC	L
 	JR	Z,J$73E8
-;
 	PUSH	HL
 	CALL	C.73ED
-;
 	POP	HL
 	JR	NC,J.73E9
-;
 	DEC	L
 	JR	NZ,J.73E9
-;
 J$73E8:	INC	L
 J.73E9:	LD	(CSRY),HL		; update cursor position
 	RET
@@ -9076,7 +8842,7 @@ J.73E9:	LD	(CSRY),HL		; update cursor position
 C.73ED:	PUSH	BC
 	LD	A,(LINLEN)
 	LD	B,A
-	LD	H,01H	; 1 
+	LD	H,1
 J$73F4:	CALL	C.5BC6			; read character from screen location, save BC
 	CP	0CH	; 12 
 	JR	C,J.740B
@@ -9100,7 +8866,7 @@ J$7412:	POP	BC
 ?.7414:	PUSH	HL
 	PUSH	BC
 	LD	B,H
-	LD	H,01H	; 1 
+	LD	H,1
 J$7419:	CALL	C.5BC6			; read character from screen location, save BC
 	CP	10H	; 16 
 	JR	C,J.742D
@@ -9110,7 +8876,6 @@ J$7419:	CALL	C.5BC6			; read character from screen location, save BC
 
 J$7426:	INC	H
 	DJNZ	J$7419
-;
 	XOR	A
 J$742A:	POP	BC
 	POP	HL
@@ -9122,7 +8887,7 @@ J.742D:	SCF
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.7430:	LD	A,B
 	AND	0C0H
 	CP	40H	; "@"
@@ -9173,12 +8938,12 @@ C.745F:	LD	HL,6A00H
 
 C.7462:	PUSH	HL
 	CALL	C.41DA			; read from VRAM (16 bit)
-	AND	A
-	JR	Z,J$7470
+	AND	A			; end of string ?
+	JR	Z,J$7470		; yep, quit
 	CALL	C$7472
 	POP	HL
 	INC	HL
-	JR	C.7462
+	JR	C.7462			; next
 
 J$7470:	POP	HL
 	RET
@@ -9186,7 +8951,7 @@ J$7470:	POP	HL
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$7472:	CALL	C.4BD9
 	CALL	C.4C0C
 	CALL	C.4C26
@@ -9197,7 +8962,7 @@ J$747C:	LD	A,(LINLEN)
 	DEC	L
 	JP	Z,J.74C2
 	CALL	C.0BCD			; get LINTTB entry
-	JP	NZ,J.74C2
+	JP	NZ,J.74C2		; logical line stops,
 	PUSH	HL
 	CALL	C.73ED
 	JR	C,J$74A1
@@ -9233,7 +8998,7 @@ J$74A1:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 
 J.74C2:	POP	DE
 	AND	A
-	LD	H,01H	; 1 
+	LD	H,1
 	RET
 
 ?.74C7:	LD	A," "
@@ -9260,13 +9025,13 @@ C.74DD:	LD	DE,6A00H
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.74E0:	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
-	CP	0
-	JR	NZ,J$74F7
+	CALL	C.7616			; determine character type
+	CP	0			; single byte character ?
+	JR	NZ,J$74F7		; nope,
 J.74EC:	LD	A,C
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
@@ -9275,11 +9040,11 @@ J.74EC:	LD	A,C
 	INC	H
 	JP	J.7505
 
-J$74F7:	CP	01H	; 1 
+J$74F7:	CP	1
 	JR	Z,J$750C
-	CP	02H	; 2 
+	CP	2
 	JR	Z,J.74EC
-	CP	03H	; 3 
+	CP	3
 	JP	Z,J$7588
 	INC	H
 J.7505:	XOR	A
@@ -9291,21 +9056,18 @@ J.7505:	XOR	A
 J$750C:	LD	A,C
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	INC	DE
 	INC	L
 	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
-	CP	02H	; 2 
+	CALL	C.7616			; determine character type
+	CP	2
 	JR	NZ,J$753E
-;
 	LD	A,C
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	INC	DE
 	DEC	L
@@ -9316,8 +9078,8 @@ J$750C:	LD	A,C
 	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
-	CP	02H	; 2 
+	CALL	C.7616			; determine character type
+	CP	2
 	JR	Z,J.74EC
 	JR	J.7505
 
@@ -9329,8 +9091,8 @@ J$753E:	DEC	L
 	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
-	CP	02H	; 2 
+	CALL	C.7616			; determine character type
+	CP	2
 	JR	NZ,J.7505
 	LD	A,C
 	EX	DE,HL
@@ -9342,8 +9104,8 @@ J$753E:	DEC	L
 	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
-	CP	01H	; 1 
+	CALL	C.7616			; determine character type
+	CP	1
 	JR	Z,J$756D
 	INC	H
 	INC	H
@@ -9353,35 +9115,30 @@ J$753E:	DEC	L
 J$756D:	LD	A,C
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	INC	DE
 	INC	H
 	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
+	CALL	C.7616			; determine character type
 	INC	H
 	DEC	L
-	CP	01H	; 1 
+	CP	1
 	JP	NZ,J.7505
-;
 	DEC	H
 	JP	J.74EC
 
 J$7588:	LD	A,C
 	CALL	C.763B
-;
 	LD	A,B
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	INC	DE
 	LD	A,C
 	EX	DE,HL
 	CALL	C.41C2			; write to VRAM (16 bit)
-;
 	EX	DE,HL
 	INC	DE
 	INC	H
@@ -9391,8 +9148,8 @@ J$7588:	LD	A,C
 	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
-	CP	02H	; 2 
+	CALL	C.7616			; determine character type
+	CP	2
 	JP	NZ,J.75DE
 	LD	A,C
 	EX	DE,HL
@@ -9413,10 +9170,10 @@ J$7588:	LD	A,C
 	PUSH	DE
 	CALL	C.0B83			; read character from screen location
 	POP	DE
-	CALL	C.7616
+	CALL	C.7616			; determine character type
 	INC	H
 	DEC	L
-	CP	01H	; 1 
+	CP	1
 	JP	NZ,J.7505
 	LD	A,C
 	EX	DE,HL
@@ -9461,38 +9218,32 @@ J$7611:	DEC	L
 	INC	H
 	JP	J.7505
 
-;	  Subroutine __________________________
+;	  Subroutine determine character type
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.7616:	LD	A,C
-	CP	20H	; " "
-	JR	C,J$7633
-;
-	LD	B,00H
-	CP	86H
-	JR	C,J.7631
-;
+	CP	20H			; graphic character ?
+	JR	C,J$7633		; yep,
+	LD	B,0
+	CP	86H			; double byte character ?
+	JR	C,J.7631		; nope,
 	INC	B
-	CP	99H
-	JR	C,J.7631
-;
+	CP	99H			; double byte character range 1 ?
+	JR	C,J.7631		; yep,
 	INC	B
-	CP	0A7H
-	JR	C,J.7631
-;
+	CP	0A7H			; double byte character range 2 ?
+	JR	C,J.7631		; yep,
 	INC	B
-	CP	0FCH
-	JR	C,J.7631
-;
+	CP	0FCH			; double byte character range 3 ?
+	JR	C,J.7631		; yep,
 	INC	B
 J.7631:	LD	A,B
 	RET
 
-J$7633:	LD	B,03H	; 3 
-	CP	10H	; 16 
+J$7633:	LD	B,3
+	CP	10H
 	JR	C,J.7631
-;
 	XOR	A
 	RET
 
@@ -9502,11 +9253,9 @@ J$7633:	LD	B,03H	; 3
 
 C.763B:	SUB	0A7H
 	JR	C,J$7652
-;
-	LD	B,00H
+	LD	B,0
 J.7641:	SUB	05H	; 5 
 	JR	C,J$7648
-;
 	INC	B
 	JR	J.7641
 
@@ -9529,22 +9278,20 @@ J$7652:	ADD	A,0A5H
 C.7658:	DEC	L
 	JR	Z,J$766B
 	CALL	C.0BCD			; get LINTTB entry
-	JR	Z,C.7658
+	JR	Z,C.7658		; logical line continues,
 	INC	L
 	PUSH	HL
 	CALL	C.727B
 	POP	HL
 	JR	NC,J$766C
-;
 	DEC	L
 	JR	C.7658
 
 J$766B:	INC	L
 J$766C:	LD	A,(FSTPOS)
 	CP	L
-	LD	H,01H	; 1 
+	LD	H,1
 	RET	NZ
-;
 	LD	HL,(FSTPOS)
 	RET
 
@@ -9557,7 +9304,7 @@ C.7677:	DEC	H
 	DEC	L
 	RET	Z
 	CALL	C.0BCD			; get LINTTB entry
-	RET	NZ
+	RET	NZ			; logical line stops, quit
 	INC	L
 J$7681:	INC	H
 	LD	A,1DH
@@ -9575,20 +9322,18 @@ J$7681:	INC	H
 
 C.7692:	CALL	C.4B73
 	CALL	C.4BC6			; clear hangul double byte
-	LD	HL,(CSRY)		; cursor position
-	PUSH	HL
+	LD	HL,(CSRY)
+	PUSH	HL			; store cursor position
 	CALL	C.6344			; read character from screen location
 	CP	81H
 	LD	C,01H	; 1 
 	JR	C,J.76BB
-;
 	LD	C,02H	; 2 
 	CP	0FEH
 	JR	NZ,J.76BB
-;
 	POP	HL
 	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	PUSH	HL
 	CALL	C.6344			; read character from screen location
 	CP	81H
@@ -9598,13 +9343,12 @@ C.7692:	CALL	C.4B73
 J.76BB:	PUSH	BC
 J$76BC:	PUSH	HL
 	CALL	C$777D
-;
 	POP	HL
 	DEC	C
 	JR	NZ,J$76BC
 	POP	BC
 	CALL	C.0BCD			; get LINTTB entry
-	JP	NZ,J$7754
+	JP	NZ,J$7754		; logical line stops,
 	LD	A,(LINLEN)
 	LD	H,A
 	CALL	C.6344			; read character from screen location
@@ -9616,19 +9360,16 @@ J$76BC:	PUSH	HL
 	JR	NZ,J.76DF
 	INC	C
 J.76DF:	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	CALL	C.6344			; read character from screen location
 	CP	81H
 	LD	A,01H	; 1 
 	JR	C,J$76ED
-;
 	LD	A,02H	; 2 
 J$76ED:	CP	C
 	LD	D,A
 	JR	Z,J.770F
-;
 	JR	C,J.76F5
-;
 	JR	J$774E
 
 J.76F5:	LD	B,A
@@ -9639,15 +9380,12 @@ J.76F5:	LD	B,A
 	CP	81H
 	LD	A,01H	; 1 
 	JR	C,J$7704
-;
 	LD	A,02H	; 2 
 J$7704:	LD	D,A
 	ADD	A,B
 	CP	C
 	JR	C,J.76F5
-;
 	JR	Z,J.770F
-;
 	SUB	D
 	OR	80H
 	LD	C,A
@@ -9658,7 +9396,6 @@ J.770F:	LD	B,C
 	BIT	7,B
 	LD	B,A
 	JR	NZ,J$771A
-;
 	DEC	A
 J$771A:	LD	C,A
 	LD	A,(LINLEN)
@@ -9667,7 +9404,7 @@ J$771A:	LD	C,A
 	DEC	L
 	PUSH	HL
 	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 J$7725:	CALL	C.6344			; read character from screen location
 	INC	H
 	EX	(SP),HL
@@ -9675,20 +9412,17 @@ J$7725:	CALL	C.6344			; read character from screen location
 	INC	H
 	EX	(SP),HL
 	DJNZ	J$7725
-;
 	POP	HL
 	POP	BC
 	LD	A,B
 	CP	80H
 	LD	C,B
 	JR	C,J$773F
-;
 	AND	7FH
 	LD	C,A
 	CALL	C.7802
-;
 J$773F:	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	JP	J.76BB
 
 ;	  Subroutine input key 127, DEL
@@ -9710,8 +9444,8 @@ J$7754:	LD	B,C
 	INC	A
 	LD	H,A
 J$775B:	PUSH	HL
-	CALL	C.6338
-	LD	A," "
+	CALL	C.6338			; indicate no hangul character at screen location, table #1
+	LD	A," "			; space
 	PUSH	AF
 	CALL	C.630B			; write character at screen location
 	LD	C,0
@@ -9721,7 +9455,7 @@ J$775B:	PUSH	HL
 	PUSH	BC
 	LD	B,6			; horizontal character size = 6
 	PUSH	HL
-	CALL	C.6371
+	CALL	C.6371			; write pattern to screen (with interlace support)
 	POP	HL
 	POP	BC
 	INC	H
@@ -9742,22 +9476,20 @@ C$777D:	PUSH	BC
 	LD	A,(LINLEN)
 	CP	H
 	JR	Z,J$777A
-;
 	INC	H
 J$7786:	CALL	C.6344			; read character from screen location
 	DEC	H
 	CALL	C.630B			; write character at screen location
 	INC	H
-	CALL	C.6367
+	CALL	C.6367			; read character from screen location, table #1
 	DEC	H
-	CALL	C.6339
+	CALL	C.6339			; write character at screen location, table #1
 	INC	H
 	INC	H
 	LD	A,(LINLEN)
 	INC	A
 	CP	H
 	JR	NZ,J$7786
-;
 	POP	HL
 	XOR	A
 	LD	(ACPAGE),A		; active page = 0
@@ -9789,7 +9521,7 @@ J$77C3:	POP	AF
 J$77D3:	POP	DE
 	LD	A,(LINLEN)
 	SUB	D
-	CALL	C.661D
+	CALL	C.661D			; multiply
 	LD	A,8			; NY = 8
 	CALL	C.60BC			; set NX,NY
 	LD	A,(KANAMD)
@@ -9820,19 +9552,19 @@ C.7802:	PUSH	HL
 	LD	A,(LINLEN)
 	LD	H,A
 	LD	A,0
-	CALL	C.6339
+	CALL	C.6339			; write character at screen location, table #1
 	PUSH	HL
 	LD	A,0FEH
-	CALL	C.630B				; write character at screen location
+	CALL	C.630B			; write character at screen location
 	LD	A,(KANAMD)
-	CP	4				; hangul mode 4 ?
-	LD	BC,256*8+0			; horizontal character size = 8
-	JR	Z,J$7820			; yep,
-	LD	BC,256*6+0			; horizontal character size = 6
+	CP	4			; hangul mode 4 ?
+	LD	BC,256*8+0		; horizontal character size = 8
+	JR	Z,J$7820		; yep,
+	LD	BC,256*6+0		; horizontal character size = 6
 J$7820:	LD	A,20H
 	CALL	C.6547
 	POP	HL
-	CALL	C.6371
+	CALL	C.6371			; write pattern to screen (with interlace support)
 	POP	BC
 	POP	HL
 	RET
@@ -9853,8 +9585,8 @@ J.783C:	CALL	C.0BCD			; get LINTTB entry
 	PUSH	AF
 	CALL	C.5FC8			; clear to end of line
 	POP	AF
-	JR	NZ,J$784B
-	LD	H,01H	; 1 
+	JR	NZ,J$784B		; logical line stops,
+	LD	H,1
 	INC	L
 	JR	J.783C
 
@@ -9874,13 +9606,12 @@ J$784B:	CALL	C.0A3E			; display cursor when enabled
 C.785D:	DEC	L
 	JR	Z,J$7865
 	CALL	C.0BCD			; get LINTTB entry
-	JR	Z,C.785D
+	JR	Z,C.785D		; logical line continues,
 J$7865:	INC	L
 	LD	A,(FSTPOS)
 	CP	L
-	LD	H,01H	; 1 
+	LD	H,1
 	RET	NZ
-;
 	LD	(FSTPOS),HL
 	RET
 
@@ -9903,7 +9634,6 @@ I$7876:	PUSH	AF
 ;	     Outputs ________________________
 
 C$7883:	CALL	C.7A92
-;
 	PUSH	HL
 J$7887:	PUSH	BC
 	CALL	C.6344			; read character from screen location
@@ -9917,33 +9647,28 @@ J$7893:	LD	A,(LINLEN)
 	INC	H
 	CP	H
 	JR	NC,J$7887
-;
 	PUSH	HL
 	LD	A,(LINLEN)
 	LD	H,A
 	PUSH	BC
-	CALL	C.6277
-;
+	CALL	C.6277			; read character from screen location, table #1
 	POP	BC
 	POP	HL
-	CP	01H	; 1 
-	JR	NZ,J$78B6
-;
+	CP	1			; first hangul character ?
+	JR	NZ,J$78B6		; nope,
 	LD	C,B
 	DEC	H
 	CALL	C.6344			; read character from screen location
 	LD	B,A
 	PUSH	BC
 	CALL	C.7802
-;
 	POP	BC
 	JR	J.78C3
 
 J$78B6:	LD	A,B
 	CP	0FEH
 	JR	Z,J$78BF
-;
-	LD	C,00H
+	LD	C,0
 	JR	J.78C3
 
 J$78BF:	POP	HL
@@ -9953,19 +9678,16 @@ J.78C3:	POP	HL
 	PUSH	BC
 	CALL	C.0BCD			; get LINTTB entry
 	POP	BC
-	JP	Z,J.79B5
+	JP	Z,J.79B5		; logical line continues,
 	LD	A,B
 	PUSH	AF
 	CP	20H	; " "
 	JP	NZ,J.7A13
-;
 	LD	A,C
 	AND	A
 	JR	Z,J$78DC
-;
 	CP	20H	; " "
 	JP	NZ,J.7A13
-;
 J$78DC:	LD	A,(LINLEN)
 	CP	H
 	JP	Z,J.7A13
@@ -9986,7 +9708,7 @@ J$78E7:	CALL	C$7A3D
 	POP	BC
 	CALL	C.7802
 	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 J$7904:	CALL	C.7A92
 	CALL	C.7A92
 	PUSH	HL
@@ -10028,11 +9750,11 @@ J.793D:	LD	A,(LINLEN)
 	LD	H,A
 	PUSH	HL
 	PUSH	BC
-	CALL	C.6277
+	CALL	C.6277			; read character from screen location, table #1
 	POP	BC
 	POP	HL
-	CP	01H	; 1 
-	JR	Z,J$7957
+	CP	1			; first hangul character ?
+	JR	Z,J$7957		; yep,
 	LD	A,C
 	CP	0FEH
 	JP	NZ,J.78C3
@@ -10042,7 +9764,6 @@ J.793D:	LD	A,(LINLEN)
 J$7957:	LD	A,C
 	CP	0FEH
 	JR	NZ,J$7967
-;
 	LD	C,B
 	CALL	C.6344			; read character from screen location
 	LD	B,A
@@ -10052,7 +9773,7 @@ J$7957:	LD	A,C
 J$7967:	PUSH	HL
 	PUSH	BC
 	CALL	C.0BCD			; get LINTTB entry
-	JR	Z,J.799C
+	JR	Z,J.799C		; logical line continues,
 	CALL	C.0BDA			; mark line as succession
 	INC	L
 	PUSH	BC
@@ -10060,16 +9781,15 @@ J$7967:	PUSH	HL
 	CALL	C.0BE2			; get max line number
 	CP	L
 	JR	C,J$797F
-	CALL	C.7B0F
-;
+	CALL	C.7B0F			; insert line
 	JR	J$7999
 
 J$797F:	LD	HL,CSRY
-	DEC	(HL)			; decrease cursor Y position
-	JR	NZ,J$7986
+	DEC	(HL)			; update cursor postion to previous line
+	JR	NZ,J$7986		; cursor not at first line,
 	INC	(HL)
-J$7986:	LD	L,01H	; 1 
-	CALL	C.5E2B
+J$7986:	LD	L,1			; line = first line
+	CALL	C.5E2B			; remove line
 	POP	HL
 	POP	BC
 	POP	BC
@@ -10088,11 +9808,10 @@ J$7999:	POP	HL
 	POP	BC
 	DEC	L
 J.799C:	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	LD	B,C
-	LD	C,00H
+	LD	C,0
 	CALL	C.79EF
-;
 	CALL	C.0A8B			; remove cursor when enabled
 	POP	BC
 	POP	HL
@@ -10103,15 +9822,12 @@ J.799C:	INC	L
 	JP	J.78C3
 
 J.79B5:	INC	L
-	LD	H,01H	; 1 
+	LD	H,1
 	LD	A,C
-	CP	00H
+	CP	0
 	JR	Z,C.79EF
-;
 	CALL	C.7A92
-;
 	CALL	C.7A92
-;
 	PUSH	HL
 	LD	DE,(TXTATR)		; hangul double byte
 	XOR	A
@@ -10129,11 +9845,9 @@ J.79B5:	INC	L
 	PUSH	BC
 	LD	A,D
 	CALL	C.7A65
-;
 	INC	H
 	LD	A,E
 	CALL	C.7A65
-;
 	POP	BC
 	POP	DE
 	LD	(TXTATR),DE		; restore hangul double byte
@@ -10144,7 +9858,6 @@ J.79B5:	INC	L
 ;	     Outputs ________________________
 
 C.79EF:	CALL	C.7A92
-;
 	PUSH	HL
 	LD	DE,(TXTATR)
 	PUSH	DE			; store hangul double byte
@@ -10158,7 +9871,6 @@ C.79EF:	CALL	C.7A92
 	PUSH	BC
 	LD	A,D
 	CALL	C.7A65
-;
 	POP	BC
 	POP	DE
 	LD	(TXTATR),DE		; restore hangul double byte
@@ -10169,20 +9881,17 @@ J.7A13:	CALL	C.0BDA			; mark line as succession
 	PUSH	BC
 	PUSH	HL
 	CALL	C.0BE2			; get max line number
-;
 	CP	L
 	JR	C,J$7A24
-;
-	CALL	C.7B0F
-;
+	CALL	C.7B0F			; insert line
 	JR	J$7A33
 
 J$7A24:	LD	HL,CSRY
-	DEC	(HL)			; decrease cursor Y position
-	JR	NZ,J$7A2B
+	DEC	(HL)			; update cursor position to previous line
+	JR	NZ,J$7A2B		; cursor not at first line,
 	INC	(HL)
-J$7A2B:	LD	L,1
-	CALL	C.5E2B
+J$7A2B:	LD	L,1			; line = first line
+	CALL	C.5E2B			; remove line
 	POP	HL
 	DEC	L
 	PUSH	HL
@@ -10239,7 +9948,7 @@ C.7A65:	PUSH	DE
 	LD	(ACPAGE),A		; active page = 0
 	LD	A,(TXTATR+0)
 	AND	A			; first of hangul double byte ?
-	CALL	NZ,C$7A8A		; yep,
+	CALL	NZ,C$7A8A		; yep, cursor left
 	LD	A,B
 	CALL	C.4DAC
 	POP	BC
@@ -10249,13 +9958,13 @@ C.7A65:	PUSH	DE
 	POP	DE
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine cursor left
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$7A8A:	LD	HL,(CSRY)
 	DEC	H
-	LD	(CSRY),HL		; increase cursor X position
+	LD	(CSRY),HL		; update cursor position to previous column
 	RET
 
 ;	  Subroutine __________________________
@@ -10265,21 +9974,21 @@ C$7A8A:	LD	HL,(CSRY)
 C.7A92:	PUSH	HL
 	PUSH	BC
 	LD	A,(LINLEN)
-	LD	C,A
+	LD	C,A			; screen width
 	SUB	H
-	LD	H,C
+	LD	H,C			; screen width
 	LD	B,A
 	AND	A
 	JR	Z,J$7B05
 	PUSH	HL
 	PUSH	BC
 J$7AA0:	DEC	H
-	CALL	C.6367
+	CALL	C.6367			; read character from screen location, table #1
 	INC	H
-	CALL	C.6339
+	CALL	C.6339			; write character at screen location, table #1
 	DEC	H
 	DJNZ	J$7AA0
-	CALL	C.6338
+	CALL	C.6338			; indicate no hangul character at screen location, table #1
 	POP	BC
 	POP	HL
 	LD	A,0
@@ -10296,20 +10005,20 @@ J$7ABA:	PUSH	HL
 	LD	DE,6
 	LD	A,(KANAMD)
 	CP	3			; hangul mode 3 ?
-	JR	Z,J$7AD3		; yep,
+	JR	Z,J$7AD3		; yep, use 6
 	INC	DE
-	INC	DE
+	INC	DE			; use 8
 J$7AD3:	ADD	HL,DE
 	POP	AF
 	CALL	C.609D			; set DX,DY using ACPAGE
 	LD	HL,6
 	LD	A,(KANAMD)
 	CP	4			; hangul mode 4 ?
-	JR	NZ,J$7AE5		; nope,
-	LD	HL,8
+	JR	NZ,J$7AE5		; nope, use 6
+	LD	HL,8			; use 8
 J$7AE5:	POP	BC
 	LD	A,B
-	CALL	C.661D
+	CALL	C.661D			; multiply
 	LD	A,8			; NY = 8
 	CALL	C.60BC			; set NX,NY
 	LD	A,90H			; command = LMMM
@@ -10330,12 +10039,11 @@ J$7B08:	LD	A,1
 	LD	(ACPAGE),A		; active page = 1
 	JR	J$7ABA
 
-;	  Subroutine __________________________
+;	  Subroutine insert line
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.7B0F:	CALL	C.0BE2			; get max line number
-;
 	LD	H,A
 	SUB	L
 	RET	C
@@ -10344,7 +10052,7 @@ C.7B0F:	CALL	C.0BE2			; get max line number
 	PUSH	HL
 	PUSH	AF
 	LD	C,A
-	LD	B,00H
+	LD	B,0
 	CALL	C.0BCD			; get LINTTB entry
 	LD	L,E
 	LD	H,D
@@ -10357,27 +10065,22 @@ C.7B0F:	CALL	C.0BE2			; get max line number
 	POP	HL
 	PUSH	AF
 	LD	A,(LINLEN)
-	CP	40+1
-	JR	NC,J$7B52
+	CP	40+1			; 80 column mode ?
+	JR	NC,J$7B52		; yep,
 	POP	AF
 J$7B34:	PUSH	AF
 	DEC	L
 	CALL	C.5E94
-;
 	INC	L
 	CALL	C.5EE6
-;
 	DEC	L
 	CALL	C.5EBD
-;
 	INC	L
 	CALL	C.5F0F
-;
 	DEC	L
 	POP	AF
 	PUSH	AF
 	CALL	C.7B81
-;
 	POP	AF
 	DEC	A
 	JR	NZ,J$7B34
@@ -10387,33 +10090,24 @@ J$7B52:	POP	AF
 J$7B53:	PUSH	AF
 	DEC	L
 	CALL	C.5E95
-;
 	INC	L
 	CALL	C.5EE7
-;
 	DEC	L
 	CALL	C.5EAE
-;
 	INC	L
 	CALL	C.5F01
-;
 	DEC	L
 	CALL	C.5EBE
-;
 	INC	L
 	CALL	C.5F10
-;
 	DEC	L
 	CALL	C.5ED7
-;
 	INC	L
 	CALL	C.5F2A
-;
 	DEC	L
 	POP	AF
 	PUSH	AF
 	CALL	C.7B81
-;
 	POP	AF
 	DEC	A
 	JR	NZ,J$7B53
@@ -10466,9 +10160,9 @@ J$7BC8:	PUSH	HL
 	POP	HL
 	CALL	C.7658
 	LD	A,(AUTFLG)
-	AND	A
-	JR	Z,J$7BDA
-	LD	H,01H	; 1 
+	AND	A			; in auto numbering mode
+	JR	Z,J$7BDA		; nope,
+	LD	H,1
 J$7BDA:	PUSH	HL
 	CALL	C.5B92			; remove cursor when enabled
 	POP	HL
@@ -10479,66 +10173,61 @@ J$7BE5:	INC	L
 J.7BE6:	PUSH	BC
 	PUSH	DE
 	CALL	C.74DD
-;
 	POP	DE
 	POP	BC
 	PUSH	HL
 	LD	HL,6A00H
 J.7BF1:	CALL	C.41DA			; read from VRAM (16 bit)
-	AND	A
-	JP	Z,J$7D65
-	CP	20H	; " "
-	JP	NC,J$7C12
-	DEC	B
-	JP	Z,J.6F4F
+	AND	A			; end marker ?
+	JP	Z,J$7D65		; yep,
+	CP	20H			; graphic character ?
+	JP	NC,J$7C12		; nope,
+	DEC	B			; space in buffer ?
+	JP	Z,J.6F4F		; nope, finish
 	LD	C,A
-	LD	A,01H	; 1 
+	LD	A,1
 	LD	(DE),A
 	INC	DE
 	LD	A,C
-	ADD	A,40H	; "@"
+	ADD	A,40H
 J.7C09:	LD	(DE),A
 	INC	HL
 	INC	DE
-	DEC	B
-	JP	Z,J.6F4F
-	JR	J.7BF1
+	DEC	B			; space in buffer ?
+	JP	Z,J.6F4F		; nope, finish
+	JR	J.7BF1			; next
 
-J$7C12:	CP	86H
-	JR	NC,J$7C21
-;
-	CALL	C$7D8F
-;
-	CP	80H
-	JR	C,J.7C09
-;
-	LD	A,20H	; " "
-	JR	J.7C09
+J$7C12:	CP	86H			; first of hangul double byte character ?
+	JR	NC,J$7C21		; yep,
+	CALL	C$7D8F			; clear ? flag (save registers)
+	CP	80H			; ASCII character ?
+	JR	C,J.7C09		; yep, put in buffer
+	LD	A," "
+	JR	J.7C09			; put space in buffer
 
 J$7C21:	CALL	C.7C4D
 	PUSH	HL
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	A,(HL)			; ? flag
 	POP	HL
-	CP	02H	; 2 
+	CP	02H
 	JR	C,J$7C32
 	DEC	DE
 	DEC	DE
 	INC	B
 	INC	B
 J$7C32:	LD	A,(TXTATR+0)		; first of hangul double byte
-	DEC	B
-	JP	Z,J.6F4F
+	DEC	B			; space in buffer ?
+	JP	Z,J.6F4F		; nope, finish
 	LD	(DE),A
 	INC	DE
 	LD	A,(TXTATR+1)		; second of hangul double byte
-	DEC	B
-	JR	Z,J$7C47
-;
+	DEC	B			; space in buffer ?
+	JR	Z,J$7C47		; nope,
 	LD	(DE),A
 	INC	DE
 	INC	HL
-	JP	J.7BF1
+	JP	J.7BF1			; next
 
 J$7C47:	DEC	DE
 	XOR	A
@@ -10554,7 +10243,6 @@ C.7C4D:	PUSH	HL
 	PUSH	DE
 	PUSH	AF
 	CALL	C$7D5C
-;
 	LD	A,(HL)
 	PUSH	AF
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
@@ -10567,23 +10255,18 @@ C.7C4D:	PUSH	HL
 	PUSH	AF
 	CP	99H
 	JP	NC,J$7CCF
-;
 	PUSH	HL
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	A,(HL)			; ? flag
 	POP	HL
-	CP	01H	; 1 
+	CP	1
 	JR	Z,J$7C7D
-;
-	CP	10H	; 16 
+	CP	16
 	JR	Z,J.7C8E
-;
-	CP	11H	; 17 
+	CP	17
 	JR	Z,J.7C8E
-;
 	POP	AF
 	CALL	C$7D3E
-;
 	JR	J.7C8A
 
 J$7C7D:	POP	AF
@@ -10598,26 +10281,22 @@ J.7C8A:	CALL	C.613E
 J.7C8E:	CALL	C.6138			; second of hangul double byte (lower 5 bits)
 	CP	02H	; 2 
 	JR	NZ,J$7C9A
-;
 	POP	AF
 	LD	A,04H	; 4 
 	JR	J.7C8A
 
 J$7C9A:	CP	13H	; 19 
 	JR	NZ,J$7CA3
-;
 	POP	AF
 	LD	A,14H	; 20 
 	JR	J.7C8A
 
 J$7CA3:	CP	05H	; 5 
 	JR	NZ,J$7CB1
-;
 	POP	AF
 	CP	98H
 	LD	A,06H	; 6 
 	JR	NZ,J.7C8A
-;
 	INC	A
 	JR	J.7C8A
 
@@ -10628,7 +10307,6 @@ J$7CB5	EQU	$-1
 J$7CB6:	CP	(HL)
 	INC	HL
 	JR	Z,J$7CBD
-;
 	INC	HL
 	JR	J$7CB6
 
@@ -10650,25 +10328,21 @@ I$7CC1:	ADD	A,(HL)
 	SBC	A,B
 	DJNZ	J$7CB5
 J$7CCF	EQU	$-1
-;
 	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	LD	A,(HL)			; ? flag
 	POP	HL
-	AND	a			; ? flag ?
+	AND	A			; ? flag ?
 	JR	Z,J$7CE2		; nope,
 	CP	0FH	; 15 
 	JR	Z,J$7CED
 	POP	AF
 	CALL	C.7D4D
-;
 	JR	J.7D07
 
 J$7CE2:	LD	A,01H	; 1 
 	CALL	C.60E4
-;
 	POP	AF
 	CALL	C.7D4D
-;
 	JR	J.7D07
 
 J$7CED:	CALL	C.60FB
@@ -10693,14 +10367,11 @@ J.7D07:	CALL	C.6113
 
 J$7D10:	CP	14H	; 20 
 	JR	NZ,J$7D2B
-;
 	POP	AF
 	CP	9DH
 	JR	Z,J$7D1F
-;
 	CP	9EH
 	JR	Z,J$7D23
-;
 	JR	J$7D27
 
 J$7D1F:	LD	A,15H
@@ -10735,7 +10406,7 @@ I$7D30:	INC	BC
 ;	     Outputs ________________________
 
 C$7D3E:	PUSH	HL
-	LD	HL,I$5036
+	LD	HL,I$5035+1
 J$7D42:	CP	(HL)
 	JR	Z,J$7D49
 	INC	HL
@@ -10781,22 +10452,20 @@ J$7D65:	CALL	C.40F7			; get SLTWRK entry for slot in page 1
 	PUSH	DE
 	CALL	C.0BCD			; get LINTTB entry
 	POP	DE
-	LD	H,01H	; 1 
-	JP	NZ,J.6F50
+	LD	H,1
+	JP	NZ,J.6F50		; logical line stops,
 	INC	L
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
 	CALL	C.727B
-;
 	POP	BC
 	POP	DE
 	POP	HL
 	JP	C,J$7BE5
-;
 	JP	J.7BE6
 
-;	  Subroutine __________________________
+;	  Subroutine clear ? flag (save registers)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

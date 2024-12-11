@@ -390,7 +390,7 @@ J$75AB:	CALL	C.781E                  ; force FDC ready
         PUSH	DE
         PUSH	BC
         LD	BC,0
-        LD	DE,0
+        LD	DE,D.0000
         LD	A,45H                   ; WRITE DATA
         CALL	C.783C                  ; write sector command to FDC
 J.75BC:	LD	A,(DE)
@@ -527,7 +527,7 @@ J$767C:	CALL	C.781E                  ; force FDC ready
         PUSH	DE
         PUSH	BC
         LD	BC,0
-        LD	DE,0
+        LD	DE,D.0000
         LD	A,66H                   ; READ DATA
         CALL	C.783C                  ; write sector command to FDC
 J.768D:	LD	A,(DE)

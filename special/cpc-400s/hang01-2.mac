@@ -36,11 +36,11 @@ LINWRK	EQU	0FC18H	; ----I
 CSRSR	EQU	0FCA9H	; --SL-
 KANAMD	EQU	0FCADH	; ---L-
 ; hangul mode
-; 0	hangul in TEXT2 mode
-; 1	hangul in TEXT2 mode, no LPTOUT/CHGET handling
-; 2	hangul in TEXT2 mode
-; 3	hangul in GRAPHIC5 mode, 80 colums
-; 4	hangul in GRAPHIC5 mode, 64 colums
+; 0	hangul version 1, hangul in TEXT2 mode
+; 1	hangul version 1, hangul in TEXT2 mode, no LPTOUT/CHGET handling
+; 2	hangul version 2, hangul in TEXT2 mode
+; 3	hangul version 2, hangul in GRAPHIC5 mode, 80 columns
+; 4	hangul version 2, hangul in GRAPHIC5 mode, 64 columns
 SCRMOD	EQU	0FCAFH	; ---L-
 EXPTBL	EQU	0FCC1H	; ----I
 SLTWRK	EQU	0FD09H
@@ -60,9 +60,9 @@ SLTWRK	EQU	0FD09H
 	DEFS	8030H-$,0
 
 ?.8030:	DEFW	C.805B			; get hangul font ROM pattern
-?.8032:	DEFW	C.81DB
-?.8034:	DEFW	C.8A22
-?.8036:	DEFW	C.873E
+?.8032:	DEFW	C.81DB			; get input for hangul mode 4
+?.8034:	DEFW	C.8A22			;
+?.8036:	DEFW	C.873E			;
 
 ;	  Subroutine initialize hangul3 ROM
 ;	     Inputs  ________________________
@@ -163,17 +163,17 @@ J.80C1:	POP	AF
 	JR	J.80BA			; quit
 
 J.80C5:	CALL	C.83B8
-	CP	01H	; 1 
+	CP	1
 	JR	Z,J.80C1
 	CALL	C.83DC
-	CP	02H	; 2 
+	CP	2
 	JR	Z,J.80C1
 	XOR	A
 	LD	A,(TXTATR+0)		; first of hangul double byte
 	SUB	88H
 	ADD	A,A
 	LD	E,A
-	LD	D,00H
+	LD	D,0
 	LD	HL,I.97BF
 	ADD	HL,DE
 	LD	E,(HL)
@@ -202,7 +202,7 @@ J$80FD:	XOR	A
 	SUB	88H
 	ADD	A,A
 	LD	E,A
-	LD	D,00H
+	LD	D,0
 	LD	HL,I.9859
 	ADD	HL,DE
 	LD	E,(HL)
@@ -361,11 +361,11 @@ J$81F7:	LD	HL,(CSRY)
 	CALL	C.8CAF
 	LD	DE,I$8982
 	LD	H,7
-	LD	L,26
+	LD	L,26			; position = 7,26
 	CALL	C.890E			; display string
 	LD	DE,I$898E
 	LD	H,21
-	LD	L,25
+	LD	L,25			; position = 21,25
 	CALL	C.890E			; display string
 	XOR	A
 	LD	(SLTWRK+8),A
@@ -377,9 +377,9 @@ J$822D:	CALL	C.82FB
 	CALL	C$8363
 	JR	C,J.825E
 	CALL	C.83B8
-	CP	04H
+	CP	4
 	JR	Z,J$829E
-	CP	0DH
+	CP	13
 	JR	Z,J$827E
 J.8242:	LD	A,(SLTWRK+14)
 	AND	A
@@ -456,7 +456,7 @@ C$82B2:	LD	A,(TXTATR+0)		; first of hangul double byte
 C.82C6:	PUSH	HL
 	PUSH	BC
 	CALL	C.83DC
-	LD	B,06H	; 6 
+	LD	B,6
 	LD	HL,I$82DA
 J$82D0:	CP	(HL)
 	JR	Z,J$82D7
@@ -612,7 +612,7 @@ J$8380:	LD	HL,(SLTWRK+8)
 	CALL	C.875E			; get hangul pattern from font ROM
 	INC	L
 	LD	B,16			; vertical character size = 16
-	CALL	C.8B64
+	CALL	C.8B64			; write pattern on position
 	LD	A,(SLTWRK+14)
 	INC	A
 	LD	(SLTWRK+14),A
@@ -747,17 +747,14 @@ I$8434:	LD	B,B
 	AND	B
 	NOP
 	RET	NZ
-;
 	NOP
 	RET	PO
-;
 	NOP
 	LD	B,B
 	LD	BC,I$0160
 	ADD	A,B
 	LD	BC,I$01A0
 	RET	NZ
-;
 	LD	BC,I$0240
 	LD	H,B
 	LD	(BC),A
@@ -766,10 +763,8 @@ I$8434:	LD	B,B
 	AND	B
 	LD	(BC),A
 	RET	NZ
-;
 	LD	(BC),A
 	RET	PO
-;
 	LD	(BC),A
 	LD	B,B
 	INC	BC
@@ -780,7 +775,6 @@ I$8434:	LD	B,B
 	AND	B
 	INC	BC
 	RET	NZ
-;
 	INC	BC
 	LD	B,B
 	INC	B
@@ -791,10 +785,8 @@ I$8434:	LD	B,B
 	AND	B
 	INC	B
 	RET	NZ
-;
 	INC	B
 	RET	PO
-;
 	INC	B
 	LD	B,B
 	DEC	B
@@ -838,8 +830,8 @@ C.8474:	PUSH	HL
 	ADD	HL,DE
 	PUSH	HL
 	LD	A,B
-	LD	HL,I$03C0
-	CALL	C.8E2C
+	LD	HL,03C0H
+	CALL	C.8E2C			; multiply
 	POP	DE
 	ADD	HL,DE
 	PUSH	HL
@@ -865,7 +857,6 @@ I$84B0:	DEFB	0,0,0
 	DEC	C
 	LD	C,0FH	; 15 
 	DJNZ	J$84DA
-;
 	NOP
 	LD	DE,I$1312
 	INC	D
@@ -883,7 +874,6 @@ J$84DA:	INC	E
 	DEC	E
 	LD	E,1FH
 	JR	NZ,J$84E0
-;
 J$84E0:	NOP
 
 ;	  Subroutine __________________________
@@ -910,7 +900,7 @@ J$84F3:	LD	DE,I$05F7
 	LD	HL,I$0FCA
 	JR	J.8503
 
-J$8500:	LD	BC,I$1CA4
+J$8500:	LD	BC,1CA4H
 J.8503:	ADD	HL,BC
 	LD	E,40H
 	CALL	C.8E0D
@@ -1081,12 +1071,10 @@ J$85C4:	DEC	A
 	RET
 
 I$85D4:	JR	NC,J$8607
-;
 	LD	(D.3433),A
 	DEC	(HL)
 	LD	(HL),37H	; "7"
 	JR	C,J$8617
-;
 	RST	38H
 	RST	38H
 	RST	38H
@@ -1143,7 +1131,6 @@ J$8607:	RST	38H
 
 ?.8614:	JR	NZ,J$8615
 J$8615	EQU	$-1
-;
 	RST	38H
 J$8617:	RST	38H
 	RST	38H
@@ -1154,12 +1141,10 @@ J$8617:	RST	38H
 	RST	38H
 	RST	38H
 	JR	NC,C.8652
-;
 J$8621:	LD	(D.3433),A
 	DEC	(HL)
 	LD	(HL),37H	; "7"
 	JR	C,J$8662
-;
 	RST	38H
 	RST	38H
 	RST	38H
@@ -1231,15 +1216,15 @@ C$866F:	PUSH	HL
 	PUSH	HL
 	LD	A,0FEH
 	CALL	C.8B2A			; write character to character table #0
-	LD	A,20H	; " "
-	CALL	C.8884
+	LD	A," "			; character = space
+	CALL	C.8884			; get pattern of ASCII character
 	POP	HL
 	LD	A,(LOGOPR)
 	PUSH	AF			; store logical operation
 	XOR	A
 	LD	(LOGOPR),A		; logical operation = implicit
 	LD	B,8			; vertical character size = 8
-	CALL	C.8B64
+	CALL	C.8B64			; write pattern on position
 	POP	AF
 	LD	(LOGOPR),A		; restore logical operation
 	POP	BC
@@ -1253,7 +1238,7 @@ J$869A:	LD	HL,I.8D22		; clear hangul input lines
 	LD	(TXTATR+0),A
 	LD	(TXTATR+1),A		; clear hangul double byte
 	LD	DE,I$89D4
-	LD	HL,7*256+26
+	LD	HL,7*256+26		; position = 7,26
 	CALL	C.890E			; display string
 	LD	A,0
 	LD	(TXTATR+0),A
@@ -1451,7 +1436,7 @@ J$87B6:	ADD	HL,DE
 	POP	BC
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine get pattern of hangul double byte character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1465,14 +1450,14 @@ C$87BE:	CALL	C.8772			; clear LINWRK
 J$87CC:	CALL	C.83DC
 	PUSH	AF
 	LD	HL,I$8854
-	LD	D,00H
+	LD	D,0
 	LD	E,A
 	ADD	HL,DE
 	LD	A,(HL)
 	OR	C
 	PUSH	AF
 	AND	0FH	; 15 
-	LD	D,00H
+	LD	D,0
 	LD	E,A
 	LD	HL,I$8874
 	ADD	HL,DE
@@ -1492,13 +1477,13 @@ J$87CC:	CALL	C.83DC
 	LD	B,A
 	PUSH	DE
 	LD	A,C
-	AND	10H	; 16 
+	AND	10H
 	RRCA
 	RRCA
 	RRCA
 	RRCA
-	LD	HL,I$03A0
-	CALL	C.8E2C
+	LD	HL,03A0H
+	CALL	C.8E2C			; multiply
 	PUSH	HL
 	LD	H,B
 	LD	E,20H	; " "
@@ -1511,8 +1496,8 @@ J$87CC:	CALL	C.83DC
 	PUSH	DE
 	LD	A,C
 	AND	03H	; 3 
-	LD	HL,I$0380
-	CALL	C.8E2C
+	LD	HL,0380H
+	CALL	C.8E2C			; multiply
 	PUSH	HL
 	LD	H,20H	; " "
 	CALL	C.8DFD
@@ -1528,8 +1513,8 @@ J$87CC:	CALL	C.83DC
 	RLCA
 	RLCA
 	DEC	A
-	LD	HL,I$0280
-	CALL	C.8E2C
+	LD	HL,0280H
+	CALL	C.8E2C			; multiply
 	PUSH	HL
 	LD	E,D
 	LD	H,20H	; " "
@@ -1580,17 +1565,15 @@ I$8854:	DEFB	0,0,0
 	DEFB	0,0
 I$8874:	DEFB	0,0,0,0
 	JR	NZ,J$88DA
-;
 	DEFB	0,0
 	LD	B,B
 	ADD	A,B
 	DEFB	0,0
 	AND	B
 	RET	NZ
-;
 	DEFB	0,0
 
-;	  Subroutine __________________________
+;	  Subroutine get pattern of ASCII character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1670,8 +1653,8 @@ J$88DA:	CALL	C.84E1
 	CALL	C.8B10
 	CALL	C.875E			; get hangul pattern from font ROM
 	INC	L
-	LD	B,16
-	CALL	C.8B64			; vertical character size = 16
+	LD	B,16			; vertical character size = 16
+	CALL	C.8B64			; write pattern on position
 	LD	A,(SLTWRK+14)
 	INC	A
 	LD	(SLTWRK+14),A
@@ -1690,7 +1673,7 @@ J$88DA:	CALL	C.84E1
 	JP	C.88D4
 
 ;	  Subroutine display string
-;	     Inputs  ________________________
+;	     Inputs  HL = position
 ;	     Outputs ________________________
 
 C.890E:	PUSH	BC
@@ -1703,46 +1686,50 @@ C.890E:	PUSH	BC
 	PUSH	AF
 	LD	A,(TXTATR+1)
 	PUSH	AF			; store hangul double byte
-	LD	(CSRY),HL
+	LD	(CSRY),HL		; update cursor position
 J.8923:	LD	A,(DE)
-	AND	A
-	JR	Z,J$896F
+	AND	A			; end of string ?
+	JR	Z,J$896F		; yep, finish
 	PUSH	DE
-	CP	86H
-	JR	NC,J$894F
-	CP	2FH
-	JR	Z,J$8944
-	CALL	C.8884
+	CP	86H			; first of hangul double character ?
+	JR	NC,J$894F		; yep,
+	CP	'/'
+	JR	Z,J$8944		; skip
+	CALL	C.8884			; get pattern of ASCII character
 	LD	A,3
 	LD	(LOGOPR),A		; logical operation = XOR
 	LD	B,8			; vertical character size = 8
-	LD	HL,(CSRY)
-	CALL	C.8B64
+	LD	HL,(CSRY)		; cursor position
+	CALL	C.8B64			; write pattern on position
 	XOR	A
-	LD	(LOGOPR),A
+	LD	(LOGOPR),A		; logical operation = implicit
 J$8944:	LD	HL,(CSRY)
 	INC	H
-	LD	(CSRY),HL
+	LD	(CSRY),HL		; next column
 	POP	DE
 	INC	DE
-	JR	J.8923
+	JR	J.8923			; next character
+
+; hangul double byte character
 
 J$894F:	LD	(TXTATR+0),A		; update first of hangul double byte
 	INC	DE
 	LD	A,(DE)
 J$8954:	LD	(TXTATR+1),A		; update second of hangul double byte
-	CALL	C$87BE
+	CALL	C$87BE			; get pattern of hangul double byte character
 	LD	B,16			; vertical character size = 16
 	LD	HL,(CSRY)
-	CALL	C.8B64
+	CALL	C.8B64			; write pattern on position
 	POP	DE
 	INC	DE
 	INC	DE
 	LD	HL,(CSRY)
 	INC	H
 	INC	H
-	LD	(CSRY),HL
-	JR	J.8923
+	LD	(CSRY),HL		; column+2
+	JR	J.8923			; next character
+
+; finish
 
 J$896F:	POP	AF
 	LD	(TXTATR+1),A
@@ -1779,7 +1766,7 @@ I$89D4:	DEFB	0C5H,0A1H,97H,61H,20H,20H
 J.89EA:	LD	HL,I.8D22		; clear hangul input lines
 	CALL	C.8CF9			; execute two VDP commands
 	LD	DE,I$89B5
-	LD	HL,7*256+26
+	LD	HL,7*256+26		; position = 7,26
 	CALL	C.890E			; display string
 	CALL	C$857A			; wait
 	LD	HL,I.8D22		; clear hangul input lines
@@ -1882,10 +1869,10 @@ C.8A96:	LD	HL,I.97BF
 	LD	DE,I.9E18
 	CALL	C.8AC5
 	RET	C
-	LD	HL,I$1141
+	LD	HL,1141H
 	JR	J$8AB3
 
-J$8AB0:	LD	HL,I$0581
+J$8AB0:	LD	HL,0581H
 J$8AB3:	ADD	HL,DE
 	LD	E,40H
 	CALL	C.8E0D
@@ -1944,11 +1931,11 @@ J$8AEE:	AND	A
 
 C.8AF0:	PUSH	HL
 	CALL	C.8B2A			; write character to character table #0
-	CALL	C.8884
+	CALL	C.8884			; get pattern of ASCII character
 	LD	B,8			; vertical character size = 8
 	POP	HL
 	PUSH	HL
-	CALL	C.8B64
+	CALL	C.8B64			; write pattern on position
 	POP	HL
 	RET
 
@@ -1957,7 +1944,7 @@ C.8AF0:	PUSH	HL
 	LD	B,16			; vertical character size = 16
 	XOR	A
 	LD	(LOGOPR),A		; logical operation = implicit
-	CALL	C.8B64
+	CALL	C.8B64			; write pattern on position
 	RET
 
 ;	  Subroutine __________________________
@@ -2033,7 +2020,7 @@ C.8B57:	CALL	C.8D8C			; wait for VDP command to finish
 	CALL	C.8DAC			; set DX,DY
 	JP	J$8B99
 
-;	  Subroutine __________________________
+;	  Subroutine write pattern on position
 ;	     Inputs  HL = relative position, DE = store pointer to pattern buffer
 ;	     Outputs ________________________
 
@@ -2256,26 +2243,20 @@ C.8CAF:	LD	HL,I$8CC2
 
 I$8CC2:	JR	NZ,J$8CC4
 J$8CC4:	RET	NZ
-;
 	NOP
 	RET	NZ
-;
 	LD	BC,C.0000
 	RST	38H
 	NOP
 	LD	(HL),B
 	JR	NZ,J$8CCF
-;
 J$8CCF:	JP	NC,J$C000
-;
 	LD	BC,C.0000
 	RST	38H
 	NOP
 	LD	(HL),B
 	JR	NZ,J$8CDA
-;
 J$8CDA:	RET	NZ
-;
 	NOP
 	LD	(DE),A
 	DEFB	0,0,0
@@ -2283,7 +2264,6 @@ J$8CDA:	RET	NZ
 	LD	BC,I$9070
 	NOP
 	RET	NZ
-;
 	NOP
 	LD	(DE),A
 	DEFB	0,0,0
@@ -2566,9 +2546,9 @@ J$8E1C:	CCF
 	ADD	HL,HL
 	RET
 
-;	  Subroutine __________________________
-;	     Inputs  ________________________
-;	     Outputs ________________________
+;	  Subroutine multiply
+;	     Inputs  HL = operand 1, A = operand 2
+;	     Outputs HL = result
 
 C.8E2C:	PUSH	DE
 	AND	A
@@ -2622,9 +2602,7 @@ I$8E3F:	ADC	A,B
 	CP	B
 	POP	BC
 	JP	NZ,J.C9C5
-;
 	RST	10H
-;
 	POP	HL
 	NOP
 	ADC	A,D
@@ -2700,7 +2678,6 @@ I$8E3F:	ADC	A,B
 	ADD	A,C
 	ADD	A,D
 	JP	PO,J$9500
-;
 	AND	C
 	AND	D
 	AND	L
@@ -2842,11 +2819,9 @@ I$8E3F:	ADC	A,B
 	SUB	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	RST	30H
-;
 	NOP
 	XOR	L
 	LD	B,C
@@ -2898,7 +2873,6 @@ I$8E3F:	ADC	A,B
 	OR	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	NOP
@@ -2921,7 +2895,6 @@ I$8E3F:	ADC	A,B
 	RET
 
 ?.8F8B:	RST	10H
-;
 	POP	HL
 	NOP
 	OR	(HL)
@@ -2968,11 +2941,9 @@ I$8E3F:	ADC	A,B
 	SUB	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	RST	30H
-;
 	NOP
 	CP	C
 	LD	B,C
@@ -3004,7 +2975,6 @@ I$8E3F:	ADC	A,B
 	OR	A
 	NOP
 	RET	NZ
-;
 	LD	H,C
 	LD	H,D
 	LD	H,L
@@ -3015,11 +2985,9 @@ I$8E3F:	ADC	A,B
 	ADD	A,D
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	RST	30H
-;
 	NOP
 	POP	BC
 	LD	B,C
@@ -3031,7 +2999,6 @@ I$8E3F:	ADC	A,B
 
 ?.8FF5:	NOP
 	JP	NZ,J.8141
-;
 	ADD	A,D
 	ADD	A,L
 	ADC	A,C
@@ -3053,7 +3020,6 @@ I$8E3F:	ADC	A,B
 	POP	HL
 	NOP
 	RET	Z
-;
 	LD	H,C
 	LD	H,D
 	LD	H,L
@@ -3072,18 +3038,15 @@ I$8E3F:	ADC	A,B
 	OR	A
 	NOP
 	JP	Z,J.8141
-;
 	NOP
 	BIT	4,D
 	NOP
 	CALL	Z,C$6561
-;
 	LD	L,C
 	ADD	A,C
 	SUB	A
 	NOP
 	CALL	C$7165
-;
 	LD	(HL),A
 	ADD	A,C
 	AND	C
@@ -3094,13 +3057,11 @@ I$8E3F:	ADC	A,B
 	SUB	A
 	NOP
 	RST	08H
-;
 	AND	C
 	XOR	C
 	OR	E
 	NOP
 	RET	NC
-;
 	LD	H,C
 	LD	H,D
 	LD	H,L
@@ -3134,12 +3095,9 @@ I$8E3F:	ADC	A,B
 	OR	A
 	POP	BC
 	JP	NZ,J.C9C5
-;
 	RST	10H
-;
 	NOP
 	JP	NC,J$4241
-;
 	LD	D,A
 	LD	H,C
 	ADD	A,C
@@ -3348,7 +3306,6 @@ I$907F:	ADD	HL,BC
 	LD	(BC),A
 	DEC	C
 	DJNZ	J$919C
-;
 	INC	BC
 	LD	BC,I.0103
 J$919C	EQU	$-2
@@ -3491,7 +3448,6 @@ I$924E:	INC	C
 	LD	BC,I.0204
 	LD	A,(BC)
 	DJNZ	J$9278
-;
 	NOP
 	INC	B
 J$9278:	LD	BC,I.0302
@@ -3761,7 +3717,6 @@ J$9278:	LD	BC,I.0302
 	DEC	B
 	INC	BC
 	DJNZ	J$9400
-;
 	LD	(BC),A
 	LD	BC,I.0100
 J$9400	EQU	$-2
@@ -4012,7 +3967,6 @@ I$95EC:	ADC	A,B
 	ADC	A,B
 	LD	L,C
 	RST	20H
-;
 	LD	(HL),C
 	ADC	A,B
 	LD	(HL),A
@@ -4020,14 +3974,11 @@ I$95EC:	ADC	A,B
 	ADC	A,B
 	POP	HL
 	CALL	C,C$DE8C
-;
 	ADD	A,89H
 	LD	L,C
 	CALL	NC,C$89AB
-;
 	CP	B
 	RST	18H
-;
 	LD	B,L
 	ADC	A,D
 	LD	H,C
@@ -4040,9 +3991,7 @@ I$95EC:	ADC	A,B
 	ADC	A,E
 	LD	L,C
 	CALL	NC,C$E7AB
-;
 	CALL	C,C$718B
-;
 	SBC	A,0D1H
 	ADC	A,E
 	AND	C
@@ -4054,7 +4003,6 @@ I$95EC:	ADC	A,B
 	SUB	B
 	ADD	A,C
 	RST	18H
-;
 	OR	A
 	SUB	H
 	ADD	A,C
@@ -4063,7 +4011,6 @@ I$95EC:	ADC	A,B
 	ADD	A,D
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	D,E
 	SUB	(HL)
 	ADD	A,C
@@ -4071,20 +4018,16 @@ I$95EC:	ADC	A,B
 	SUB	(HL)
 	ADD	A,L
 	RET	PO
-;
 	LD	(HL),L
 	SBC	A,H
 	LD	H,C
 	CALL	PO,C$DFAD
-;
 	CP	D
 	SBC	A,L
 	LD	(HL),A
 	CALL	PO,C$9FFC
-;
 	LD	(HL),C
 	RST	20H
-;
 	LD	B,E
 	AND	B
 	ADD	A,C
@@ -4092,17 +4035,14 @@ I$95EC:	ADC	A,B
 	AND	C
 	AND	C
 	RET	PO
-;
 	PUSH	AF
 	AND	C
 	AND	D
 	RST	20H
-;
 	LD	C,H
 	AND	D
 	LD	H,C
 	CALL	C,C$E1C7
-;
 	LD	L,A
 	AND	E
 	XOR	C
@@ -4116,7 +4056,6 @@ I$95EC:	ADC	A,B
 	AND	H
 	LD	L,C
 	JP	PE,J$A46F
-;
 	PUSH	HL
 	POP	HL
 	SUB	E
@@ -4124,12 +4063,10 @@ I$95EC:	ADC	A,B
 	LD	H,L
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	L,L
 	AND	L
 	AND	C
 	RST	10H
-;
 	OR	(HL)
 	AND	L
 	OR	A
@@ -4137,13 +4074,10 @@ I$95EC:	ADC	A,B
 	AND	(HL)
 	ADD	A,C
 	RST	10H
-;
 	RET	Z
-;
 	AND	A
 	AND	C
 	RST	20H
-;
 	LD	C,E
 	XOR	H
 	LD	H,C
@@ -4152,22 +4086,16 @@ I$95EC:	ADC	A,B
 	XOR	H
 	LD	H,D
 	RET	C
-;
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	RET	C
-;
 	CALL	Z,C$77AC
-;
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	OR	E
 	XOR	H
 	ADD	A,D
 	RET	C
-;
 	LD	A,D
 	XOR	H
 	PUSH	HL
@@ -4177,44 +4105,34 @@ I$95EC:	ADC	A,B
 	JP	(HL)
 
 ?.969A:	CALL	NC,C$ACAB
-;
 	POP	AF
 	RST	20H
-;
 	LD	E,L
 	XOR	H
 	DI
 	JP	C,J$AD42
-;
 	LD	B,C
 	RET	C
-;
 	SBC	A,(HL)
 	XOR	L
 	AND	C
 	JP	PE,J$E94A
-;
 	PUSH	DE
 	XOR	L
 	XOR	C
 	JP	PO,J$AEE1
-;
 	LD	B,C
 	JP	PO,J$AED2
-;
 	ADD	A,C
 	RET	C
-;
 	EX	DE,HL
 	XOR	A
 	AND	C
 	RET	C
-;
 	LD	B,A
 	XOR	A
 	AND	L
 	CALL	C,C$AF79
-;
 	OR	C
 	PUSH	DE
 	CP	D
@@ -4232,22 +4150,18 @@ I$95EC:	ADC	A,B
 	OR	H
 	AND	C
 	RET	C
-;
 	LD	C,B
 	EXX
 	ADC	A,D
 	OR	H
 	OR	A
 	RET	PO
-;
 	LD	B,E
 	OR	L
 	LD	L,C
 	RET	C
-;
 	SBC	A,(HL)
 	CALL	PO,C$B59C
-;
 	ADD	A,C
 	JP	(HL)
 
@@ -4262,7 +4176,6 @@ I$95EC:	ADC	A,B
 	LD	B,C
 	EX	(SP),HL
 	RST	08H
-;
 	OR	(HL)
 	LD	H,C
 	PUSH	DE
@@ -4272,12 +4185,10 @@ I$95EC:	ADC	A,B
 	ADD	A,C
 	EX	(SP),HL
 	RST	08H
-;
 	OR	A
 	AND	C
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	C,L
 	CP	B
 	LD	H,D
@@ -4286,7 +4197,6 @@ I$95EC:	ADC	A,B
 	CP	B
 	LD	(HL),A
 	RET	C
-;
 	LD	(HL),D
 	CP	B
 	POP	HL
@@ -4297,23 +4207,18 @@ I$95EC:	ADC	A,B
 	IN	A,(0AFH)
 	CP	B
 	JP	PO,J$4AE5
-;
 	PUSH	HL
 	LD	C,E
 	JP	(HL)
 
 ?.9717:	XOR	(HL)
 	CALL	PO,C$B8AC
-;
 	PUSH	HL
 	CALL	PO,C$B9B0
-;
 	LD	B,C
 	CALL	PO,C$B993
-;
 	AND	C
 	RET	C
-;
 	OR	(HL)
 	CP	E
 	LD	(HL),E
@@ -4324,7 +4229,6 @@ I$95EC:	ADC	A,B
 	EXX
 	LD	C,A
 	CALL	C,C$BB82
-;
 	AND	L
 	SBC	A,0DEH
 	CP	E
@@ -4333,29 +4237,22 @@ I$95EC:	ADC	A,B
 
 ?.9737:	AND	A
 	RET	NZ
-;
 	LD	H,D
 	IN	A,(6DH)
 	RET	NZ
-;
 	ADD	A,C
 	EX	(SP),HL
 	LD	C,E
 	RET	NZ
-;
 	ADD	A,D
 	JP	(HL)
 
 ?.9743:	PUSH	BC
 	RET	NZ
-;
 	JP	PO,J$ADE4
-;
 	RET	NZ
-;
 	PUSH	HL
 	RST	18H
-;
 	LD	B,L
 	POP	BC
 	LD	B,C
@@ -4363,54 +4260,40 @@ I$95EC:	ADC	A,B
 	POP	BC
 	AND	D
 	RET	C
-;
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	JP	J$DCA1
 
 ?.9757:	ADD	A,(HL)
 	CALL	C,C$C371
-;
 	OR	C
 	EXX
 	LD	H,E
 	RET	Z
-;
 	LD	H,C
 	JP	PO,J$C8F1
-;
 	LD	H,D
 	PUSH	DE
 	SUB	0E1H
 	OR	C
 	RET	Z
-;
 	LD	L,C
 	RET	C
-;
 	SBC	A,(HL)
 	RET	Z
-;
 	LD	(HL),A
 	RET	PE
-;
 	SBC	A,C
 	RET
 
 ?.9771:	OR	A
 	SUB	4DH	; "M"
 	JP	Z,J$DC41
-;
 	JP	NC,J.86E6
-;
 	CALL	Z,C$E165
-;
 	RST	00H
-;
 	ADC	A,97H
 	JP	PO,J$CF73
-;
 	AND	C
 	POP	HL
 	JP	J$B3CF
@@ -4418,28 +4301,21 @@ I$95EC:	ADC	A,B
 ?.9788:	POP	HL
 	CP	L
 	RET	NC
-;
 	LD	L,C
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	XOR	E
 	RET	NC
-;
 	LD	(HL),A
 	RST	20H
-;
 	ADD	A,(HL)
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	OR	D
 	POP	DE
 	LD	H,L
 	CALL	NC,C$E28C
-;
 	JP	M,J$77D1
-;
 	JP	(HL)
 
 ?.979D:	ADD	A,(HL)
@@ -4447,36 +4323,28 @@ I$95EC:	ADC	A,B
 	OR	E
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	AND	L
 	POP	DE
 	JP	NZ,J$44DF
-;
 	POP	DE
 	PUSH	BC
 	RST	18H
-;
 	SBC	A,B
 	POP	DE
 	RST	10H
-;
 	RST	18H
-;
 	LD	D,B
 	JP	NC,J$DE42
-;
 	LD	D,E
 	JP	NC,J$E761
-;
 	SUB	0D2H
 	ADD	A,C
 	RET	PE
-;
 	PUSH	DE
 	JP	NC,J$E385
-;
 	LD	B,C
 	DEFB	0
+
 I.97BF:	DEFB	0,0
 	LD	HL,I$4300
 	NOP
@@ -4493,12 +4361,10 @@ I.97BF:	DEFB	0,0
 	AND	B
 	NOP
 	JP	NZ,J$D900
-;
 	NOP
 	POP	HL
 	NOP
 	CALL	P,C$1400
-;
 	LD	BC,I$0123
 	INC	SP
 	LD	BC,I$0147
@@ -4512,7 +4378,6 @@ I.97BF:	DEFB	0,0
 	LD	BC,I$01C9
 	AND	01H	; 1 
 	JP	M,J.0901
-;
 	LD	(BC),A
 	JR	J$97FB
 
@@ -4537,14 +4402,11 @@ J$97FB:	LD	C,H
 	OR	A
 	LD	(BC),A
 	JP	Z,J$E102
-;
 	LD	(BC),A
 	DEFB	0EDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	(BC),A
 	JP	P,J$F402
-;
 	LD	(BC),A
 	LD	(BC),A
 	INC	BC
@@ -4560,13 +4422,10 @@ J$97FB:	LD	C,H
 	OR	L
 	INC	BC
 	JP	NZ,J$D603
-;
 	INC	BC
 	CALL	PO,C$E703
-;
 	INC	BC
 	JP	PE,J$F203
-;
 	INC	BC
 	DEC	BC
 	INC	B
@@ -4597,13 +4456,13 @@ J$97FB:	LD	C,H
 	PUSH	BC
 	INC	B
 	JP	NC,J$E804
-;
 	INC	B
 	INC	BC
 	DEC	B
 	INC	DE
 	DEC	B
 	LD	H,05H	; 5 
+
 I.9859:	DEFB	0,0
 	LD	D,00H
 	LD	SP,I$4F00
@@ -4621,7 +4480,6 @@ I.9859:	DEFB	0,0
 	CP	C
 	NOP
 	JP	Z,J$E600
-;
 	NOP
 	OR	00H
 	INC	B
@@ -4639,16 +4497,13 @@ I.9859:	DEFB	0,0
 	AND	E
 	LD	BC,I$01B3
 	RST	00H
-;
 	LD	BC,I$01D1
 	DEFB	0DDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	BC,I.01EE
 	LD	(BC),A
 	LD	(BC),A
 	DJNZ	J$989D
-;
 	LD	(D$3202),HL
 J$989D	EQU	$-1
 	LD	(BC),A
@@ -4666,7 +4521,6 @@ J$989D	EQU	$-1
 	XOR	(HL)
 	LD	(BC),A
 	CALL	NZ,C$D602
-;
 	LD	(BC),A
 	SBC	A,02H	; 2 
 	XOR	02H	; 2 
@@ -4691,11 +4545,9 @@ J$989D	EQU	$-1
 	ADD	A,03H	; 3 
 	OUT	(03H),A
 	JP	PO,J$F503
-;
 	INC	BC
 	CP	03H	; 3 
 	DJNZ	J$98D9
-;
 	DEC	HL
 	INC	B
 	LD	B,E
@@ -4722,12 +4574,11 @@ J$98D9:	LD	C,L
 	INC	B
 	OUT	(04H),A
 	RST	28H
-;
 	INC	B
 	DEFB	0FDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	INC	B
+
 I.98F3:	NOP
 	LD	H,C
 	LD	H,D
@@ -4754,14 +4605,12 @@ I.98F3:	NOP
 	XOR	C
 	POP	HL
 	JP	PO,J$E8E5
-;
 	JP	(HL)
 
 ?.990F:	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	EI
 	LD	B,C
 	LD	B,L
@@ -4792,13 +4641,10 @@ I.98F3:	NOP
 	OR	A
 	POP	BC
 	JP	NZ,J.C9C5
-;
 	RST	10H
-;
 	POP	HL
 	PUSH	HL
 	RST	30H
-;
 	LD	B,C
 	LD	B,L
 	LD	D,A
@@ -4850,10 +4696,8 @@ I.98F3:	NOP
 	ADC	A,C
 	POP	HL
 	JP	PO,J$F1E3
-;
 	DI
 	RST	30H
-;
 	LD	B,C
 	LD	H,C
 	LD	(HL),L
@@ -4868,7 +4712,6 @@ I.98F3:	NOP
 	CP	C
 	POP	BC
 	JP	NZ,J$F7E1
-;
 	LD	B,C
 	LD	H,C
 	ADD	A,C
@@ -4919,14 +4762,11 @@ I.98F3:	NOP
 	OR	A
 	POP	HL
 	JP	PO,J$E5E4
-;
 	JP	(HL)
 
 ?.99B1:	CALL	PE,C$F7F1
-;
 	DEFB	0FDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	B,C
 	LD	B,D
 	LD	B,L
@@ -5001,15 +4841,12 @@ I.98F3:	NOP
 	SUB	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	SP,HL
 	CALL	M,C$4541
-;
 	LD	C,C
 	LD	D,L
 	LD	D,A
@@ -5070,9 +4907,7 @@ I.98F3:	NOP
 	SUB	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	CALL	PE,C$FDF6
-;
 	LD	B,C
 	LD	C,C
 	AND	C
@@ -5121,14 +4956,12 @@ I.98F3:	NOP
 	OR	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	PUSH	AF
 	OR	0F7H
 	DEFB	0FDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	B,C
 	LD	B,D
 	LD	B,L
@@ -5212,11 +5045,9 @@ I.98F3:	NOP
 	SBC	A,B
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	PUSH	AF
 	RST	30H
-;
 	LD	B,C
 	LD	B,D
 	LD	B,L
@@ -5290,14 +5121,11 @@ I.98F3:	NOP
 	SBC	A,E
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	RET	M
-;
 	LD	B,C
 	LD	B,L
 	LD	C,C
@@ -5359,11 +5187,9 @@ I.98F3:	NOP
 	POP	HL
 	PUSH	HL
 	RET	PE
-;
 	JP	(HL)
 
 ?.9B68:	RST	30H
-;
 	LD	B,C
 	LD	H,C
 	AND	C
@@ -5403,7 +5229,6 @@ I.98F3:	NOP
 	OR	A
 	POP	HL
 	JP	PO,J$E5E3
-;
 	JP	(HL)
 
 ?.9B92:	POP	AF
@@ -5483,9 +5308,7 @@ I.98F3:	NOP
 	ADD	A,C
 	POP	HL
 	JP	PO,J$F6E9
-;
 	RST	30H
-;
 	LD	B,C
 	AND	C
 	XOR	B
@@ -5539,19 +5362,13 @@ I.98F3:	NOP
 	POP	BC
 	POP	HL
 	JP	PO,J$E6E5
-;
 	RET	PE
-;
 	JP	(HL)
 
 ?.9C18:	JP	PE,C.F3F1
-;
 	CALL	P,C$F6F5
-;
 	RST	30H
-;
 	JP	M,J$41FC
-;
 	LD	B,D
 	LD	B,L
 	LD	C,C
@@ -5586,7 +5403,6 @@ I.98F3:	NOP
 	OR	A
 	POP	BC
 	JP	NZ,J.C9C5
-;
 	SUB	0D7H
 	POP	HL
 	LD	B,C
@@ -5618,7 +5434,6 @@ I.98F3:	NOP
 
 ?.9C61:	PUSH	AF
 	RST	30H
-;
 	LD	B,C
 	LD	B,D
 	LD	B,L
@@ -5662,15 +5477,12 @@ I.98F3:	NOP
 	AND	C
 	POP	HL
 	JP	PO,J.E9E5
-;
 	EX	DE,HL
 	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	RET	M
-;
 	LD	B,C
 	LD	B,D
 	LD	B,L
@@ -5734,9 +5546,7 @@ I.98F3:	NOP
 	SUB	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	RST	30H
-;
 	AND	C
 	AND	D
 	CP	C
@@ -5771,12 +5581,10 @@ I.98F3:	NOP
 	AND	C
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	B,C
 	LD	B,D
 	LD	C,C
@@ -5828,7 +5636,6 @@ I.98F3:	NOP
 	SUB	E
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	PUSH	AF
@@ -5883,11 +5690,9 @@ I.98F3:	NOP
 	SUB	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	RST	30H
-;
 	LD	B,C
 	LD	B,D
 	LD	B,L
@@ -5939,7 +5744,6 @@ I.98F3:	NOP
 	SUB	A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	OR	41H	; "A"
 	LD	B,L
@@ -5999,7 +5803,6 @@ I.98F3:	NOP
 ?.9DD8:	POP	AF
 	PUSH	AF
 	RST	30H
-;
 	LD	B,C
 	LD	B,D
 	LD	B,L
@@ -6024,10 +5827,8 @@ I.98F3:	NOP
 	OR	A
 	POP	BC
 	JP	NZ,J.C9C5
-;
 	PUSH	DE
 	RST	10H
-;
 	LD	B,C
 	LD	B,D
 	LD	D,A
@@ -6063,6 +5864,7 @@ I.98F3:	NOP
 	XOR	C
 	OR	C
 	OR	L
+
 I.9E18:	NOP
 	LD	L,D
 	LD	A,C
@@ -6082,7 +5884,6 @@ I.9E18:	NOP
 	OR	0F8H
 	LD	SP,HL
 	CALL	M,C$42FD
-;
 	LD	D,C
 	LD	D,E
 	LD	D,A
@@ -6103,7 +5904,6 @@ I.9E18:	NOP
 	POP	DE
 	OUT	(0D5H),A
 	JP	PO,J.F1E9
-;
 	DI
 	PUSH	AF
 	OR	42H	; "B"
@@ -6185,7 +5985,6 @@ I.9E18:	NOP
 	PUSH	DE
 	SUB	0D7H
 	JP	PO,J$F1E5
-;
 	DI
 	LD	B,D
 	LD	B,L
@@ -6204,11 +6003,9 @@ I.9E18:	NOP
 	OR	(HL)
 	OR	A
 	JP	NZ,J.C9C5
-;
 	POP	DE
 	OUT	(0D6H),A
 	RST	10H
-;
 	PUSH	HL
 	JP	(HL)
 
@@ -6285,7 +6082,6 @@ I.9E18:	NOP
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	B,D
 	LD	B,L
 	LD	C,C
@@ -6314,10 +6110,8 @@ I.9E18:	NOP
 	POP	BC
 	EX	(SP),HL
 	RET	PE
-;
 	EX	DE,HL
 	CALL	PE,C$42F6
-;
 	LD	D,C
 	LD	D,E
 	LD	D,(HL)
@@ -6349,14 +6143,12 @@ I.9E18:	NOP
 
 ?.9F38:	POP	DE
 	RST	10H
-;
 	PUSH	HL
 	JP	(HL)
 
 ?.9F3C:	POP	AF
 	DI
 	RST	30H
-;
 	LD	B,D
 	LD	B,L
 	LD	C,C
@@ -6381,12 +6173,10 @@ I.9E18:	NOP
 	AND	C
 	POP	BC
 	RET	P
-;
 	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	B,D
 	LD	B,L
 	LD	D,C
@@ -6442,7 +6232,6 @@ I.9E18:	NOP
 	OR	L
 	POP	BC
 	CALL	M,C$5348
-;
 	LD	D,(HL)
 	LD	D,A
 	LD	E,H
@@ -6465,7 +6254,6 @@ I.9E18:	NOP
 	POP	BC
 	POP	HL
 	JP	PO,J$F5E5
-;
 	LD	D,E
 	LD	D,L
 	ADD	A,C
@@ -6478,12 +6266,9 @@ I.9E18:	NOP
 	AND	C
 	POP	BC
 	JP	PE,J.F3EB
-;
 	RET	M
-;
 	DEFB	0FDH		; << Illegal Op Code Byte >>
 ;	-----------------
-;
 	LD	D,E
 	LD	D,(HL)
 	LD	D,A
@@ -6541,9 +6326,7 @@ I.9E18:	NOP
 	AND	C
 	AND	L
 	RET	PE
-;
 	JP	PE,X.FBEB
-;
 	LD	B,D
 	LD	C,B
 	LD	D,C
@@ -6587,7 +6370,6 @@ C$9FFC:	LD	(HL),C
 	RET
 
 ?.A017:	JP	PO,J.E9E5
-;
 	LD	B,L
 	LD	C,C
 	LD	D,C
@@ -6617,7 +6399,6 @@ C$9FFC:	LD	(HL),C
 	AND	C
 	AND	L
 	JP	PO,C.F3F1
-;
 	PUSH	AF
 	OR	42H	; "B"
 	LD	B,L
@@ -6671,11 +6452,8 @@ C$9FFC:	LD	(HL),C
 	PUSH	BC
 	POP	DE
 	RST	10H
-;
 	CALL	PO,C$EAE8
-;
 	CALL	PE,C$56FC
-;
 	LD	D,A
 	LD	E,E
 	LD	H,D
@@ -6694,7 +6472,6 @@ C$9FFC:	LD	(HL),C
 	OR	E
 	POP	BC
 	JP	NZ,J$E2C9
-;
 	PUSH	HL
 	JP	(HL)
 
@@ -6723,14 +6500,10 @@ C$9FFC:	LD	(HL),C
 	OR	E
 	OR	(HL)
 	JP	NZ,J$D1C5
-;
 	OUT	(0D5H),A
 	RST	10H
-;
 	JP	PO,J$F5F1
-;
 	RST	30H
-;
 	LD	B,D
 	LD	B,L
 	LD	C,C
@@ -6775,7 +6548,6 @@ C$9FFC:	LD	(HL),C
 	OR	L
 	OR	A
 	JP	NZ,J.C9C5
-;
 	PUSH	DE
 	SUB	0E1H
 	OR	41H	; "A"
@@ -6819,10 +6591,8 @@ C$9FFC:	LD	(HL),C
 ?.A100:	POP	DE
 	OUT	(0D5H),A
 	RST	10H
-;
 	EX	DE,HL
 	RET	M
-;
 	LD	D,E
 	LD	L,B
 	LD	L,E
@@ -6840,10 +6610,8 @@ C$9FFC:	LD	(HL),C
 	POP	DE
 	PUSH	DE
 	JP	PO,J.F3E5
-;
 	PUSH	AF
 	RST	30H
-;
 	LD	B,D
 	LD	C,C
 	LD	D,C
@@ -6866,12 +6634,9 @@ C$9FFC:	LD	(HL),C
 	OR	L
 	OR	A
 	JP	NZ,J$D3D1
-;
 	PUSH	DE
 	RST	10H
-;
 	JP	PO,J$51F1
-;
 	LD	D,E
 	LD	D,L
 	LD	E,C
@@ -6927,7 +6692,6 @@ C$9FFC:	LD	(HL),C
 	OR	L
 	CP	B
 	JP	NZ,J.C9C5
-;
 	OUT	(0D5H),A
 	POP	HL
 	PUSH	AF
@@ -6979,7 +6743,6 @@ C$9FFC:	LD	(HL),C
 	OR	A
 	POP	BC
 	CALL	PE,C.F3F1
-;
 	PUSH	AF
 	OR	41H	; "A"
 	LD	B,D
@@ -7002,7 +6765,6 @@ C$9FFC:	LD	(HL),C
 	CP	B
 	POP	BC
 	JP	NZ,J.C9C5
-;
 	SUB	0E1H
 	OR	41H	; "A"
 	LD	B,L
@@ -7103,12 +6865,9 @@ C$9FFC:	LD	(HL),C
 	OR	A
 	POP	BC
 	RET	PE
-;
 	RST	30H
-;
 	EI
 	CALL	M,C$5142
-;
 	LD	D,E
 	LD	D,(HL)
 	LD	D,A
@@ -7122,17 +6881,13 @@ C$9FFC:	LD	(HL),C
 	CP	H
 	POP	BC
 	JP	NZ,J.C9C5
-;
 	POP	DE
 	OUT	(0D5H),A
 	RST	10H
-;
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	RST	30H
-;
 	LD	B,C
 	LD	C,C
 	LD	H,C
@@ -7151,13 +6906,10 @@ C$9FFC:	LD	(HL),C
 	POP	BC
 	PUSH	BC
 	RST	10H
-;
 	JP	PO,J.F1E9
-;
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	B,D
 	LD	B,L
 	LD	C,C
@@ -7192,7 +6944,6 @@ C$9FFC:	LD	(HL),C
 	POP	BC
 	POP	HL
 	RST	30H
-;
 	LD	B,L
 	LD	C,C
 	LD	D,C
@@ -7208,12 +6959,10 @@ C$9FFC:	LD	(HL),C
 	POP	BC
 	PUSH	BC
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	B,L
 	LD	C,C
 	LD	D,C
@@ -7238,7 +6987,6 @@ C$9FFC:	LD	(HL),C
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	B,D
 	LD	D,C
 	LD	D,E
@@ -7268,7 +7016,6 @@ C$9FFC:	LD	(HL),C
 	OR	(HL)
 	POP	BC
 	JP	NZ,J$E5E1
-;
 	JP	(HL)
 
 ?.A2C8:	LD	C,C
@@ -7282,7 +7029,6 @@ C$9FFC:	LD	(HL),C
 	AND	C
 	POP	BC
 	JP	PO,J.F3EB
-;
 	OR	51H	; "Q"
 	LD	D,E
 	LD	D,L
@@ -7297,12 +7043,10 @@ C$9FFC:	LD	(HL),C
 	OUT	(0D6H),A
 	POP	HL
 	JP	PO,J.E9E5
-;
 	POP	AF
 	DI
 	PUSH	AF
 	RST	30H
-;
 	LD	B,L
 	LD	C,C
 	LD	D,C
@@ -7320,16 +7064,12 @@ C$9FFC:	LD	(HL),C
 	OR	(HL)
 	OR	A
 	JP	NZ,J.C9C5
-;
 	POP	DE
 	OUT	(0D5H),A
 	RST	10H
-;
 	JP	PO,J.F3E5
-;
 	PUSH	AF
 	RST	30H
-;
 	LD	B,L
 	LD	C,C
 	LD	D,C
