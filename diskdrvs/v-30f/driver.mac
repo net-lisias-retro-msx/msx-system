@@ -4,7 +4,7 @@
 ; Source re-created by Z80DIS 2.2
 ; Z80DIS was written by Kenneth Gielow, Palo Alto, CA
 
-; Code Copyrighted by Canon and maybe others
+; Code copyright by Canon and may be others
 ; Source comments by Arjen Zeilemaker
 
 ; Sourcecode supplied for STUDY ONLY
@@ -1294,7 +1294,7 @@ Q00DD:	CALL	Q0135
 	RET	C
 Q00F0:	CP	8+1
 	RET	C
-	LD	A,01H	; 1 
+	LD	A,1
 	LD	(DBFFA),A
 	BIT	6,D
 	JR	Z,Q0107
