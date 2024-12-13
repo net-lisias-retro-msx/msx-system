@@ -7,7 +7,7 @@
 ; Code copyright by Yamaha and may be others
 ; Source comments by Arjen Zeilemaker
 
-; Sourcecode supplied for STUDY ONLY
+; Source code supplied for STUDY ONLY
 ; Recreation NOT permitted without aut
 
 SECLEN	EQU	512

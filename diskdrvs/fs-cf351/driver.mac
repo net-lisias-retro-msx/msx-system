@@ -8,8 +8,8 @@
 ; Code copyright by Panasonic and may be others
 ; Source comments by Arjen Zeilemaker
 ;
-; Sourcecode supplied for STUDY ONLY
-; Recreation NOT permitted without authorisation of the copyrightholders
+; Source code supplied for STUDY ONLY
+; Recreation NOT permitted without authorisation of the copyright holder(s)
 
 
 SECLEN	EQU	512
