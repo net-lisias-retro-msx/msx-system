@@ -128,8 +128,8 @@ IoStsPrt	equ	07FFFh
 ; Changed:	AF,BC,DE,HL,IX,IY may be affected
 
 INIHRD:
-                ld	a,0D0h			; TERMINATE
-                ld	(ComStsPrt),a		; reset controller
+                ld	a,0D0h			; FORCE INTERRUPT, no IRQ
+                ld	(ComStsPrt),a		; execute FDC command
                 ex	(sp),hl
                 ex	(sp),hl
                 ex	(sp),hl
@@ -259,14 +259,14 @@ end_dskio:	ei
                 call	ENAINT
                 push	af
                 call	c,dskio_err
-                ld	a,0D0h
-                ld	(ComStsPrt),a		; TERMINATE
+                ld	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+                ld	(ComStsPrt),a		; execute FDC command
                 ex	(sp),hl
                 ex	(sp),hl
                 ex	(sp),hl
                 ex	(sp),hl			; wait 20 microsec.
                 ld	a,(DataPrt)		; reset DRQ
-                ld	a,(ComStsPrt)		; reset INTRQ
+                ld	a,(ComStsPrt)		; reset IRQ
                 ld	a,03Fh
                 ld	(DrivePrt),a		; motor off/not in use/drive 3 (unselect)
                 pop	af
@@ -320,7 +320,7 @@ wrt_trns_norm:	call	wrt_io
 
 wrt_io:		ld	e,10
 WrtNextTry:	call	WaitIoReady
-                ld	a,0A0h			; WRITE SECTOR
+                ld	a,0A0h			; WRITE SECTOR, single sector, no delay, no side compare
                 bit	6,d
                 jr	z,WrtSet
                 or	00000010b
@@ -571,8 +571,8 @@ dskio_track:	push	hl
 SetDrive:	or	0FCh			; motor on/in use
                 ld	(DrivePrt),a
                 ld	hl,41762		; 700 msec (to spin up)
-                ld	a,0D0h			; TERMINATE
-                ld	(ComStsPrt),a
+                ld	a,0D0h			; FORCE INTERRUPT, no IRQ
+                ld	(ComStsPrt),a           ; execute FDC command
                 ex	(sp),hl
                 ex	(sp),hl
                 ex	(sp),hl
@@ -1404,7 +1404,7 @@ FormatNXT:	push	hl
                 ld	de,FormatEnd
                 push	de
                 ld	de,IoStsPrt
-                ld	a,0F0h			; WRITE TRACK
+                ld	a,0F0h			; WRITE TRACK (no delay)
                 ld	(ComStsPrt),a
                 ex	(sp),hl
                 ex	(sp),hl
@@ -1907,5 +1907,5 @@ MTOFF:
 ;	bit 6 = IN USE pin (1 = IN USE)
 ;	bit 7 = motor on (1 = ON)
 ; IoStsPrt (R)
-;	bit 6 = INTRQ
+;	bit 6 = IRQ
 ;	bit 7 = DRQ

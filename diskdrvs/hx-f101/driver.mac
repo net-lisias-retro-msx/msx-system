@@ -160,8 +160,8 @@ J74E8:  SCF
 INIHRD:
 J74EA:  CALL    C7C53                   ; some sort of hardware ready test ?
         JR      C,J74EA                 ; nope, wait
-        LD      A,0D0H                  ; FORCE INTERRUPT, terminate without interrupt
-        LD      (D7FF0),A               ; execute command
+        LD      A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD      (D7FF0),A               ; execute FDC command
         CALL    C7CB3                   ; wait ?? ms
         CALL    C7CB9                   ; wait ?? ms
         LD      A,1
@@ -323,7 +323,7 @@ C75DD:  PUSH    HL
         POP     HL
         DI
         LD      A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
-        LD      (D7FF0),A               ; execute command
+        LD      (D7FF0),A               ; execute FDC command
         LD      BC,D7FF7
         LD      DE,I760D
         PUSH    DE
@@ -375,7 +375,7 @@ C7628:  PUSH    HL
         CALL    DISINT
         DI
         LD      A,82H                   ; READ SECTOR, single sector, no delay, side compare, side 0
-        LD      (D7FF0),A
+        LD      (D7FF0),A               ; execute FDC command
         LD      HL,I7659
         PUSH    HL
         LD      HL,J7651
@@ -449,7 +449,7 @@ J76A5:  CP      8+1
         LD      A,(D7FF1)
         PUSH    AF                      ; save current track
         CALL    C7CAB                   ; wait for command ready
-        LD      A,54H                   ; STEP-IN (with track register update, with track verify)
+        LD      A,54H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
         CALL    C784E                   ; execute seek
         POP     DE
         RET     NC                      ; succes, quit
@@ -544,7 +544,7 @@ C772B:  PUSH    HL
         POP     HL
         DI
         LD      A,80H                   ; READ SECTOR, single sector, no delay, no side compare
-        LD      (D7FF0),A
+        LD      (D7FF0),A               ; execute FDC command
         LD      BC,D7FF7
         LD      DE,I775B
         PUSH    DE
@@ -721,13 +721,13 @@ C7834:  LD      A,C
 C7845:  CALL    C7CAB                   ; wait for command ready
         LD      A,C
         LD      (D7FF3),A
-        LD      A,14H                   ; SEEK (with track verify)
+        LD      A,14H                   ; SEEK, no head load, track verify, step rate = 1
 
 ;         Subroutine execute seek
 ;            Inputs  ________________________
 ;            Outputs ________________________
 
-C784E:  LD      (D7FF0),A
+C784E:  LD      (D7FF0),A               ; execute FDC command
         EX      (SP),HL
         EX      (SP),HL
         CALL    C7CAB                   ; wait for command ready
@@ -746,7 +746,7 @@ C784E:  LD      (D7FF0),A
 C7862:  CALL    C7CAB                   ; wait for command ready
         LD      A,(D7FF1)
         CP      72
-        LD      A,40H                   ; STEP-IN (without track register update, without track verify)
+        LD      A,40H                   ; STEP-IN, keep track register, no head load, no track verify, step rate = 0
         CALL    C,C78AF                 ; nope, seek 7 steps
         CALL    C7873                   ; seek to track 0
         RET
@@ -756,8 +756,8 @@ C7862:  CALL    C7CAB                   ; wait for command ready
 ;            Outputs ________________________
 
 C7873:  CALL    C7CAB                   ; wait for command ready
-        LD      A,00H                   ; RESTORE (without track verify)
-        LD      (D7FF0),A
+        LD      A,00H                   ; RESTORE, no head load, no track verify, step rate = 0
+        LD      (D7FF0),A               ; execute FDC command
         EX      (SP),HL
         EX      (SP),HL
         CALL    C7CAB                   ; wait for command ready
@@ -777,21 +777,21 @@ C788C:  CALL    C7CAB                   ; wait for command ready
         LD      A,(D7FF1)
         CP      72
         PUSH    AF
-        LD      A,40H                   ; STEP-IN (without track register update)
+        LD      A,40H                   ; STEP-IN, keep track register, no head load, no track verify, step rate = 0
         JR      C,J789B
-        LD      A,60H                   ; STEP-OUT (without track register update)
+        LD      A,60H                   ; STEP-OUT, keep track register, no head load, no track verify, step rate = 0
 J789B:  CALL    C78AF                   ; seek 7 steps
         CALL    C7CBF                   ; wait seek settle time
         POP     AF
-        LD      A,60H                   ; STEP-OUT (without track register update)
+        LD      A,60H                   ; STEP-OUT, keep track register, no head load, no track verify, step rate = 0
         JR      C,J78A8
-        LD      A,40H                   ; STEP-IN (without track register update)
+        LD      A,40H                   ; STEP-IN, keep track register, no head load, no track verify, step rate = 0
 J78A8:  CALL    C78AF                   ; seek 7 steps
         CALL    C7CBF                   ; wait seek settle time
         RET
 
 ;         Subroutine seek 7 steps
-;            Inputs  ________________________
+;            Inputs  A = STEP-xx FDC command
 ;            Outputs ________________________
 
 C78AF:  PUSH    BC
@@ -799,11 +799,11 @@ C78AF:  PUSH    BC
         PUSH    AF
         CALL    C7CAB                   ; wait for command ready
         POP     AF
-J78B7:  LD      (D7FF0),A
+J78B7:  LD      (D7FF0),A               ; execute FDC command
         EX      (SP),HL
         EX      (SP),HL
         CALL    C7CAB                   ; wait for command ready
-        LD      A,20H                   ; STEP (with track register update, without track verify)
+        LD      A,20H                   ; STEP, keep track register, no head load, no track verify, step rate = 0
         DJNZ    J78B7
         POP     BC
         RET
@@ -813,12 +813,12 @@ J78B7:  LD      (D7FF0),A
 ;            Outputs ________________________
 
 C78C5:  CALL    C7CAB                   ; wait for command ready
-        LD      A,40H                   ; STEP-IN (without track register update, without track verify)
-        LD      (D7FF0),A
+        LD      A,40H                   ; STEP-IN, keep track register, no head load, no track verify, step rate = 0
+        LD      (D7FF0),A               ; execute FDC command
         CALL    C7CBF                   ; wait seek settle time
         CALL    C7CAB                   ; wait for command ready
-        LD      A,60H                   ; STEP-OUT (without track register update, without track verify)
-        LD      (D7FF0),A
+        LD      A,60H                   ; STEP-OUT, keep track register, no head load, no track verify, step rate = 0
+        LD      (D7FF0),A               ; execute FDC command
         CALL    C7CBF                   ; wait seek settle time
         RET
 
@@ -987,8 +987,8 @@ J79B4:  EX      AF,AF'
         CP      80
         JR      NC,J79F7                ; finished
         CALL    C7CAB                   ; wait for command ready
-        LD      A,50H                   ; STEP-IN (with track register update, without track verify)
-        LD      (D7FF0),A
+        LD      A,50H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
+        LD      (D7FF0),A               ; execute FDC command
         CALL    C7CBF                   ; wait seek settle time
         JR      J799D
 
@@ -1153,8 +1153,8 @@ C7AC2:  PUSH    IX
         POP     AF
         EX      AF,AF'
         CALL    C7CAB                   ; wait for command ready
-        LD      A,0F0H                  ; WRITE TRACK (no delay)
-        LD      (D7FF0),A
+        LD      A,0F0H                  ; WRITE TRACK, no delay
+        LD      (D7FF0),A               ; execute FDC command
         LD      C,1
         LD      B,80
         LD      HL,D7FF3
@@ -1423,8 +1423,8 @@ C7C53:  XOR     A
 
 C7C70:  LD      (D7FF5),A               ; select physical drive
         CALL    C7CAB                   ; wait for command ready
-        LD      A,00H                   ; RESTORE (without track verify)
-        LD      (D7FF0),A
+        LD      A,00H                   ; RESTORE, no head load, no track verify, step rate = 0
+        LD      (D7FF0),A               ; execute FDC command
         EX      (SP),HL
         EX      (SP),HL
         LD      HL,45000
@@ -1435,8 +1435,8 @@ J7C80:  LD      A,(D7FF0)
         LD      A,H
         OR      L
         JR      NZ,J7C80
-        LD      A,0D0H                  ; FORCE INTERRUPT, terminate without interrupt
-        LD      (D7FF0),A               ; execute command
+        LD      A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD      (D7FF0),A               ; execute FDC command
         EX      (SP),HL
         EX      (SP),HL
         SCF

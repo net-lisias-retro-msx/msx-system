@@ -191,8 +191,8 @@ J7537:	POP	DE
         LD	C,1
         JR	NC,J753F
         LD	C,0
-J753F:	LD	A,0D0H
-        LD	(D7FF8),A		; execute terminate without interrupt command
+J753F:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
@@ -257,7 +257,7 @@ J7593:	CALL	C759E			; write sector
 
 C759E:	LD	E,10
 J75A0:	CALL	C7849			; wait for command ready
-        LD	A,0A0H			; WRITE SECTOR
+        LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J75B1
         OR	02H
@@ -271,7 +271,7 @@ J75B1:	PUSH	HL
         PUSH	DE
         CALL	DISINT
         DI	
-        LD	(D7FF8),A
+        LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	BC,D7FFF
@@ -318,12 +318,12 @@ I75D3:	POP	BC
         LD	A,0CH
         RET
 
-J760B:	LD	A,0D0H
-        LD	(D7FF8),A		; execute FORCE INTERRUPT (IMMEDIATE) command
+J760B:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,80H
-        LD	(D7FF8),A		; execute READ SECTOR command
+        LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,D7FFF
@@ -391,7 +391,7 @@ J7665:	CALL	C7670			; read sector
 
 C7670:	LD	E,10
 J7672:	CALL	C7849			; wait for command ready
-        LD	A,80H			; READ SECTOR
+        LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J7683
         OR	02H
@@ -406,7 +406,7 @@ J7683:	PUSH	HL
         PUSH	DE
         CALL	DISINT
         DI	
-        LD	(D7FF8),A
+        LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	DE,0
@@ -650,8 +650,8 @@ C7817:	RES	0,D
         LD	(D7FFC),A		; select side 0
         INC	C
         CALL	C7849			; wait for command ready
-        LD	A,51H
-        LD	(D7FF8),A		; execute STEP IN command
+        LD	A,51H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 1
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         CALL	C7849			; wait for command ready
@@ -674,8 +674,8 @@ C7835:	LD	A,C
         LD	(D7FFB),A
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,11H			; SEEK
-J783D:	LD	(D7FF8),A
+        LD	A,11H			; SEEK, no head load, no track verify, step rate = 1
+J783D:	LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         CALL	C7849			; wait for command ready
@@ -696,7 +696,7 @@ C7849:	LD	A,(D7FF8)
 ;	     Outputs ________________________
 
 C7850:	CALL	C7849			; wait for command ready
-        LD	A,01H			; RESTORE
+        LD	A,01H			; RESTORE, no head load, no track verify, step rate = 1
         JR	J783D
 
 ;	  Subroutine wait head settle time
@@ -731,8 +731,8 @@ J786A:	DEC	HL
         XOR	A
         RET
 
-J7875:	LD	A,0D0H
-        LD	(D7FF8),A		; execute FORCE INTERRUPT (IMMEDIATE) command
+J7875:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	A,00H			; motor off, in use off, reset diskchange, drive 0
@@ -753,8 +753,8 @@ J788F:	CALL	C7817			; setup for next cylinder
         AND	04H			; still on track 0 ?
         JR	NZ,J788F		; yep, next cylinder
         CALL	C7849			; wait for command ready
-        LD	A,01H
-        LD	(D7FF8),A		; execute RESTORE command
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
@@ -778,8 +778,8 @@ J78B4:	PUSH	BC
         LD	A,01H
         LD	(D7FFD),A		; motor off, in use off, reset disk change, select drive 1
         CALL	C7849			; wait for command ready
-        LD	A,01H 
-        LD	(D7FF8),A		; execute RESTORE command
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
@@ -1386,13 +1386,13 @@ J7C8B:	LD	A,0CH			; BAD PARAMETER error
 ;	     Outputs ________________________
 
 C7C8F:	CALL	C7849			; wait for command ready
-        LD	A,0F4H			; WRITE TRACK
+        LD	A,0F4H			; WRITE TRACK, 15 ms delay
         LD	D,1
         LD	HL,I7E4B
         PUSH	HL
         CALL	DISINT
         DI	
-        LD	(D7FF8),A
+        LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	C,4EH	; "N"

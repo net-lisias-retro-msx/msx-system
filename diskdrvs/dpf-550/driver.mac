@@ -108,14 +108,14 @@ J7454:	PUSH	AF
         LD	C,2*60                  ; disk change timer = 2 seconds
         JR	NC,J745B
         LD	C,0                     ; error, disk change timer = 0 seconds
-J745B:	LD	A,0D0H
-        OUT	(WDPD0),A
+J745B:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
-        IN	A,(WDPD3)
-        IN	A,(WDPD0)
+        IN	A,(WDPD3)               ; reset DRQ
+        IN	A,(WDPD0)               ; reset IRQ
         LD	(IX+0),4*60             ; motor off timer = 4 seconds
         LD	A,(IX+3)
         AND	A                       ; physical drive 0 ?
@@ -218,12 +218,12 @@ I$74D9:	POP	BC
         LD	A,12
         RET	
 
-J7503:	LD	A,0D0H
-        OUT	(WDPD0),A
+J7503:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,88H
-        OUT	(WDPD0),A
+        LD	A,88H                   ; READ SECTOR, single sector, no delay, no side compare
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	DE,0
@@ -299,7 +299,7 @@ J7566:	DEC	B
 
 C756E:	LD	E,21
 J7570:	CALL	C76CB                   ; wait for FDC
-        LD	A,88H
+        LD	A,88H                   ; READ SECTOR, single sector, no delay, no side compare
         PUSH	HL
         PUSH	DE
         PUSH	BC
@@ -550,7 +550,7 @@ C76D1:	CALL	C76CB                   ; wait for FDC
         JR	J76C7
 
 INIHRD:
-C76D8:	LD	A,0D0H
+C76D8:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
         OUT	(WDPD0),A               ; reset FDC
         EX	(SP),HL
         EX	(SP),HL
@@ -1399,7 +1399,7 @@ J7C38:	DEC	HL
 X0020:  JP	M,X0099
         LD	E,15H
 X0025:  CALL	X00FB
-        LD	A,88H
+        LD	A,88H                   ; READ SECTOR, single sector, no delay, no side compare
         PUSH	HL
         PUSH	DE
         PUSH	BC
@@ -1621,12 +1621,12 @@ Y0062:  CALL	Y00EE
         LD	A,12
         JR	J7DC1
 
-J7D9F:	LD	A,0D0H
-        OUT	(WDPD0),A
+J7D9F:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,88H
-        OUT	(WDPD0),A
+        LD	A,88H                   ; READ SECTOR, single sector, no delay, no side compare
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	DE,0

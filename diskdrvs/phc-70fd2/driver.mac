@@ -30,7 +30,7 @@ MYSIZE  EQU     26
 
 D.7FF8	EQU	07FF8H		; DOR, b0 = 0 drive 0, 1 drive 1
                                 ;      b2 = 0 reset FDC, 1 enable FDC
-                                ;      b3 = 0 disable INTRQ and DRQ2 pins, 1 enable INTRQ and DRQ2 pins
+                                ;      b3 = 0 disable IRQ and DRQ2 pins, 1 enable IRQ and DRQ2 pins
                                 ;      b4 = 1 motor select drive 0
                                 ;      b5 = 1 motor select drive 1 
 D.7FF9	EQU	D.7FF8+1	; TDR, b0 = TC

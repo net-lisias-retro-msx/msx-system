@@ -115,7 +115,7 @@ J7455:	PUSH	AF
 	JR	NC,J7460
 	SET	1,(IX+1)		; set DSKIO operation error flag
 J7460:	CALL	C764E			; terminate command
-	LD	A,(D7FC0)		; reset INTRQ
+	LD	A,(D7FC0)		; reset IRQ
 	LD	A,04H
 	LD	(D7FE0),A		; motor on, do not select physical diskdrive
 	LD	(IX+0),4*60		; motor off timer 4 seconds (assume 60Hz ints)
@@ -423,10 +423,10 @@ C7604:	CALL	C797E			; wait for command ready
 	EX	AF,AF'
 	JR	NC,J7630		; read, read mutiple sectors
 	EX	AF,AF'
-	LD	A,0B0H
-	LD	(D7FC0),A		; Write multiple sectors command
+	LD	A,0B0H			; WRITE SECTOR, multiple sectors, no delay, no side compare
+	LD	(D7FC0),A		; execute FDC command
 J761D:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	JP	P,J761D			; no DRQ, wait
 	LD	A,(HL)
@@ -438,10 +438,10 @@ J761D:	LD	A,(DE)
 	JR	J7647
 
 J7630:	EX	AF,AF'
-	LD	A,90H
-	LD	(D7FC0),A		; Read multiple sectors command
+	LD	A,90H			; READ SECTOR, multiple sectors, no delay, no side compare
+	LD	(D7FC0),A		; execute FDC command
 J7636:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	JP	P,J7636			; no DRQ, wait
 	LD	A,(D7FC3)
@@ -452,7 +452,7 @@ J7636:	LD	A,(DE)
 	JP	NZ,J7636
 J7647:	LD	B,80
 J7649:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	DJNZ	J7649
 
@@ -460,8 +460,8 @@ J7649:	LD	A,(DE)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C764E:	LD	A,0D0H
-	LD	(D7FC0),A		; Terminate command
+C764E:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FC0),A		; execute FDC command
 	JP	J7BF3			; wait and quit
 
 I7656:	POP	BC
@@ -518,17 +518,17 @@ J769C:	LD	A,0CH			; set ?? bit, motor on
 	OR	B
 	LD	B,A
 	CALL	C765E			; disable interrupts
-	LD	A,0F0H
-	LD	(D7FC0),A		; Format track command
+	LD	A,0F0H			; WRITE TRACK, no delay
+	LD	(D7FC0),A		; execute FDC command
 J76A8:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	JP	P,J76A8			; no DRQ, wait
 	LD	(D7FC3),A
 	LD	A,B
 	LD	(D7FE0),A		; motor on, select diskdrive
 J76B5:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	JP	P,J76B5			; no DRQ, wait
 	LD	(D7FC3),A
@@ -853,10 +853,10 @@ C789D:	LD	DE,I78CE
 	PUSH	DE
 	CALL	C765E			; disable interrupts
 	LD	B,3
-	LD	A,0C0H
-	LD	(D7FC0),A		; Read address command
+	LD	A,0C0H			; READ ADDRESS, no delay
+	LD	(D7FC0),A		; execute FDC command
 J78AB:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	JP	P,J78AB			; no DRQ, wait
 	LD	A,(D7FC3)
@@ -864,14 +864,14 @@ J78AB:	LD	A,(DE)
 	LD	C,A			; sector
 	LD	B,3
 J78B9:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	JP	P,J78B9			; no DRQ, wait
 	LD	A,(D7FC3)
 	DJNZ	J78B9
 	LD	B,40
 J78C6:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	DJNZ	J78C6			; no DRQ, wait
 	JP	C764E			; terminate command
@@ -1048,7 +1048,7 @@ C7976:	LD	A,40H			; Step In (without trackregister update) command
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7978:	LD	(D7FC0),A
+C7978:	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	NOP
 	EX	(SP),HL
@@ -1067,7 +1067,7 @@ C797E:	LD	A,(D7FC0)
 ;	     Outputs ________________________
 
 C7985:	CALL	C7976			; Step In (without trackregister update)
-	LD	A,50H			; Step In command
+	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
 	JR	C7978			; execute seek command
 
 ;	  Subroutine 2x Step In (without trackregister update) and wait 25 ms
@@ -1174,7 +1174,7 @@ C79DB:	ADD	A,A
 	LD	(D7FC3),A		; fake double end position (so number of steps is doubled)
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,10H			; Seek command
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
 	JR	C7978			; execute seek command
 
 ;	  Subroutine INIHRD
@@ -1542,7 +1542,7 @@ R003D:	LD	DE,R0071
 	LD	A,90H
 	LD	(D7FC0+04000H),A	; Read multiple sectors command
 R0051:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 R0054:	JP	P,R0051			; no DRQ, wait
 	LD	A,(D7FC3+04000H)
@@ -1553,11 +1553,11 @@ R0054:	JP	P,R0051			; no DRQ, wait
 R005F:	JP	NZ,R0051
 	LD	B,80
 J7BE9:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 	DJNZ	J7BE9
-	LD	A,0D0H
-	LD	(D7FC0+04000H),A	; terminate command
+	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FC0+04000H),A	; execute FDC command
 J7BF3:	EX	(SP),HL
 	EX	(SP),HL
 	RET
@@ -1642,7 +1642,7 @@ W003D:	LD	DE,W006A
 	LD	A,0B0H
 	LD	(D7FC0+04000H),A	; Write multiple sectors command
 W0051:	LD	A,(DE)
-	ADD	A,A			; INTRQ ?
+	ADD	A,A			; IRQ ?
 	RET	C			; yep, quit
 W0054:	JP	P,W0051			; no DRQ, wait
 	LD	A,(HL)
@@ -1651,8 +1651,8 @@ W0054:	JP	P,W0051			; no DRQ, wait
 	DJNZ	W0051
 	DEC	C
 W005F:	JP	NZ,W0051
-	LD	A,0D0H
-	LD	(D7FC0+04000H),A
+	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FC0+04000H),A	; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	RET
@@ -1924,9 +1924,9 @@ C7E39:	CALL	C797E			; wait for command ready
 	EX	DE,HL
 	CALL	C765E			; disable interrupts
 	EX	DE,HL
-	LD	A,0F0H
+	LD	A,0F0H			; WRITE TRACK, no delay
 	LD	E,1
-	LD	(D7FC0),A		; Format track command
+	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	D,4EH
@@ -2143,7 +2143,7 @@ D7FC3:	DEFB	00H			; DataPrt
 	DEFB	00H,00H,01H,00H
 
 D7FE0:	DEFB	08H			; b3 (w) ?, b2 (w) motor on, b1 (w) ds1, b0 (w) ds0
-					; b7 (r) INTRQ, b6 (r) DRQ, b3 (r) dskchg ds1, b2 (r) dskchg ds0, b1 (r) media in ds1, b0 (r) media in ds0
+					; b7 (r) IRQ, b6 (r) DRQ, b3 (r) dskchg ds1, b2 (r) dskchg ds0, b1 (r) media in ds1, b0 (r) media in ds0
 	DEFB	00H,3CH,3CH,3CH,3CH,3CH,3CH
 	DEFB	3CH,3CH,3CH,3CH,3CH,3CH,3CH,3CH
 

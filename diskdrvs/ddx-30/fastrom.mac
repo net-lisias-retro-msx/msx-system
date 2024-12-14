@@ -9832,7 +9832,7 @@ C$7867:	PUSH	BC
 J$7887:	PUSH	HL
 	PUSH	DE
 	LD	C,0D3H			; FDC data port
-	LD	A,0F4H			; WRITE TRACK, no 15 ms delay
+	LD	A,0F4H			; WRITE TRACK, 15 ms delay
 	OUT	(0D0H),A		; execute FDC command
 	CALL	C.7B5C			; wait long
 	LD	DE,I$789C
@@ -10162,7 +10162,7 @@ J$7A6A:	POP	AF
 	LD	A,80H			; READ SECTOR, multiple off, no 15 ms delay, no side compare
 	JR	J$7A77
 J$7A73:	LD	D,0FCH			; mask = no DRQ, BSY
-	LD	A,0A0H			; WRITE SECTOR, multiple off, no 15 ms delay, no side compare
+	LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
 J$7A77:	BIT	6,B			; double sided media ?
 	JR	Z,J.7A83		; nope,
 	OR	02H			; enable side compare
@@ -10293,7 +10293,7 @@ J$7B39:	XOR	A			; command finished
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.7B3C:	LD	A,0D0H			; FORCE INTERRUPT
+C.7B3C:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
 	OUT	(0D0H),A		; execute FDC command
 
 ;	  Subroutine wait for FDC ready
@@ -10325,7 +10325,7 @@ J$7B4D:	RLCA
 ;	     Outputs ________________________
 
 C.7B53:	OUT	(0D3H),A		; data register = cylinder
-	LD	A,10H			; SEEK, no head load, no cylinder verify, step rate = 0
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
 	OUT	(0D0H),A		; execute FDC command
 	CALL	C.7B40			; wait for FDC ready
 
@@ -10475,7 +10475,7 @@ C$7BF7:	RET
 C.7BF8:	DI
 	XOR	A
 	OUT	(0D4H),A		; motor off, side 0, unselect drive
-	LD	A,0D0H			; FORCE INTERRUPT
+	LD	A,0D0H			; FORCE INTERRUPT (IMMEDIATE)
 	OUT	(0D0H),A		; execute FDC command
 	LD	A,20H
 	ADD	A,C
@@ -10488,7 +10488,7 @@ C.7BF8:	DI
 	JR	NZ,J.7C32		; yep,
 	XOR	A
 	OUT	(0D3H),A		; data register = cylinder 0
-	LD	A,10H			; SEEK, no head load, no cylinder verify, step rate = 0
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
 	OUT	(0D0H),A		; execute FDC command
 	CALL	C.5088			; wait for 5 maskable interrupts
 	IN	A,(0D0H)
@@ -10502,7 +10502,7 @@ J.7C2B:	CALL	C.7B3C			; reset FDC and wait for FDC ready
 	LD	A,0FFH			; no FDD detected
 	JR	J$7C3C
 J.7C32:	CALL	C.7B3C			; reset FDC and wait for FDC ready
-	XOR	A			; RESTORE, no head load, no cylinder verify, step rate = 0
+	XOR	A			; RESTORE, no head load, no track verify, step rate = 0
 	OUT	(0D0H),A		; execute FDC command
 	CALL	C.7B40			; wait for FDC ready
 	XOR	A			; FDD detected

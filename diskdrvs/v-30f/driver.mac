@@ -110,8 +110,8 @@ C744D:	EI
 ; finish DSKIO
 
 J7454:	PUSH	AF
-	LD	A,0D0H
-	LD	(D7FF8),A
+	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	EX	(SP),HL
@@ -168,7 +168,7 @@ J749E:	RET	C
 
 C74A7:	LD	E,11
 J74A9:	CALL	C76F3			; wait for ready
-	LD	A,0A0H
+	LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
 	BIT	6,D
 	JR	Z,J74BA
 	OR	02H
@@ -182,7 +182,7 @@ J74BA:	PUSH	HL
 	PUSH	DE
 	CALL	DISINT
 	DI
-	LD	(D7FF8),A
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	BC,D7FFC
@@ -226,12 +226,12 @@ J74FA:	BIT	5,E
 	LD	A,0CH			; OTHER ERROR
 	RET
 
-J750C:	LD	A,0D0H
-	LD	(D7FF8),A
+J750C:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,80H
-	LD	(D7FF8),A
+	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	HL,D7FFC
@@ -312,7 +312,7 @@ J7578:	DEC	B
 
 C7580:	LD	E,11
 J7582:	CALL	C76F3			; wait for ready
-	LD	A,80H
+	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
 	BIT	6,D
 	JR	Z,J7593
 	OR	02H
@@ -327,7 +327,7 @@ J7593:	PUSH	HL
 	PUSH	DE
 	CALL	DISINT
 	DI
-	LD	(D7FF8),A
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	DE,0
@@ -517,13 +517,13 @@ J76C5:	RES	2,D			; side 0
 ;	     Outputs ________________________
 
 C76CC:	CALL	C76F3			; wait for ready
-	LD	A,50H			; STEP IN with cylinder update
+	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
 
 ;	  Subroutine execute seek operation
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C76D1:	LD	(D7FF8),A
+C76D1:	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	CALL	C76F3			; wait for ready
@@ -545,8 +545,8 @@ C76E1:	LD	A,C
 	LD	(D7FFB),A
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,10H			; SEEK
-J76E9:	LD	(D7FF8),A
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
+J76E9:	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	CALL	C76F3			; wait for ready
@@ -604,8 +604,8 @@ J7721:	DEC	HL
 	RET
 
 INIHRD:
-?7728:	LD	A,0D0H
-	LD	(D7FF8),A		; force interrupt, terminate without IRQ
+?7728:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	A,0			; physical drive 0, side 0, motor off
@@ -632,8 +632,8 @@ C7749:	LD	(D7FFC),A		; select drive, select side, motor
 	CALL	C76CC			; seek to next cylinder
 	CALL	C76CC			; seek to next cylinder (resets disk change, force from track 0)
 	CALL	C76F3			; wait for ready
-	LD	A,00H
-	LD	(D7FF8),A		; RESTORE (seek to cylinder 0)
+	LD	A,00H			; RESTORE, no head load, no track verify, step rate = 0
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	HL,0
@@ -654,8 +654,8 @@ DRIVES:
 	LD	A,1
 	LD	(D7FFC),A		; select drive 1, side 0, motor off
 	CALL	C76F3			; wait for ready
-	LD	A,00H
-	LD	(D7FF8),A		; RESTORE
+	LD	A,00H			; RESTORE, no head load, no track verify, step rate = 0
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	HL,0
@@ -940,7 +940,7 @@ P001B:	DEC	HL
 P0020:	JP	M,P00AC			; finish without error
 	LD	E,11
 P0025:	CALL	P0121
-	LD	A,80H
+	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
 	BIT	6,D
 	JR	Z,Q0036
 	OR	02H
@@ -955,7 +955,7 @@ P003C:	LD	DE,P0072
 	PUSH	DE
 	CALL	DISINT
 	DI
-	LD	(DBFF8),A
+	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	DE,0
@@ -1070,8 +1070,8 @@ P00F3:	RES	2,D
 	LD	(DBFFC),A		; update side
 	INC	C
 P00FA:	CALL	P0121
-	LD	A,50H
-	LD	(DBFF8),A
+	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
+	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 P0104:	CALL	P0121
@@ -1088,8 +1088,8 @@ P010C:	CALL	P013E
 	LD	(DBFFB),A
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,10H
-P0117:	LD	(DBFF8),A
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
+P0117:	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 P011C:	CALL	P0121
@@ -1171,7 +1171,7 @@ Q001B:	DEC	HL
 Q0020:	JP	M,Q00C0			; finish without error
 	LD	E,11
 Q0025:	CALL	Q0135
-	LD	A,0A0H
+	LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
 	BIT	6,D
 	JR	Z,Q0036
 	OR	02H
@@ -1185,7 +1185,7 @@ Q0039:	LD	DE,Q0058
 	PUSH	DE
 	CALL	DISINT
 	DI
-	LD	(DBFF8),A
+	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	BC,DBFFC
@@ -1233,12 +1233,12 @@ Q0076:	CALL	Q011D
 	LD	A,0CH
 	JR	Q00BF
 
-Q0094:	LD	A,0D0H
-	LD	(DBFF8),A
+Q0094:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,80H
-	LD	(DBFF8),A
+	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
+	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	HL,DBFFC
@@ -1310,8 +1310,8 @@ Q0107:	RES	2,D
 	LD	(DBFFC),A		; update side
 	INC	C
 Q010E:	CALL	Q0135
-	LD	A,50H
-	LD	(DBFF8),A
+	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
+	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 Q0118:	CALL	Q0135
@@ -1328,8 +1328,8 @@ Q0120:	CALL	Q0152
 	LD	(DBFFB),A
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,10H
-Q012B:	LD	(DBFF8),A
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
+Q012B:	LD	(DBFF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 Q0130:	CALL	Q0135
@@ -1676,13 +1676,13 @@ J7DA1:	POP	DE
 ;	     Outputs ________________________
 
 C7DBE:	CALL	C76F3			; wait for ready
-	LD	A,0F4H
+	LD	A,0F4H			; WRITE TRACK, 15 ms delay
 	LD	D,01H	; 1 
 	LD	HL,I7F20
 	PUSH	HL
 	CALL	DISINT
 	DI
-	LD	(D7FF8),A
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	C,4EH	; "N"

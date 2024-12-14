@@ -214,7 +214,7 @@ J74F3:	PUSH	AF
 	SET	3,(IX+1)		; last dskio operation failed
 J74FE:	CALL	ENAINT
 	CALL	C7819			; terminate fdc command
-	LD	A,(D7FC0)		; reset INTRQ
+	LD	A,(D7FC0)		; reset IRQ
 	LD	A,04H
 	LD	(D7FE0),A		; ? off, motor on, deselect diskdrive
 	LD	(IX+0),4*60		; motor off timer 4 seconds (assume 60Hz ints)
@@ -708,8 +708,8 @@ C77EC:	CALL	C7C21			; wait fdc ready
 	LD	DE,I7821
 	PUSH	DE
 	CALL	C78F1			; disable ints
-	LD	A,90H
-	LD	(D7FC0),A		; read multiple sectors
+	LD	A,90H			; READ SECTOR, multiple sectors, no delay, no side compare
+	LD	(D7FC0),A		; execute FDC command
 J7801:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -730,8 +730,8 @@ J7814:	LD	A,(DE)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7819:	LD	A,0D0H
-	LD	(D7FC0),A
+C7819:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	RET
@@ -770,8 +770,8 @@ C7839:	CALL	C7C21			; wait fdc ready
 	LD	DE,I7862
 	PUSH	DE
 	CALL	C78F1			; disable ints
-	LD	A,0B0H
-	LD	(D7FC0),A		; write multiple sectors
+	LD	A,0B0H			; WRITE SECTOR, multiple sectors, no delay, no side compare
+	LD	(D7FC0),A		; execute FDC command
 J784E:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -835,8 +835,8 @@ J789B:	LD	A,0CH			; ? on, motor on
 	LD	DE,I78CA
 	PUSH	DE
 	CALL	C78F1			; disable ints
-	LD	A,0B0H
-	LD	(D7FC0),A		; write multiple sectors
+	LD	A,0B0H			; WRITE SECTOR, multiple sectors, no delay, no side compare
+	LD	(D7FC0),A		; execute FDC command
 J78AB:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -1039,8 +1039,8 @@ C79A4:	LD	DE,I79D5
 	PUSH	DE
 	CALL	C78F1			; disable ints
 	LD	B,3
-	LD	A,0C0H
-	LD	(D7FC0),A		; read address
+	LD	A,0C0H			; READ ADDRESS, no delay
+	LD	(D7FC0),A		; execute FDC command
 J79B2:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -1476,7 +1476,7 @@ C7C19:	LD	A,40H			; step in without trackupdate
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7C1B:	LD	(D7FC0),A
+C7C1B:	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	NOP
 	EX	(SP),HL
@@ -1500,7 +1500,7 @@ C7C28:	CALL	C7C19			; step in without trackupdate
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7C2B:	LD	A,50H			; step in with trackupdate
+C7C2B:	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
 	JR	C7C1B			; execute seek command and wait ready
 
 ;	  Subroutine 2x step in without trackupdate, wait 25 ms
@@ -1619,7 +1619,7 @@ C7C8A:	ADD	A,A
 	LD	(D7FC3),A		; fake double end position (so number of steps is doubled)
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,10H			; seek
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
 	JR	J7C1B			; execute seek command and wait ready
 
 INIHRD:
@@ -1979,8 +1979,8 @@ J8046:	LD	A,(DE)
 	ADD	A,A
 	RET	C
 	DJNZ	J8046
-	LD	A,0D0H
-	LD	(D7FC0+04000H),A	; terminate fdc command
+	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FC0+04000H),A	; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	RET
@@ -2048,8 +2048,8 @@ J809D:	LD	A,(DE)
 	DJNZ	J809D
 	DEC	C
 	JP	NZ,J809D
-	LD	A,0D0H
-	LD	(D7FC0+04000H),A	; terminate fdc command
+	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FC0+04000H),A	; write FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	RET
@@ -2236,9 +2236,9 @@ C81C8:	CALL	C7C21			; wait fdc ready
 	EX	DE,HL
 	LD	DE,D7FE0
 	EX	DE,HL
-	LD	A,0F0H
+	LD	A,0F0H			; WRITE TRACK, no delay
 	LD	E,1
-	LD	(D7FC0),A		; format track
+	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	D,4EH	; "N"
@@ -2462,8 +2462,8 @@ J834C:	LD	A,0CH			; ? on, motor on
 	OR	B
 	LD	B,A
 	LD	DE,D7FE0
-	LD	A,0F0H			; format track
-	LD	(D7FC0),A
+	LD	A,0F0H			; WRITE TRACK, no delay
+	LD	(D7FC0),A		; execute FDC command
 J8358:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -2735,8 +2735,8 @@ C84E2:	LD	DE,I8513
 	PUSH	DE
 	LD	DE,D7FE0
 	LD	B,3
-	LD	A,0C0H
-	LD	(D7FC0),A		; read address
+	LD	A,0C0H			; READ ADDRESS, no delay
+	LD	(D7FC0),A		; execute FDC command
 J84F0:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -3780,8 +3780,8 @@ I9546:	RET
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C9547:	LD	A,0D0H
-J9549:	LD	(D7FC0),A
+C9547:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+J9549:	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),IY
 	EX	(SP),IY
 	RET
@@ -4169,8 +4169,8 @@ J985F:	CALL	C9732			; are you sure ?
 	PUSH	DE
 	LD	DE,D7FE0
 	DI
-	LD	A,0F0H
-	LD	(D7FC0),A		; format track
+	LD	A,0F0H			; WRITE TRACK, no delay
+	LD	(D7FC0),A		; execute FDC command
 J9872:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -4189,8 +4189,8 @@ C987E:	CALL	C9732			; are you sure ?
 	PUSH	DE
 	LD	DE,D7FE0
 	DI
-	LD	A,0F0H
-	LD	(D7FC0),A		; format track
+	LD	A,0F0H			; WRITE TRACK, no delay
+	LD	(D7FC0),A		; execute FDC command
 J9891:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -4460,8 +4460,8 @@ C9A16:	PUSH	BC
 	LD	DE,D7FE0
 	DI
 	LD	B,6
-	LD	A,0C0H
-	LD	(D7FC0),A
+	LD	A,0C0H			; READ ADDRESS, no delay
+	LD	(D7FC0),A		; execute FDC command
 J9A26:	LD	A,(DE)
 	ADD	A,A
 	RET	C
@@ -4573,7 +4573,7 @@ C9A8F:	LD	A,40H			; step in without trackupdate
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C9A91:	LD	(D7FC0),A
+C9A91:	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	NOP
 	EX	(SP),HL
@@ -4588,7 +4588,7 @@ C9A97:	LD	A,(D7FC0)
 	RET
 
 ?9A9E:	CALL	C9A8F			; step in without trackupdate
-	LD	A,50H			; step in with trackupdate
+	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
 	JR	C9A91
 
 ;	  Subroutine 2x step in without trackupdate, wait head settle
@@ -5791,8 +5791,8 @@ JA339:	CALL	CA231			; media in diskdrive
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-CA351:	LD	A,0D0H
-	LD	(D7FC0),A
+CA351:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	EX	(SP),HL
@@ -5926,7 +5926,7 @@ CA3F4:	LD	A,40H			; step in without trackupdate
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-CA3F6:	LD	(D7FC0),A
+CA3F6:	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	NOP
 	EX	(SP),HL
@@ -5945,7 +5945,7 @@ CA3FC:	LD	A,(D7FC0)
 ;	     Outputs ________________________
 
 ?A403:	CALL	CA3F4			; step in without trackupdate
-	LD	A,50H			; step in with trackupdate
+	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
 	JR	CA3F6
 
 ;	  Subroutine 2x step in without trackupdate, wait head settle

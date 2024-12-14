@@ -9954,8 +9954,8 @@ C$786D:	PUSH	BC
 J$788D:	PUSH	HL
 	PUSH	DE
 	LD	C,0D3H
-	LD	A,0F4H
-	OUT	(0D0H),A
+	LD	A,0F4H                  ; WRITE TRACK, 15 ms delay
+	OUT	(0D0H),A		; execute FDC command
 	CALL	C.7B62
 	LD	DE,I$78A2
 	PUSH	DE
@@ -10285,7 +10285,7 @@ J$7A70:	POP	AF
 	JR	J$7A7D
 
 J$7A79:	LD	D,0FCH
-	LD	A,0A0H
+	LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
 J$7A7D:	BIT	6,B
 	JR	Z,J.7A89
 	OR	02H	; 2 
@@ -10300,7 +10300,7 @@ J$7A8E:	PUSH	HL
 	PUSH	DE
 	CALL	C.7B46
 	LD	A,E
-	OUT	(0D0H),A
+	OUT	(0D0H),A		; execute FDC command
 	PUSH	AF
 	CALL	C.7B62
 	POP	AF
@@ -10370,7 +10370,7 @@ J$7AEE:	BIT	5,E
 	LD	D,9CH
 	PUSH	DE
 	LD	A,E
-	OUT	(0D0H),A
+	OUT	(0D0H),A		; execute FDC command
 	LD	DE,I.7AAA
 	PUSH	DE
 	LD	DE,I$7B19
@@ -10416,8 +10416,8 @@ J$7B3F:	XOR	A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.7B42:	LD	A,0D0H
-	OUT	(0D0H),A
+C.7B42:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	OUT	(0D0H),A		; execute FDC command
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
@@ -10427,8 +10427,8 @@ C.7B46:	EX	(SP),HL
 	EX	(SP),HL
 	EX	(SP),HL
 J$7B4A:	IN	A,(0D0H)
-	RRCA
-	JR	C,J$7B4A
+	RRCA				; FDC busy ?
+	JR	C,J$7B4A		; yep, wait
 	RET
 
 ;	  Subroutine __________________________
@@ -10447,8 +10447,8 @@ J$7B53:	RLCA
 ;	     Outputs ________________________
 
 C.7B59:	OUT	(0D3H),A
-	LD	A,10H	; 16 
-	OUT	(0D0H),A
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
+	OUT	(0D0H),A		; execute FDC command
 	CALL	C.7B46
 
 ;	  Subroutine __________________________
@@ -10596,8 +10596,8 @@ C$7BF3:	LD	BC,3
 C$7BFA:	DI
 	XOR	A
 	OUT	(0D4H),A
-	LD	A,0D0H
-	OUT	(0D0H),A
+	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	OUT	(0D0H),A		; execute FDC command
 	LD	A,20H	; " "
 	ADD	A,C
 	OUT	(0D4H),A
@@ -10609,8 +10609,8 @@ C$7BFA:	DI
 	JR	NZ,J.7C34
 	XOR	A
 	OUT	(0D3H),A
-	LD	A,10H	; 16 
-	OUT	(0D0H),A
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
+	OUT	(0D0H),A		; execute FDC command
 	CALL	C.5088
 	IN	A,(0D0H)
 	BIT	0,A
@@ -10625,8 +10625,8 @@ J.7C2D:	CALL	C.7B42
 	JR	J$7C3E
 
 J.7C34:	CALL	C.7B42
-	XOR	A
-	OUT	(0D0H),A
+	XOR	A			; RESTORE, no head load, no track verify, step rate = 0
+	OUT	(0D0H),A		; execute FDC command
 	CALL	C.7B46
 	XOR	A
 J$7C3E:	LD	(IX+0),A

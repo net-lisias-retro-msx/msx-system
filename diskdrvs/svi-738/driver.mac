@@ -144,14 +144,14 @@ J7467:	POP	DE
         LD	C,2*60		        ; disk unchanged for 2 seconds
         JR	NC,J746F
         LD	C,0		        ; disk not unchanged
-J746F:	LD	A,0D0H
-        LD	(D.7FB8),A
+J746F:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,(D.7FBB)              ; reset IRQ
-        LD	A,(D.7FB8)              ; reset DRQ
+        LD	A,(D.7FBB)              ; reset DRQ
+        LD	A,(D.7FB8)              ; reset IRQ
         LD	(IX+0),4*60	        ; motor off timer = 4 seconds
         LD	A,D
         AND	A
@@ -209,7 +209,7 @@ J74C3:	RET	C
 
 C74CC:	LD	E,21
 J74CE:	CALL	C7719		        ; wait for FDC
-        LD	A,0A0H
+        LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J74DF
         OR	02H
@@ -223,7 +223,7 @@ J74DF:	PUSH	HL
         PUSH	DE
         CALL	DISINT
         DI
-        LD	(D.7FB8),A
+        LD	(D.7FB8),A              ; execute FDC command
         LD	BC,D.7FBC
         LD	DE,D.7FBB
 J74F3:	LD	A,(BC)
@@ -265,12 +265,12 @@ I74FF:	POP	BC
         LD	A,12
         RET
 
-J752F:	LD	A,0D0H
-        LD	(D.7FB8),A
+J752F:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,80H
-        LD	(D.7FB8),A
+        LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,D.7FBC
@@ -345,10 +345,9 @@ J7596:	DEC	B
 
 C759E:	LD	E,21
 J75A0:	CALL	C7719		        ; wait for FDC
-        LD	A,80H
+        LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J75B1
-
         OR	02H
         BIT	2,D
         JR	Z,J75B1
@@ -361,7 +360,7 @@ J75B1:	PUSH	HL
         PUSH	DE
         CALL	DISINT
         DI
-        LD	(D.7FB8),A
+        LD	(D.7FB8),A              ; execute FDC command
         LD	DE,0
 J75C5:	LD	A,(BC)
         ADD	A,A
@@ -562,8 +561,8 @@ J76F3:	RES	2,D		        ; side 0
         LD	(D.7FBC),A
         INC	C
         CALL	C7719		        ; wait for FDC
-        LD	A,55H
-        LD	(D.7FB8),A
+        LD	A,55H                   ; SEEK, no head load, track verify, step rate = 1
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         JR	C7719		        ; wait for FDC
@@ -584,8 +583,8 @@ C770C:	LD	A,C
         LD	(D.7FBB),A
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,15H
-J7714:	LD	(D.7FB8),A
+        LD	A,15H                   ; SEEK, no head load, track verify, step rate = 1
+J7714:	LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
 
@@ -611,8 +610,8 @@ C7720:	CALL	C7719		        ; wait for FDC
 ;            Outputs ________________________
 
 INIHRD:
-C7727:	LD	A,0D0H
-        LD	(D.7FB8),A
+C7727:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	A,01H		        ; motor off, side 0, select drive 0
@@ -635,8 +634,8 @@ MTOFF:
 
 C773D:	LD	(D.7FBC),A
         CALL	C7719		        ; wait for FDC
-        LD	A,01H
-        LD	(D.7FB8),A
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
@@ -660,8 +659,8 @@ DRIVES:
         LD	A,02H		        ; motor off, side 0, drive 1
         LD	(D.7FBC),A
         CALL	C7719		        ; wait for FDC
-        LD	A,01H
-        LD	(D.7FB8),A
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
@@ -887,8 +886,8 @@ J78AE:	JR	NC,J790F	        ; invalid drive
         POP	HL
 J78B7:	JR	NC,J7913	        ; workarea to small
         PUSH	HL
-        LD	A,0D0H
-        LD	(D.7FB8),A
+        LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	A,09H		        ; motor on, side 0, drive 1
@@ -898,8 +897,8 @@ J78B7:	JR	NC,J7913	        ; workarea to small
         PUSH	IX
         LD	(D.7FBC),A	        ;
         CALL	C7719		        ; wait for FDC
-        LD	A,01H
-        LD	(D.7FB8),A
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
@@ -1002,10 +1001,10 @@ J7971:	INC	(IX+3)
         RET
 
 J798C:	DEC	(IX+0)
-J798F:	LD	A,4FH
+J798F:	LD	A,80-1
         CP	(IX+1)
         JR	Z,J79A8
-        CALL	C7A16
+        CALL	C7A16                   ; select next cylinder
         LD	A,09H
         CALL	C7879
         LD	(D.7FBC),A
@@ -1079,15 +1078,15 @@ J7A07:	LD	C,(IX+5)
         POP	IX
         RET
 
-;         Subroutine __________________________
+;         Subroutine select next cylinder
 ;            Inputs  ________________________
 ;            Outputs ________________________
 
-C7A16:	LD	A,55H
+C7A16:	LD	A,55H                   ; STEP-IN, update track register, no head load, track verify, step rate = 1
         PUSH	AF
         CALL	C7719		        ; wait for FDC
         POP	AF
-        LD	(D.7FB8),A
+        LD	(D.7FB8),A              ; execute FDC command
         CALL	C7A2D
 J7A23:	LD	A,(D.7FBC)
         ADD	A,A
@@ -1198,8 +1197,8 @@ C7AB8:	PUSH	HL
         LD	BC,D.7FBC
         LD	DE,D.7FBB
         CALL	C7719		        ; wait for FDC
-        LD	A,0F4H
-        LD	(D.7FB8),A
+        LD	A,0F4H                  ; WRITE TRACK, 15 ms delay
+        LD	(D.7FB8),A              ; execute FDC command
 J7ACB:	LD	A,(BC)
         ADD	A,A
         RET	C
@@ -1253,8 +1252,8 @@ J7B03:	PUSH	AF
         CALL	C7719		        ; wait for FDC
         LD	DE,I7B2A
         PUSH	DE
-        LD	A,80H
-        LD	(D.7FB8),A
+        LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
+        LD	(D.7FB8),A              ; execute FDC command
         LD	BC,D.7FBC
         LD	DE,D.7FBB
 J7B1F:	LD	A,(BC)
@@ -1317,11 +1316,11 @@ J7B64:	SCF
 C7B67:	AND	A
         CALL	C7B7C
         PUSH	AF
-        LD	A,0D0H
-        LD	(D.7FB8),A
+        LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D.7FB8),A              ; execute FDC command
         CALL	C7A2D
-        LD	A,(D.7FBB)
-        LD	A,(D.7FB8)
+        LD	A,(D.7FBB)              ; reset DRQ
+        LD	A,(D.7FB8)              ; reset IRQ
         POP	AF
         RET
 
@@ -1341,10 +1340,10 @@ J7B8A:	PUSH	BC
         LD	A,(IX+2)
         LD	(D.7FBA),A
         CALL	C7719		        ; wait for FDC
-        LD	A,0A0H
+        LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         LD	DE,I7BB5
         PUSH	DE
-        LD	(D.7FB8),A
+        LD	(D.7FB8),A              ; execute FDC command
         LD	BC,D.7FBC
         LD	DE,D.7FBB
 J7BA9:	LD	A,(BC)
@@ -1371,7 +1370,7 @@ I7BB5:	LD	A,(D.7FB8)
 J7BCA:	LD	A,(IX+4)
         DEC	A
         JR	NZ,J7BD7
-        CALL	C7A16
+        CALL	C7A16                   ; select next cylinder
         LD	B,03H
         JR	J7BE1
 
@@ -1633,7 +1632,7 @@ X0020:  JP	M,X00A5
         LD	E,15H
 X0025:
 J7D80:	CALL	X0112
-        LD	A,80H
+        LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J7D91
         OR	02H
@@ -1819,7 +1818,7 @@ Y0020:  JP	M,Y00B9
         LD	E,21
 Y0025:
 J7EA0:	CALL	Y0126
-        LD	A,0A0H
+        LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J7EB1
         OR	02H
@@ -1880,11 +1879,11 @@ Y0074:  CALL	Y0113
         LD	A,12
         JR	J7F33
 
-J7F0D:	LD	A,0D0H
+J7F0D:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
         LD	(D.BFB8),A
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,80H
+        LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
         LD	(D.BFB8),A
         EX	(SP),HL
         EX	(SP),HL

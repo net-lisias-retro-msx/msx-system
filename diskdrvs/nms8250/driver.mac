@@ -199,7 +199,7 @@ J$74D1:	RET	C
 C.74D9:	LD	E,11
 Y0061:
 J$74DB:	CALL	C.7801			; wait for FDC
-        LD	A,0A0H
+        LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J.74EC
         OR	02H
@@ -212,7 +212,7 @@ J.74EC:	PUSH	HL
 Y0075:  LD	DE,I$7505
         PUSH	DE			; resume here after IRQ
 Y0079:  LD	BC,D7FFF
-Y007C:  LD	(D7FF8),A		; start write command
+Y007C:  LD	(D7FF8),A		; execute FDC command
 J.74F9:	LD	A,(BC)
         ADD	A,A			; IRQ ?
         RET	P			; yep, quit
@@ -261,8 +261,8 @@ J$7533:	BIT	5,E
         LD	A,12
         JR	J.7567
 
-J.7549:	LD	A,80H
-Y00D1:  LD	(D7FF8),A		; start read command
+J.7549:	LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
+Y00D1:  LD	(D7FF8),A		; execute FDC command
 Y00D4:  LD	HL,D7FFF
         LD	DE,0			; wait max. 1172 ms for IRQ or DRQ
 J$7554:	LD	A,(HL)
@@ -397,7 +397,7 @@ J$75FC:	DEC	B			; all done ?
 
 X005F:
 C.7603:	CALL	C.7801			; wait for FDC
-        LD	A,80H
+        LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J.7614
         OR	02H
@@ -412,7 +412,7 @@ X0073:  LD	BC,I$7652
 X0077:  LD	BC,D7FFF
         BIT	7,E			; read or verify ?
 X007C:  JR	NZ,J$768E		; verify,
-X007E:  LD	(D7FF8),A		; start read command
+X007E:  LD	(D7FF8),A		; execute FDC command
         LD	DE,05D00H		; wait max. 300 ms for DRQ
 J.7628:	LD	A,(BC)
         ADD	A,A			; DRQ ?
@@ -731,10 +731,10 @@ Y011D:
 X011B:
 Y0121:
 C.77DE:	CALL	C.7801			; wait for FDC
-        LD	A,50H
+        LD	A,50H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
 X0120:
 Y0126:
-        LD	(D7FF8),A		; start step-in command
+        LD	(D7FF8),A		; execute FDC command
 J$77E6:	JR	C.780E			; wait 18 ms (head settle)
 
 ;	  Subroutine reseek
@@ -764,10 +764,10 @@ Y0138:
         LD	(D7FFB),A
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,10H
+        LD	A,10H                   ; SEEK, no head load, no track verify, step rate = 0
 X0139:
 Y013F:
-        LD	(D7FF8),A		; start seek command
+        LD	(D7FF8),A		; execute FDC command
         JR	J$7823			; wait for FDC and wait 14 ms (head settle)
 
 ;	  Subroutine wait for FDC
@@ -817,10 +817,10 @@ Y015B:
 X0158:
 Y015E:
 C.781B:	CALL	C.7801			; wait for FDC
-        LD	A,0
+        LD	A,0                     ; RESTORE, no head load, no track verify, step rate = 0
 X015D:
 Y0163:
-        LD	(D7FF8),A		; start restore command
+        LD	(D7FF8),A		; execute FDC command
 J$7823:	EX	(SP),HL
         EX	(SP),HL
 X0162:
@@ -886,14 +886,14 @@ C.784B:	LD	A,3
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.7851:	LD	A,0D0H
-        LD	(D7FF8),A		; start command
+C.7851:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,(D7FFB)               ; reset IRQ
-        LD	A,(D7FF8)               ; reset DRQ
+        LD	A,(D7FFB)               ; reset DRQ
+        LD	A,(D7FF8)               ; reset IRQ
         RET
 
 ;	  Subroutine DRIVES
@@ -1521,8 +1521,8 @@ J$7BF3:	PUSH	BC
         PUSH	DE
         LD	BC,D7FFF
         LD	DE,05D00H		; wait max. 300 ms for DRQ
-        LD	A,0F0H
-        LD	(D7FF8),A		; start format command
+        LD	A,0F0H                  ; WRITE TRACK, no delay
+        LD	(D7FF8),A		; execute FDC command
 J.7C0C:	LD	A,(BC)
         ADD	A,A			; DRQ ?
         JR	NC,J.7C29		; yep, start format

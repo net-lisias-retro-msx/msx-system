@@ -192,11 +192,11 @@ J.74C6:	POP	DE
         LD	C,60
         JR	NC,J$74CE
         LD	C,0
-J$74CE:	LD	A,0D0H
-        OUT	(0D0H),A
+J$74CE:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),IY
         EX	(SP),IY
-        IN	A,(0D0H)
+        IN	A,(0D0H)                ; reset IRQ
         LD	(IX+0),120
         LD	A,D
         AND	A
@@ -253,7 +253,7 @@ J$751E:	RET	C                       ; error, quit with error
 
 C.7526:	LD	E,11
 J$7528:	CALL	C.77AA			; wait for FDC ready
-        LD	A,0A0H
+        LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J.7539
         OR	02H
@@ -267,7 +267,7 @@ J.7539:	PUSH	HL
         PUSH	DE
         CALL	DISINT
         DI	
-        OUT	(0D0H),A
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),IY
         EX	(SP),IY
         EX	(SP),IY
@@ -404,7 +404,7 @@ J$7603:	DEC	B                       ; update number of sectors
 
 C.760A:	LD	E,11
 J$760C:	CALL	C.77AA			; wait for FDC ready
-        LD	A,80H
+        LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J.761D
         OR	02H
@@ -418,7 +418,7 @@ J.761D:	PUSH	HL
         PUSH	DE
         CALL	DISINT
         DI	
-        OUT	(0D0H),A
+        OUT	(0D0H),A                ; execute FDC command
         LD	C,0D3H
         LD	B,3
         EX	(SP),IY
@@ -627,8 +627,8 @@ J.7770:	RES	4,D                     ; side 0
         OUT	(0D4H),A		; select diskdrive, side, motor on
         INC	C                       ; update cylinder
         CALL	C.77AA			; wait for FDC ready
-        LD	A,51H
-        OUT	(0D0H),A                ; seek to next cylinder
+        LD	A,51H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 1
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         JR	J$7797
@@ -652,7 +652,7 @@ J$7784:	CALL	C$778E                  ; wait for FDC ready, seek to cylinder 0
 
 C$7787:	LD	A,C
         OUT	(0D3H),A
-        LD	A,11H                   ; seek to cylinder
+        LD	A,11H                   ; SEEK, no head load, no track verify, step rate = 1
         JR	J$7793
 
 ;	  Subroutine wait for FDC ready, seek to cylinder 0
@@ -660,9 +660,9 @@ C$7787:	LD	A,C
 ;	     Outputs ________________________
 
 C$778E:	CALL	C.77AA			; wait for FDC ready
-        LD	A,01H                   ; seek to cylinder 0
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
 
-J$7793:	OUT	(0D0H),A
+J$7793:	OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
 J$7797:	CALL	C.77AA			; wait for FDC ready
@@ -690,8 +690,8 @@ C.77AA:	IN	A,(0D0H)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.77B0:	LD	A,0D0H
-        OUT	(0D0H),A
+C.77B0:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	A,2			; first diskdrive 1, then diskdrive 0
@@ -715,8 +715,8 @@ J$77C0:	XOR	A
 
 C.77C4:	OUT	(0D4H),A		; select diskdrive, side 0, motor off
         CALL	C.77AA			; wait for FDC ready
-        LD	A,1
-        OUT	(0D0H),A		; execute FDC RESTORE cmd
+        LD	A,1                     ; RESTORE, no head load, no track verify, step rate = 1
+        OUT	(0D0H),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
@@ -1193,8 +1193,8 @@ J$7B25:	CALL	C.77AA			; wait for FDC ready
         LD	C,0D3H
         LD	E,03H	; 3 
         LD	D,4EH	; "N"
-        LD	A,0F4H
-        OUT	(0D0H),A
+        LD	A,0F4H                  ; WRITE TRACK, 15 ms delay
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),IY
         EX	(SP),IY
 J$7B44:	LD	A,(HL)

@@ -2581,7 +2581,7 @@ L7FF1	EQU	07FF1H		; ???, b4 = -DC0, b5 = -DC1, b1 = -HD1, b0 = -HD0
 L7FF2	EQU	07FF2H		; DOR, b0 = 0 drive 0, 1 drive 1
                                 ;      b1 = not used
                                 ;      b2 = 0 reset FDC, 1 enable FDC
-                                ;      b3 = 0 disable INTRQ and DRQ2 pins, 1 enable INTRQ and DRQ2 pins
+                                ;      b3 = 0 disable IRQ and DRQ2 pins, 1 enable IRQ and DRQ2 pins
                                 ;      b4 = 1 motor select drive 0
                                 ;      b5 = 1 motor select drive 1
                                 ;      b6 = not used

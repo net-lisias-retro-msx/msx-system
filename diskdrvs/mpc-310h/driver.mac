@@ -293,13 +293,13 @@ J.7580:	POP	DE			; restore drive id
 	LD	C,60
 	JR	NC,J$7588		; no error, disk unchanged timer = 1 second (NTSC)
 	LD	C,0			; error, disk unchanged timer = 0 seconds
-J$7588:	LD	A,0D0H			; FORCE INTERRUPT
-	LD	(D.7FF8),A		; execute command
+J$7588:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,(D.7FFB)		; read data register, clears DRQ
+	LD	A,(D.7FFB)		; reset DRQ
 	LD	(IX+0),120		; motor off timer = 2 seconds (NTSC)
 	LD	A,D
 	AND	A			; drive id = 0 ?
@@ -352,7 +352,7 @@ J.75CC:	CALL	C.75D8			; write sector
 
 C.75D8:	LD	E,10			; retries = 10
 J$75DA:	CALL	C.7886			; wait for FDC ready
-	LD	A,0A0H			; WRITE SECTOR, multiple off, no 15 ms delay, no side compare
+	LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
 	BIT	6,D			; double sided media ?
 	JR	Z,J.75EB		; nope,
 	OR	00000010B		; set side compare, assume side to compare = 0
@@ -366,7 +366,7 @@ J.75EB:	PUSH	HL			; store transfer address
 	PUSH	DE			; return here after IRQ
 	CALL	DISINT
 	DI				; disable maskable interrupts
-	LD	(D.7FF8),A		; execute command
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	BC,I.7FFF		; IRQ/DRQ status register
@@ -415,12 +415,12 @@ I$760D:	POP	BC			; restore number of sectors
 
 ; check if write protect is real
 
-J$7645:	LD	A,0D0H			; FORCE INTERRUPT
-	LD	(D.7FF8),A		; execute command
+J$7645:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,80H			; READ SECTOR, multiple off, no 15 ms delay, no side compare
-	LD	(D.7FF8),A		; execute command
+	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	HL,I.7FFF		; IRQ/DRQ status register
@@ -492,7 +492,7 @@ J.769F:	CALL	C.76AA			; read sector
 
 C.76AA:	LD	E,10			; retries = 10
 J$76AC:	CALL	C.7886			; wait for FDC ready
-	LD	A,80H			; WRITE SECTOR, multiple off, no 15 ms delay, no side compare
+	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
 	BIT	6,D			; double sided media ?
 	JR	Z,J.76BD		; nope,
 	OR	00000010B		; set side compare, assume side to compare = side 0
@@ -507,7 +507,7 @@ J.76BD:	PUSH	HL			; store transfer address
 	PUSH	DE			; return here after IRQ
 	CALL	DISINT
 	DI				; disable maskable interrupts
-	LD	(D.7FF8),A		; execute command
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	DE,0			; timer = 0
@@ -754,8 +754,8 @@ C.7854:	RES	0,D			; side 0
 	LD	(D.7FFC),A		; select side 0
 	INC	C
 	CALL	C.7886			; wait for FDC ready
-	LD	A,51H			; STEP IN, update track register, no head load, no cylinder verify, step rate = 1
-	LD	(D.7FF8),A		; execute command
+	LD	A,51H			; STEP-IN, update track register, no head load, no track verify, step rate = 1
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	CALL	C.7886			; wait for FDC ready
@@ -778,13 +778,13 @@ C$7872:	LD	A,C
 	LD	(D.7FFB),A		; data register = cylinder
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,11H			; SEEK, no head load, no cylinder verify, step rate = 1
+	LD	A,11H			; SEEK, no head load, no track verify, step rate = 1
 
 ;	  Subroutine execute cylinder move command
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$787A:	LD	(D.7FF8),A		; execute cylinder move command
+J$787A:	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	CALL	C.7886			; wait for FDC ready
@@ -805,7 +805,7 @@ C.7886:	LD	A,(D.7FF8)
 ;	     Outputs ________________________
 
 C$788D:	CALL	C.7886			; wait for FDC ready
-	LD	A,01H			; RESTORE, no head load, no cylinder verify, step rate = 1
+	LD	A,01H			; RESTORE, no head load, no track verify, step rate = 1
 	JR	J$787A			; execute cylinder move command
 
 ;	  Subroutine wait for head settle
@@ -844,8 +844,8 @@ J$78A7:	DEC	HL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J$78B2:	LD	A,0D0H			; FORCE INTERRUPT
-	LD	(D.7FF8),A		; execute command
+J$78B2:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	A,00000000B		; motor off, led off, clear b2, select drive 0
@@ -866,8 +866,8 @@ J$78CC:	CALL	C.7854			; select next cylinder
 	AND	00000100B		; on cylinder 0 ?
 	JR	NZ,J$78CC		; yep, move from it
 	CALL	C.7886			; wait for FDC ready
-	LD	A,01H			; RESTORE, no head load, no cylinder verify, step rate = 1
-	LD	(D.7FF8),A		; execute command
+	LD	A,01H			; RESTORE, no head load, no track verify, step rate = 1
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	HL,0			; timer = 0
@@ -891,8 +891,8 @@ J$78F1:	PUSH	BC
 	LD	A,00000001B		; motor off, led off, clear b2, select drive 1
 	LD	(D.7FFD),A		; update drive register
 	CALL	C.7886			; wait for FDC ready
-	LD	A,01H			; RESTORE, no head load, no cylinder verify, step rate = 1
-	LD	(D.7FF8),A		; execute command
+	LD	A,01H			; RESTORE, no head load, no track verify, step rate = 1
+	LD	(D.7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	LD	HL,0			; timer = 0
@@ -1499,8 +1499,8 @@ J$7C97:	CALL	C.7886			; wait for FDC ready
 	DI				; disable maskable interrupts
 	LD	BC,I.7FFF		; IRQ/DRQ status register
 	LD	DE,D.7FFB		; FDC data register
-	LD	A,0F4H			; WRITE TRACK, no 15 ms delay
-	LD	(D.7FF8),A		; execute command
+	LD	A,0F4H			; WRITE TRACK, 15 ms delay
+	LD	(D.7FF8),A		; execute FDC command
 J$7CB3:	LD	A,(HL)
 	INC	A			; end of format data ?
 	JP	Z,J.7CC4		; yep, finish with GAP4

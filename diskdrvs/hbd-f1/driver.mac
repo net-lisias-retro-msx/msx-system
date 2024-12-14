@@ -250,7 +250,7 @@ J755F:	CALL	C756F			; write sector
 
 C756F:	LD	E,10
 J7571:	CALL	C77F5			; wait for command ready
-        LD	A,0A0H			; write sector command
+        LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D			; double sided ?
         JP	Z,J7584			; nope,
         OR	02H			; enable side compare
@@ -262,7 +262,7 @@ J7584:	PUSH	HL
         PUSH	BC
         LD	DE,I75A2
         PUSH	DE
-        LD	(D7FF8),A		; start command
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL			; wait
         LD	BC,D7FFF
@@ -359,7 +359,7 @@ J7612:	CALL	C7622			; read sector
 
 C7622:	LD	E,10
 J7624:	CALL	C77F5			; wait for command ready
-        LD	A,80H			; read sector command
+        LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D			; double sided ?
         JP	Z,J7637
         OR	02H			; yep, enable side compare
@@ -372,7 +372,7 @@ J7637:	PUSH	HL
         LD	BC,D7FFF
         LD	DE,I7669
         PUSH	DE
-        LD	(D7FF8),A		; execute command
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL			; wait
         LD	DE,0			; 65536
@@ -601,8 +601,8 @@ C77C0:	RES	0,D			; side 0
         LD	(D7FFC),A		; select side 0
         INC	C
         CALL	C77F5			; wait for command ready
-        LD	A,50H
-        LD	(D7FF8),A		; STEP IN
+        LD	A,50H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         CALL	C77F5			; wait for command ready
@@ -626,8 +626,8 @@ C77DE:	LD	A,C
         EX	(SP),HL
         EX	(SP),HL			; wait
         CALL	C77F5			; wait for command ready
-        LD	A,10H			; SEEK command
-J77E9:	LD	(D7FF8),A		; execute track command
+        LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
+J77E9:	LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL			; wait
         CALL	C77F5			; wait for command ready
@@ -670,21 +670,21 @@ J7809:	DEC	HL
 
 J7811:	POP	DE
         PUSH	AF
-        LD	A,0D0H
-        LD	(D7FF8),A		; execute terminate without interrupt command
+        LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL			; wait
-        LD	A,(D7FFB)		; read data register (reset DRQ)
-        LD	A,(D7FF8)		; read status register (reset INT)
+        LD	A,(D7FFB)		; reset DRQ
+        LD	A,(D7FF8)		; reset IRQ
         CALL	C7DE2			; deselect drive, motor off, not in use
         POP	AF
         RET	
 
 INIHRD:
-        LD	A,0D0H
-        LD	(D7FF8),A		; execute terminate without interrupt command
+        LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
@@ -707,8 +707,8 @@ J7843:	CALL	C77C0			; select next track
         AND	04H			; still on track 0 ?
         JP	NZ,J7843		; yep, try again
         CALL	C77F5			; wait for command ready
-        LD	A,0
-        LD	(D7FF8),A		; RESTORE command
+        LD	A,0                     ; RESTORE, no head load, no track verify, step rate = 0
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL			; wait
         LD	HL,0			; 65536
@@ -729,8 +729,8 @@ DRIVES:
         LD	A,3DH
         LD	(D7FFD),A		; motor off, not in use, leave disk change, select drive 1
         CALL	C77F5			; wait for command ready
-        LD	A,0
-        LD	(D7FF8),A		; RESTORE command
+        LD	A,0                     ; RESTORE, no head load, no track verify, step rate = 0
+        LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL			; wait
         LD	HL,0			; 65536
@@ -1297,11 +1297,11 @@ J7C08:	EI
 ;	     Outputs ________________________
 
 C7C0F:	CALL	C77F5			; wait for command ready
-        LD	A,0F4H
+        LD	A,0F4H                  ; WRITE TRACK, 15 ms delay
         LD	D,01H	; 1 
         LD	HL,I7DC7
         PUSH	HL
-        LD	(D7FF8),A
+        LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	C,4EH

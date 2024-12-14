@@ -181,18 +181,18 @@ J74B5:	POP	DE
 
 J74B6:	POP	DE
         PUSH	AF
-        LD	C,60
+        LD	C,1*60
         JR	NC,J74BE
         LD	C,0
-J74BE:	LD	A,0D0H
-        OUT	(0D0H),A
+J74BE:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
-        IN	A,(0D3H)
-        IN	A,(0D0H)
-        LD	(IX),120
+        IN	A,(0D3H)                ; reset DRQ
+        IN	A,(0D0H)                ; reset IRQ
+        LD	(IX+0),2*60
         LD	A,D
         AND	A
         JR	NZ,J74D7
@@ -358,8 +358,8 @@ C75C3:	NOP
         NOP
         NOP				; ???
         LD	(D.6205),A		; enable I/O ports
-        LD	A,0D0H
-        OUT	(0D0H),A
+        LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	A,21H	; "!"
@@ -382,8 +382,8 @@ MTOFF:
 
 C75E5:	OUT	(0D4H),A
         CALL	C79AC			; wait for FDC ready
-        LD	A,01H	; 1 
-        OUT	(0D0H),A
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
@@ -716,7 +716,7 @@ C7819:	LD	E,11
         BIT	0,(IX+8)                ; write sectors ?
 X781F:  JP	NZ,X78DD                ; yep,
 X7822:	CALL	C79AC			; wait for FDC ready
-        LD	A,80H
+        LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J7833
         OR	02H
@@ -731,7 +731,7 @@ X7838:  LD	DE,I78A8
         PUSH	DE
         CALL	DISINT
         DI	
-        OUT	(0D0H),A
+        OUT	(0D0H),A        	; execute FDC command
         LD	DE,0
         BIT	0,(IX+7)		; verify ?
         JR	NZ,J7877		; yep,
@@ -822,7 +822,7 @@ X78D0:  JP	NZ,J794F
         JR	J794F
 
 X78DD:	CALL	C79AC			; wait for FDC ready
-        LD	A,0A0H
+        LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D
         JR	Z,J78EE
         OR	02H
@@ -836,7 +836,7 @@ X78F1:  LD	DE,I7908
         PUSH	DE
         CALL	DISINT
         DI	
-        OUT	(0D0H),A
+        OUT	(0D0H),A                ; execute FDC command
         LD	C,0D3H
 J78FD:	IN	A,(0D4H)
         ADD	A,A
@@ -922,8 +922,8 @@ J7977:	RES	4,D
         OUT	(0D4H),A
         INC	C
 X797D:  CALL	C79AC			; wait for FDC ready
-        LD	A,50H
-        OUT	(0D0H),A                ; seek to next cylinder
+        LD	A,50H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
+        OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         JR	X7999
@@ -944,9 +944,9 @@ C798E:	LD	A,C
         OUT	(0D3H),A
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,10H
+        LD	A,10H                   ; SEEK, no head load, no track verify, step rate = 0
 
-J7995:	OUT	(0D0H),A
+J7995:	OUT	(0D0H),A                ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
 
@@ -1344,8 +1344,8 @@ J7C32:	CALL	C79AC			; wait for FDC ready
         CALL	DISINT
         DI	
         LD	C,0D3H
-        LD	A,0F4H
-        OUT	(0D0H),A
+        LD	A,0F4H                  ; WRITE TRACK, 15 ms delay
+        OUT	(0D0H),A                ; execute FDC command
 J7C49:	LD	A,(HL)
         INC	A
         JP	Z,J7C5A

@@ -286,13 +286,13 @@ J754A:  RET     C
 ;            Outputs ________________________
 
 C7555:  CALL    C78A6                   ; wait for command ready
-        LD      A,0A0H                  ; WRITE SECTOR
+        LD      A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         PUSH    HL
         PUSH    DE
         PUSH    BC
         LD      DE,I7579
         PUSH    DE
-        LD      (D7FF8),A               ; start command
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      BC,D7FFC
         LD      DE,D7FFB
@@ -332,8 +332,8 @@ I7579:  POP     BC
         LD      A,12
         RET
 
-J75A2:  LD      A,80H
-        LD      (D7FF8),A               ; READ SECTOR
+J75A2:  LD      A,80H                   ; READ SECTOR, single sector, no delay, no side compare
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      HL,D7FFC
         LD      DE,0                    ; timeout counter
@@ -373,11 +373,11 @@ C75D2:  RET     C
         CALL    C78E5
         CALL    C78E5
         CALL    C78A6                   ; wait for command ready
-        LD      A,80H                   ; READ SECTOR
+        LD      A,80H                   ; READ SECTOR, single sector, no delay, no side compare
         LD      BC,D7FFC
         LD      DE,I762E
         PUSH    DE
-        LD      (D7FF8),A
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      DE,0
 J75F9:  LD      A,(BC)
@@ -474,13 +474,13 @@ J767C:  LD      E,07H   ; 7
 ;            Outputs ________________________
 
 C7685:  CALL    C78A6                   ; wait for command ready
-        LD      A,80H                   ; READ SECTOR
+        LD      A,80H                   ; READ SECTOR, single sector, no delay, no side compare
         PUSH    HL
         PUSH    DE
         PUSH    BC
         LD      DE,I76CA
         PUSH    DE
-        LD      (D7FF8),A
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      DE,0
         LD      BC,D7FFC
@@ -623,8 +623,8 @@ J776D:  PUSH    DE
         PUSH    AF                      ; save sector register
         LD      DE,I77AD
         PUSH    DE
-        LD      A,0C0H                  ; READ ADDRESS
-        LD      (D7FF8),A
+        LD      A,0C0H                  ; READ ADDRESS, no delay
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      DE,0
         LD      BC,D7FFC
@@ -756,8 +756,8 @@ J7869:  RES     3,D
         LD      (D7FFC),A               ; update drive control state
         INC     C
         CALL    C78A6                   ; wait for command ready
-        LD      A,58H                   ; STEP-IN
-        LD      (D7FF8),A
+        LD      A,58H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         CALL    C78A6                   ; wait for command ready
         JR      C78E5
@@ -781,8 +781,8 @@ C7887:  LD      A,C
         CALL    C795D                   ; wait ??
         LD      A,(0)
         LD      A,(0)                   ; some sort of wait ???
-        LD      A,18H                   ; SEEK
-J789B:  LD      (D7FF8),A
+        LD      A,18H                   ; SEEK, no head load, no track verify, step rate = 0
+J789B:  LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         CALL    C78A6                   ; wait for command ready
         JR      C78E5
@@ -803,13 +803,13 @@ C78A6:  LD      A,(D7FF8)
 C78AD:  CALL    C78A6                   ; wait for command ready
         PUSH    BC
         LD      B,2
-J78B3:  LD      A,58H                   ; STEP-IN
-        LD      (D7FF8),A
+J78B3:  LD      A,58H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         CALL    C78A6                   ; wait for command ready
         DJNZ    J78B3
         POP     BC
-        LD      A,08H                   ; RESTORE
+        LD      A,08H                   ; RESTORE, no head load, no track verify, step rate = 0
         JR      J789B
 
 ;         Subroutine wait 0.5 motor spinup time
@@ -874,8 +874,8 @@ J7909:  DEC     HL
 
 C7911:  PUSH    BC
         LD      BC,9470H
-        LD      A,0D0H
-        LD      (D7FF8),A               ; execute terminate without interrupt command
+        LD      A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      A,(0)
         LD      A,(0)
@@ -912,8 +912,8 @@ C793F:  LD      A,(D7FFA)
 ;            Outputs ________________________
 
 C7949:  PUSH    AF
-        LD      A,0D0H
-        LD      (D7FF8),A               ; execute terminate without interrupt command
+        LD      A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      A,(0)
         LD      A,(0)                   ; some sort of wait ??
@@ -949,8 +949,8 @@ C7969:  PUSH    AF
 J7977:  POP     AF
         RET
 
-INIHRD: LD      A,0D0H
-        LD      (D7FF8),A               ; execute terminate without interrupt command
+INIHRD: LD      A,0D0H                  ; FORCE INTERRUPT, no IRQ
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C7969
         LD      A,03H                   ; drives enabled, side 0, drive 0, drive 1 motor on, drive 0 motor on
         LD      (D7FFC),A
@@ -973,14 +973,14 @@ MTOFF:
 C799D:  CALL    C78A6                   ; wait for command ready
         PUSH    BC
         LD      B,2
-J79A3:  LD      A,58H                   ; STEP-IN
-        LD      (D7FF8),A
+J79A3:  LD      A,58H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C7969
         CALL    C78A6                   ; wait for command ready
         DJNZ    J79A3
         POP     BC
-        LD      A,08H                   ; RESTORE
-        LD      (D7FF8),A
+        LD      A,08H                   ; RESTORE, no head load, no track verify, step rate = 0
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C7969
         LD      HL,7530H
         LD      A,(D7FFD)
@@ -1007,8 +1007,8 @@ DRIVES: PUSH    BC
         CALL    C78D5
         CALL    C78D5
         CALL    C78A6                   ; wait for command ready
-        LD      A,08H                   ; RESTORE
-        LD      (D7FF8),A
+        LD      A,08H                   ; RESTORE, no head load, no track verify, step rate = 0
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C7969
         LD      HL,7530H
         LD      A,(D7FFD)
@@ -1338,8 +1338,8 @@ J7C1A:  INC     D
         JR      Z,J7C2B
         INC     B
 J7C2B:  CALL    C78A6                   ; wait for command ready
-        LD      A,58H                   ; STEP-IN
-        LD      (D7FF8),A
+        LD      A,58H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C78E5
         DJNZ    J7C2B
         LD      A,(IY+4)
@@ -1496,8 +1496,8 @@ C7D4D:  CALL    C78A6                   ; wait for command ready
         LD      L,(IY+5)
         CALL    DISINT
         DI
-        LD      A,0F0H                  ; WRITE TRACK
-        LD      (D7FF8),A
+        LD      A,0F0H                  ; WRITE TRACK, no delay
+        LD      (D7FF8),A               ; execute FDC command
         CALL    C795D                   ; wait ??
         LD      B,50H   ; "P"
         LD      H,4EH   ; "N"

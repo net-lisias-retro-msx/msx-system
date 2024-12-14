@@ -32,7 +32,7 @@ SECLEN	EQU	512
 L7FF8	EQU	07FF8H		; DOR, b0 = 0 drive 0, 1 drive 1
                                 ;      b1 = not used
                                 ;      b2 = 0 reset FDC, 1 enable FDC
-                                ;      b3 = 0 disable INTRQ and DRQ2 pins, 1 enable INTRQ and DRQ2 pins
+                                ;      b3 = 0 disable IRQ and DRQ2 pins, 1 enable IRQ and DRQ2 pins
                                 ;      b4 = 1 motor select drive 0
                                 ;      b5 = 1 motor select drive 1
                                 ;      b6 = not used
@@ -515,9 +515,9 @@ J$7693:	CALL	DIV16
         POP	AF
         LD	(IX+11),A			; physical drive
         AND	A
-        LD	A,14H				; motor on drive 0, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	A,14H				; motor on drive 0, disable IRQ/DRQ, enable FDC, drive 0
         JR	Z,J$76A7
-        LD	A,25H				; motor on drive 1, disable INTRQ/DRQ, enable FDC, drive 1
+        LD	A,25H				; motor on drive 1, disable IRQ/DRQ, enable FDC, drive 1
 J$76A7:	LD	H,A
         LD	D,A
         BIT	0,C				; double sided ?
@@ -617,22 +617,22 @@ INIHRD:	LD	HL,0
         SBC	HL,DE
         PUSH	HL
         POP	IX
-        LD	(L7FF8),A			; motor off, disable INTRQ/DRQ, reset FDC, drive 0
+        LD	(L7FF8),A			; motor off, disable IRQ/DRQ, reset FDC, drive 0
         LD	A,0FAH
         LD	(L7FF9),A			; enable C6, C6=1 (?? In Use LED off), enable C4, C4=1 (force READY HIGH), enable C2, not in standby, enable C0, no TC
         LD	A,04H
-        LD	(L7FF8),A			; motor off, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	(L7FF8),A			; motor off, disable IRQ/DRQ, enable FDC, drive 0
         LD	(IX+10),03H			; SPECIFY
         LD	(IX+11),0DFH			; SRT=13, HUT=15 (step rate=3 ms, head unload time=240 ms)
         LD	(IX+12),09H			; HLT=2,ND=1 (head load time=4 ms, non DMA mode)
         LD	B,3
         CALL	C.7954				; start FDC command
-        LD	A,04H				; motor off, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	A,04H				; motor off, disable IRQ/DRQ, enable FDC, drive 0
         CALL	C.777C				; initialize drive
         LD	SP,IY
 
 MTOFF:	CALL	C.78B4				; C6=1 (?? In Use LED off)
-        LD	A,04H				; motor off, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	A,04H				; motor off, disable IRQ/DRQ, enable FDC, drive 0
         LD	(L7FF8),A
         LD	(IX+6),A			; motor on status = all off
         RET	
@@ -658,13 +658,13 @@ C.777C:	LD	(L7FF8),A
 DRIVES:	PUSH	BC
         PUSH	AF
         CALL	GETWRK
-        LD	A,05H				; motor off, disable INTRQ/DRQ, enable FDC, drive 1
+        LD	A,05H				; motor off, disable IRQ/DRQ, enable FDC, drive 1
         CALL	C.777C				; initalize drive
         LD	L,1
         JR	NC,J$77BD
         LD	(IX+7),L
         LD	A,04H
-        LD	(L7FF8),A			; motor off, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	(L7FF8),A			; motor off, disable IRQ/DRQ, enable FDC, drive 0
         POP	AF
         JR	Z,J.77BB
         INC	L
@@ -674,7 +674,7 @@ J.77BB:	POP	BC
 J$77BD:	INC	L
         LD	(IX+7),L
         LD	A,04H
-        LD	(L7FF8),A			; motor off, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	(L7FF8),A			; motor off, disable IRQ/DRQ, enable FDC, drive 0
         POP	AF
         JR	NZ,J.77BB
         DEC	L
@@ -702,7 +702,7 @@ I$77E1:	PUSH	AF
         LD	(HL),A
         JR	NZ,J.77F9
         LD	A,04H
-        LD	(L7FF8),A			; motor off, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	(L7FF8),A			; motor off, disable IRQ/DRQ, enable FDC, drive 0
         LD	(IX+6),A			; motor on status = all off
 J.77F9:	INC	HL
         LD	A,(HL)
@@ -1527,9 +1527,9 @@ J$7CCE:	ADD	HL,DE
         LD	C,5
         LDIR	
         BIT	0,(IY+7)
-        LD	A,14H				; motor on drive 0, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	A,14H				; motor on drive 0, disable IRQ/DRQ, enable FDC, drive 0
         JR	Z,J$7CE0
-        LD	A,25H				; motor on drive 1, disable INTRQ/DRQ, enable FDC, drive 1
+        LD	A,25H				; motor on drive 1, disable IRQ/DRQ, enable FDC, drive 1
 J$7CE0:	LD	(L7FF8),A
         CALL	C.78AE				; C6=0 (?? In Use LED on)
         PUSH	IY
@@ -1599,7 +1599,7 @@ J.7D57:	PUSH	AF
         EI	
         CALL	ENAINT
         LD	A,04H
-        LD	(L7FF8),A			; motor off, disable INTRQ/DRQ, enable FDC, drive 0
+        LD	(L7FF8),A			; motor off, disable IRQ/DRQ, enable FDC, drive 0
         CALL	C.78B4				; C6=1 (?? In Use LED off)
         POP	AF
         JP	J.7E0E

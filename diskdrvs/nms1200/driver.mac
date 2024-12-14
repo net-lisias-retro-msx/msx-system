@@ -254,7 +254,7 @@ J$7518:	RET	C			; error, quit with error
 C.7520:	LD	E,11
 Y0061:
 J$7522:	CALL	C.785B			; wait for FDC
-	LD	A,0A0H			; WRITE SECTOR
+	LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
 	BIT	6,D			; double sided media ?
 	JR	Z,J.7533		; nope, no side verify
 	OR	02H			; side verify
@@ -267,7 +267,7 @@ J.7533:	PUSH	HL
 Y0075:	LD	DE,I$754C
 	PUSH	DE			; after this, do completion
 Y0079:	LD	BC,D7FFF
-Y007C:	LD	(D7FF8),A
+Y007C:	LD	(D7FF8),A		; execute FDC command
 J.7540:	LD	A,(BC)
 	ADD	A,A
 	RET	P
@@ -320,8 +320,8 @@ J$7577:	BIT	5,E			; WRITE FAULT ? (always 0 on WD2793)
 
 ; determine source of write protect
 
-J.758D:	LD	A,80H			; READ SECTOR
-Y00CE:	LD	(D7FF8),A		; execute command
+J.758D:	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
+Y00CE:	LD	(D7FF8),A		; execute FDC command
 Y00D1:	LD	HL,D7FFF
 	LD	DE,0
 J$7598:	LD	A,(HL)
@@ -457,7 +457,7 @@ J$7640:	DEC	B			; update number of sectors
 
 X005F:
 C.7647:	CALL	C.785B			; wait for FDC
-	LD	A,80H			; READ SECTOR
+	LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
 	BIT	6,D			; double sided media ?
 	JR	Z,J.7658		; nope, no side verify
 	OR	02H			; verify side
@@ -472,7 +472,7 @@ X0073:	LD	BC,I$7696
 X0077:	LD	BC,D7FFF
 	BIT	7,E			; verify ?
 X007C:	JR	NZ,J$76D2		; yep, verify
-X007E:	LD	(D7FF8),A		; execute command
+X007E:	LD	(D7FF8),A		; execute FDC command
 	LD	DE,5D00H
 J.766C:	LD	A,(BC)
 	ADD	A,A			; DRQ ?
@@ -553,7 +553,7 @@ J.76CF:	RET
 S7647	EQU	$-C.7647
 
 
-J$76D2:	LD	(D7FF8),A		; execute command
+J$76D2:	LD	(D7FF8),A		; execute FDC command
 	LD	DE,5D00H
 J.76D8:	LD	A,(BC)
 	ADD	A,A			; DRQ ?
@@ -774,10 +774,10 @@ Y011A:
 X011B:
 Y011E:
 C.7802:	CALL	C.785B			; wait for FDC
-	LD	A,50H			; STEP-IN with cylinder register update
+	LD	A,50H			; STEP-IN, update track register, no head load, no track verify, step rate = 0
 X0120:
 Y0123:
-	LD	(D7FF8),A		; execute command
+	LD	(D7FF8),A		; execute FDC command
 	BIT	5,D			; 40 cylinder media ?
 	JR	Z,J.781F		; nope, quit
 X0127:
@@ -786,10 +786,10 @@ Y012A:
 X012A:
 Y012D:
 	CALL	C.785B			; wait for FDC
-	LD	A,40H			; STEP-IN without cylinder register update
+	LD	A,40H			; STEP-IN, keep track register, no head load, no track verify, step rate = 0
 X012F:
 Y0132:
-	LD	(D7FF8),A
+	LD	(D7FF8),A		; execute FDC command
 X0132:
 Y0135:
 	CALL	C.7862			; wait for head settle
@@ -835,10 +835,10 @@ Y0157:
 	LD	(D7FFB),A
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,10H			; SEEK
+	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
 X015B:
 Y015E:
-	LD	(D7FF8),A		; execute command
+	LD	(D7FF8),A		; execute FDC command
 	BIT	5,D			; 40 cylinder media ?
 	JR	Z,J$7859		; nope,
 X0162:
@@ -895,10 +895,10 @@ Y0184:
 X0184:
 Y0187:
 C.786B:	CALL	C.785B			; wait for FDC
-	LD	A,00H
+	LD	A,00H			; RESTORE, no head load, no track verify, step rate = 0
 X0189:
 Y018C:
-	LD	(D7FF8),A
+	LD	(D7FF8),A		; execute FDC command
 
 ;	  Subroutine wait for head settle
 ;	     Inputs  ________________________
@@ -964,14 +964,14 @@ C.7894:	LD	A,3
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.789A:	LD	A,0D0H			; FORCE INTERRUPT, NO CONDITION
-	LD	(D7FF8),A		; execute command
+C.789A:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
+	LD	(D7FF8),A		; execute FDC command
 	EX	(SP),HL
 	EX	(SP),HL
 	EX	(SP),HL
 	EX	(SP),HL
-	LD	A,(D7FFB)		; reset IRQ
-	LD	A,(D7FF8)		; reset DRQ
+	LD	A,(D7FFB)		; reset DRQ
+	LD	A,(D7FF8)		; reset IRQ
 	RET
 
 ;	  Subroutine DRIVES
@@ -1599,8 +1599,8 @@ J$7C30:	PUSH	BC
 	PUSH	DE			; after this, completion
 	LD	BC,D7FFF
 	LD	DE,0
-	LD	A,0F0H
-	LD	(D7FF8),A
+	LD	A,0F0H			; WRITE TRACK, no delay
+	LD	(D7FF8),A		; execute FDC command
 J.7C4C:	LD	A,(BC)
 	ADD	A,A			; DRQ ?
 	JR	NC,J.7C69		; yep, go
