@@ -102,6 +102,7 @@
 ;		PUBLIC	DEFDPB
 
 
+BASENT          equ     4022H
 MYSIZE		equ	6		; Size of environment
 SECLEN		equ	512		; Size of biggest sector
 
@@ -245,18 +246,18 @@ DSKIO:
                 jr	c,no_rd
                 call	dskio_inst
                 ret	c
-                call	DISINT
+                call	DISINT                  ; EXTBIO: broadcast interrupts disabled
                 di
                 call	dskio_rd
                 jr	end_dskio
 
 no_rd:		call	dskio_inst
                 ret	c
-                call	DISINT
+                call	DISINT                  ; EXTBIO: broadcast interrupts disabled
                 di
                 call	dskio_wrt
 end_dskio:	ei
-                call	ENAINT
+                call	ENAINT                  ; EXTBIO: broadcast interrupts enabled
                 push	af
                 call	c,dskio_err
                 ld	A,0D0H                  ; FORCE INTERRUPT, no IRQ
@@ -1145,7 +1146,7 @@ Format:		push	bc
                 pop	de
                 ret	c
                 push	de
-                call	DISINT
+                call	DISINT                  ; EXTBIO: broadcast interrupts disabled
                 di
                 call	dskio_track
                 pop	bc
@@ -1186,7 +1187,7 @@ Fmt80tracks:	cp	80
                 jr	FmtSetNxtTrk
 
 FmtEndTrack:	ei
-                call	ENAINT
+                call	ENAINT                  ; EXTBIO: broadcast interrupts enabled
                 call	ClearBuffer
                 push	bc
                 ld	hl,BootSector		; Make Bootsector
@@ -1689,7 +1690,7 @@ DiskBootError:	ld	de,BootErrorTxt
                 call	0F37Dh
                 cp	3			; Ctrl-C ?
                 jr	nz,BootAgain		; nop, boot again
-JmpDiskBasic:	jp	04022h			; (re)start DiskBasic
+JmpDiskBasic:	jp	BASENT			; (re)start DiskBasic
 
 BootErrorTxt:	db	"Boot error",13,10
                 db	"Press any key for retry",13,10

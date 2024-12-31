@@ -368,12 +368,12 @@ CLRSIZ	EQU	BREAKV+1-TIM_RA
 	ENDIF
 
         
-        DEFB	"AB"
-        DEFW	C403C			; extension ROM initialization
-        DEFW	C575C			; extension ROM BASIC CALL statement handler
-        DEFW	0			; extension ROM BASIC device handler (none)
-        DEFW	0			; extension ROM BASIC program (none)
-        DEFS	6,0			; extension ROM further use
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	C403C			; ROM extension initialize
+        DEFW	C575C			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ;	  Subroutine DRIVER: DSKIO
 ;	     Inputs  ________________________

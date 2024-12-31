@@ -61,7 +61,7 @@ TMPWRK		EQU	TRPTBL+72
 ;	b7	partition is bootable when set
 
 
-;	  Subroutine __________________________
+;	  Subroutine embedded string to interpreter output
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -71,7 +71,7 @@ C.6B03:	POP	HL
         PUSH	HL
         OR	A
         RET	Z
-        RST	18H
+        RST	OUTDO
         JR	C.6B03
 
 ;	  Subroutine INIHRD
@@ -97,7 +97,7 @@ J$69BA:	LD	A,(EXBRSA)
         LD	IX,S.SDFSCR
         CALL	NZ,EXTROM
 
-J$6B31:	CALL	C.6B03
+J$6B31:	CALL	C.6B03                  ; embedded string to interpreter output
 
         DEFB	"Sunrise MSX ATA/IDE interface",13,10
         DEFB	"IDE bios version #2.40 - 23.03.2005",13,10
@@ -112,7 +112,7 @@ J$6B31:	CALL	C.6B03
 J$6BCF:	LD	(IX+5),A
         CALL	C.6CB7			; wait for device 0 to become ready
         JR	NC,J.6BF2		; no timeout, continue
-        CALL	C.6B03
+        CALL	C.6B03                  ; embedded string to interpreter output
 
         DEFB	13
         DEFB	"Resetting IDE ---"
@@ -142,7 +142,7 @@ J$6C14:	LD	A,10H
         JR	C,J$6C6C		; time out, ide slave failure
 J$6C1B:	CALL	C.6CA7			; reset controler and wait for device 0 to become ready
         JR	NC,J$6C3C		; no timeout, continue
-J.6C20:	CALL	C.6B03
+J.6C20:	CALL	C.6B03                  ; embedded string to interpreter output
 
         DEFB	"IDE Master failure!",13,10
         DEFB	0
@@ -156,7 +156,7 @@ J$6C3C:	LD	A,(D.7E01)
         CP	81H			; device 0 passed, device 1 failed ?
         JR	NZ,J.6C20		; no, something wrong with device 0, ide master failure
 J$6C47:	PUSH	AF
-        CALL	C.6B03
+        CALL	C.6B03                  ; embedded string to interpreter output
 
         DEFB	8,8,8,8,13
         DEFB	"IDE Master:"
@@ -170,7 +170,7 @@ J$6C47:	PUSH	AF
         LD	A,D
         CP	01H
         JR	Z,J$6C87
-J$6C6C:	CALL	C.6B03
+J$6C6C:	CALL	C.6B03                  ; embedded string to interpreter output
 
         DEFB	13
         DEFB	"IDE Slave failure!",13,10
@@ -179,7 +179,7 @@ J$6C6C:	CALL	C.6B03
 J$6C85:	POP	AF
         RET	
 
-J$6C87:	CALL	C.6B03
+J$6C87:	CALL	C.6B03                  ; embedded string to interpreter output
 
         DEFB	"IDE Slave :"
         DEFB	0
@@ -268,24 +268,30 @@ J$6CE1:	JR	C,J.6D27		; timeout,
         AND	68H			; BSY set, DRDY set (not ready), b4 set (no PACKET support) ?
         LD	A,0ECH			; IDENTIFY DEVICE
         JR	NZ,J$6D7B		; yep, normal condition
-J$6D10:	CALL	C.6B03
+J$6D10:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"not detected.",13,10
         DEFB	0
+
         XOR	A
         RET	
 
 J$6D25:	POP	AF
 J$6D26:	POP	AF
-J.6D27:	CALL	C.6B03
+J.6D27:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"Controller time-out!",13,10
         DEFB	0
+
         SCF	
         RET	
 
 J.6D43:	POP	AF
-        CALL	C.6B03
+        CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"WARNING! DATA CORRUPTION DETECTED!",7,7,7,13,10
         DEFB	0
+
         SCF	
         RET	
 
@@ -348,7 +354,7 @@ J$6DB8:	PUSH	AF
         JP	C,J$6E81		; non ATAPI device,
         CP	80H
         JR	Z,J$6E44		; ATAPI device,
-        CALL	C.6B03
+        CALL	C.6B03                  ; embedded string to interpreter output
 
         DEFB	"Unsupported device!",13,10
         DEFB	0
@@ -400,18 +406,18 @@ J$6E21:	LD	D,(HL)
 C.6E2E:	LD	HL,D.C000+27*2+1
         LD	B,20
 J$6E33:	LD	A,(HL)
-        RST	18H
+        RST	OUTDO
         DEC	L
         LD	A,(HL)
-        RST	18H
+        RST	OUTDO
         INC	L
         INC	L
         INC	L
         DJNZ	J$6E33
         LD	A,13
-        RST	18H
+        RST	OUTDO
         LD	A,10
-        RST	18H
+        RST	OUTDO
         RET
 
 
@@ -419,9 +425,11 @@ J$6E44:	LD	A,(D.C000+1)
         AND	1FH
         CP	05H			; atapi cdrom ?
         JR	Z,J$6E62		; yep,
-        CALL	C.6B03
+        CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"ATAPI"
         DEFB	0
+
         CALL	C.6F2A			; print device mode
         LD	A,06H
 J$6E5B:	PUSH	AF
@@ -430,19 +438,23 @@ J$6E5B:	PUSH	AF
         OR	A
         RET	
 
-J$6E62:	CALL	C.6B03
+J$6E62:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"CDROM"
         DEFB	0
+
         CALL	C.6F2A			; print device mode
         LD	A,0EH
         JR	J$6E5B			; print model string
 
-J$6E72:	CALL	C.6B03
+J$6E72:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"CF,"
         DEFB	0
+
         CALL	C.6F13			; print translation mode
         LD	A,":"
-        RST	18H
+        RST	OUTDO
         JR	J$6E87
 
 J$6E81:	CALL	C.6F13			; print translation mode
@@ -482,15 +494,19 @@ J$6E87:	CALL	C.6E2E			; print model string
         RET	
 
 
-J$6ECD:	CALL	C.6B03
+J$6ECD:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"CHS translation error!",13,10
         DEFB	0
+
         SCF	
         RET	
 
-J.6EEB:	CALL	C.6B03
+J.6EEB:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"No CHS report! (device too old?)",13,10
         DEFB	0
+
         SCF	
         RET	
 
@@ -501,26 +517,32 @@ J.6EEB:	CALL	C.6B03
 C.6F13:	LD	A,(D.C000+49*2+1)
         AND	02H			; LBA supported ?
         JR	Z,J$6F22		; nope, CHS
-        CALL	C.6B03
+        CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"LBA"
         DEFB	0
+
         RET	
 
-J$6F22:	CALL	C.6B03
+J$6F22:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	"CHS"
         DEFB	0
+
         RET	
 
 ;	  Subroutine print device mode
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.6F2A:	CALL	C.6B03
+C.6F2A:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	",Mode "
         DEFB	0
+
 J$6F34:	PUSH	IY
         POP	AF
-        RST	18H
+        RST	OUTDO
         LD	A,":"
         JP	OUTDO
 
@@ -874,14 +896,16 @@ J$70E8:	PUSH	HL
         ADD	HL,DE
         RET	
 
-;	  Subroutine __________________________
+;	  Subroutine clear line
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.70ED:	CALL	C.6B03
+C.70ED:	CALL	C.6B03                  ; embedded string to interpreter output
+
         DEFB	13
         DEFB	27,"K"
         DEFB	0
+
         RET	
 
 ;	  Subroutine __________________________
@@ -1306,21 +1330,21 @@ C$7364:	PUSH	AF
         PUSH	HL
         LD	A,(TEMP8)
         INC	A
-        AND	01H	; 1 
+        AND	01H
         LD	(TEMP8),A
         LD	HL,I$737C
         ADD	A,L
         LD	L,A
-        LD	A,08H	; 8 
-        RST	18H
+        LD	A,8                     ; BS
+        RST	OUTDO
         LD	A,(HL)
-        RST	18H
+        RST	OUTDO
         POP	HL
         POP	AF
         RET	
 
-I$737C:	DEC	L
-        DAA	
+I$737C: DEFB    "-"
+        DEFB    "'"
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -2110,7 +2134,7 @@ D$7F50:	DEFB	8,8,0		; DEL key (no driveletter assignment)
 ?.7FA1:	JP	J$7354		; test unit ready
 ?.7FA4:	JP	J$6B31		; initialise
 ?.7FA7:	JP	C.6F3D		; install workspace
-?.7FAA:	JP	C.70ED		; clear to end of line
+?.7FAA:	JP	C.70ED		; clear line
 ?.7FAD:	JP	J$735C		; verify
 J$7FB0:	JP	J$7359		; start/stop unit
 J$7FB3:	JP	J$7353		; send diagnostic

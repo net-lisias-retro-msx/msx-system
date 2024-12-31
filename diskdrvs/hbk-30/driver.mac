@@ -183,9 +183,14 @@ DSKFMT:	JP	J79F7
 OEMSTA:	JP	J7E53
 MTOFF:	JP	J7E55
 
+;	  Subroutine DSKIO
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 J7530:	PUSH	AF
         JP	NC,J7633		; read DSKIO
         CALL	C756D			; do write DSKIO
+
 J7537:	POP	DE
         PUSH	AF
         LD	C,1
@@ -221,7 +226,7 @@ J755E:	LD	A,3DH
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C756D:	CALL	C76F8			; initialise for disk i/o
+C756D:	CALL	C76F8			; setup for disk operation
         RET	C
 J7571:	LD	A,H
         AND	A			; transfer from page 0/1 ?
@@ -258,18 +263,18 @@ J7593:	CALL	C759E			; write sector
 C759E:	LD	E,10
 J75A0:	CALL	C7849			; wait for command ready
         LD	A,0A0H			; WRITE SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J75B1
-        OR	02H
-        BIT	0,D
-        JR	Z,J75B1
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J75B1                 ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	0,D                     ; side 0 ?
+        JR	Z,J75B1                 ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J75B1:	PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	DE,I75D3
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
@@ -289,18 +294,18 @@ I75D3:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
-        LD	A,(D7FF8)
-        AND	0FCH
-        RET	Z
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D7FF8)               ; read command status
+        AND	0FCH                    ; ignore DRQ, busy
+        RET	Z                       ; no errors, quit
         JP	M,J762C
         BIT	6,A
         JR	NZ,J760B
         PUSH	AF
         LD	A,(IX+3)
         OR	0C4H
-        LD	(D7FFD),A               ; motor on, in use led on, leave diskchange, select drive
-        CALL	C782F			; reseek every 2nd try
+        LD	(D7FFD),A               ; motor on, in use led on, leave disk change, select drive
+        CALL	C782F			; reseek cylinder
         POP	AF
         DEC	E
         JR	NZ,J75A0
@@ -345,13 +350,13 @@ J7630:	XOR	A
         RET
 
 J7633:	CALL	C7639			; do read DSKIO
-        JP	J7537
+        JP	J7537                   ; finish disk operation
 
 ;	  Subroutine do read DSKIO
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7639:	CALL	C76F8			; initialise for disk i/o
+C7639:	CALL	C76F8			; setup for disk operation
         RET	C
 J763D:	LD	A,H
         AND	A			; transfer to page 0/1 ?
@@ -392,19 +397,19 @@ J7665:	CALL	C7670			; read sector
 C7670:	LD	E,10
 J7672:	CALL	C7849			; wait for command ready
         LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J7683
-        OR	02H
-        BIT	0,D
-        JR	Z,J7683
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J7683                 ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	0,D                     ; side 0 ?
+        JR	Z,J7683                 ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J7683:	PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	BC,D7FFF
         LD	DE,I76C5
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
@@ -441,16 +446,16 @@ I76C5:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
-        LD	A,(D7FF8)
-        AND	9CH
-        RET	Z
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D7FF8)               ; read command status
+        AND	9CH                     ; ignore write protect, record type, DRQ, busy
+        RET	Z                       ; no errors, quit
         JP	M,J76F4
         PUSH	AF
         LD	A,(IX+3)
         OR	0C4H
-        LD	(D7FFD),A               ; motor on, in use led on, leave diskchange, select drive
-        CALL	C782F			; reseek every 2nd try
+        LD	(D7FFD),A               ; motor on, in use led on, leave disk change, select drive
+        CALL	C782F			; reseek cylinder
         POP	AF
         DEC	E
         JR	NZ,J7672
@@ -469,7 +474,7 @@ J76F4:	LD	A,02H
         SCF	
         RET
 
-;	  Subroutine initialise for disk i/o
+;	  Subroutine setup for disk operation
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -533,13 +538,13 @@ J7746:	LD	L,C
         JR	Z,J7751			; yep, use drive 0
         LD	A,H			; nope, use driveid
 J7751:	OR	0C4H
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
-        LD	(D7FFD),A		; motor on, in use led on, leave diskchange, select drive
-        LD	A,(D7FF8)
+        LD	(D7FFD),A		; motor on, in use led on, leave disk change, select drive
+        LD	A,(D7FF8)               ; read command status
         AND	80H			; drive ready ?
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         JR	Z,J7768			; yep, no need to wait for motor spin up
         CALL	C7863			; wait motor spin up time
 J7768:	LD	A,C
@@ -582,14 +587,14 @@ J77A1:	LD	A,H
         PUSH	BC
         LD	A,(D7FFD)
         PUSH	AF
-        OR	04H			; leave diskchange
+        OR	04H			; leave disk change
         AND	0BFH			; in use led off
         LD	(D7FFD),A
         LD	A,87H
-        LD	(D7FFD),A		; motor on, in use led off, leave diskchange, unselect drive
+        LD	(D7FFD),A		; motor on, in use led off, leave disk change, unselect drive
         CALL	PROMPT
         POP	AF
-        OR	04H			; leave diskchange
+        OR	04H			; leave disk change
         LD	(D7FFD),A
         PUSH	HL
         LD	HL,0
@@ -601,7 +606,7 @@ J77CB:	INC	HL
         LD	A,H
         OR	L
         JR	Z,J77DF
-        LD	A,(D7FF8)
+        LD	A,(D7FF8)               ; read command status
         BIT	7,A			; drive ready ?
         JR	NZ,J77CB		; nope, wait longer
 J77DF:	POP	HL
@@ -610,7 +615,7 @@ J77DF:	POP	HL
         POP	IX
 J77E4:	LD	A,(D7FF9)
 J77E7:	CP	C
-        CALL	NZ,C7835		; select track
+        CALL	NZ,C7835		; select cylinder
         POP	HL
         RET
 
@@ -632,8 +637,8 @@ J7800:	CP	8+1
         RET	C
         LD	A,1
         LD	(D7FFA),A		; sector = 1
-        BIT	6,D
-        JR	Z,C7817			; setup for next cylinder
+        BIT	6,D                     ; double sided media ?
+        JR	Z,C7817			; nope, next cylinder, side 0
         BIT	0,D
         JR	NZ,C7817		; setup for next cylinder
         SET	0,D
@@ -658,15 +663,15 @@ C7817:	RES	0,D
         CALL	C7857			; wait head settle time
         RET
 
-;	  Subroutine reseek every 2nd try
+;	  Subroutine reseek cylinder
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C782F:	BIT	0,E
         RET	NZ
-        CALL	C7850			; select track 0
+        CALL	C7850			; select cylinder 0
 
-;	  Subroutine select track
+;	  Subroutine select cylinder
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -686,12 +691,12 @@ J783D:	LD	(D7FF8),A               ; execute FDC command
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7849:	LD	A,(D7FF8)
+C7849:	LD	A,(D7FF8)               ; read command status
         RRA	
         JR	C,C7849
         RET
 
-;	  Subroutine select track 0
+;	  Subroutine select cylinder 0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -731,13 +736,17 @@ J786A:	DEC	HL
         XOR	A
         RET
 
+;	  Subroutine INIHRD
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 J7875:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
         LD	(D7FF8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,00H			; motor off, in use off, reset diskchange, drive 0
+        LD	A,00H			; motor off, in use off, reset disk change, drive 0
         CALL	C788C
-        LD	A,01H			; motor off, in use off, reset diskchange, drive 1
+        LD	A,01H			; motor off, in use off, reset disk change, drive 1
         CALL	C788C
         LD	A,03H
         LD	(D7FFD),A		; motor off, in use off, unselect drive
@@ -749,7 +758,7 @@ J7875:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
 
 C788C:	LD	(D7FFD),A
 J788F:	CALL	C7817			; setup for next cylinder
-        LD	A,(D7FF8)
+        LD	A,(D7FF8)               ; read command status
         AND	04H			; still on track 0 ?
         JR	NZ,J788F		; yep, next cylinder
         CALL	C7849			; wait for command ready
@@ -758,7 +767,7 @@ J788F:	CALL	C7817			; setup for next cylinder
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J78A6:	LD	A,(D7FF8)
+J78A6:	LD	A,(D7FF8)               ; read command status
         RRA				; command still busy ?
         RET	NC			; nope, quit
         DEC	HL
@@ -783,7 +792,7 @@ J78B4:	PUSH	BC
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J78CB:	LD	A,(D7FF8)
+J78CB:	LD	A,(D7FF8)               ; read command status
         RRA				; command still busy ?
         JR	NC,J78D8		; nope,
         DEC	HL
@@ -846,81 +855,81 @@ J790D:	PUSH	HL
         POP	BC
         POP	HL
         LD	D,A
-        PUSH	DE
+        PUSH	DE                      ; store drive id
         AND	A                       ; drive 0 ?
         JR	NZ,J7932                ; nope,
         LD	A,(D7FFD)
-        LD	B,A                     ; save motor, in use, drive
-        PUSH	BC
-        AND	0FCH
-        LD	(D7FFD),A               ; leave motor, leave use led, reset diskchange, drive 0
+        LD	B,A
+        PUSH	BC                      ; store motor status, in use, selected drive
+        AND	0FCH                    ; selected drive = 0
+        LD	(D7FFD),A               ; leave motor, leave use led, reset disk change, drive 0
         LD	A,(D7FFD)
         BIT	2,A                     ; disk change status drive 0
         POP	BC
         LD	A,B
-        LD	(D7FFD),A
-        JP	J7948
+        LD	(D7FFD),A               ; restore motor status, in use, selected drive
+        JP	J7948                   ; continue
 
 J7932:	LD	A,(D7FFD)
         LD	B,A
-        PUSH	BC
+        PUSH	BC                      ; store motor status, in use, selected drive
         AND	0FCH
-        OR	01H
-        LD	(D7FFD),A               ; leave motor, leave use led, reset diskchange, drive 1
+        OR	01H                     ; selected drive = 1
+        LD	(D7FFD),A               ; leave motor, leave use led, reset disk change, drive 1
         LD	A,(D7FFD)
         BIT	2,A                     ; disk change status drive 1
         POP	BC
         LD	A,B
-        LD	(D7FFD),A
-J7948:	POP	DE
+        LD	(D7FFD),A               ; restore motor status, in use, selected drive
+J7948:	POP	DE                      ; restore drive id
         LD	A,D
-        LD	B,1
-        PUSH	BC
-        PUSH	HL
-        PUSH	AF
+        LD	B,1                     ; number of sectors = 1
+        PUSH	BC                      ; store media descriptor
+        PUSH	HL                      ; store pointer to drive parameter block
+        PUSH	AF                      ; store drive id
         XOR	A
         LD	(D7FFC),A		; select side 0
-        POP	AF
-        PUSH	AF
-        LD	DE,1
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        LD	DE,1                    ; 1st FAT sector
         LD	HL,($SECBUF)
-        SCF	
-        CCF	
-        CALL	DSKIO
-        JR	C,J7988
+        SCF
+        CCF	                        ; read operation
+        CALL	DSKIO                   ; disk operation
+        JR	C,J7988                 ; error, quit with error
         LD	HL,($SECBUF)
         LD	B,(HL)
-        LD	A,B
-        CP	0F8H
-        JR	C,J7981
-        POP	AF
-        POP	HL
-        PUSH	BC
-        CALL	GETDPB
-        PUSH	DE
+        LD	A,B                     ; media descriptor (1st byte of FAT)
+        CP	0F8H                    ; valid ?
+        JR	C,J7981                 ; nope, quit with write fault error
+        POP	AF                      ; restore drive id
+        POP	HL                      ; restore pointer to drive parameter block
+        PUSH	BC                      ; restore media descriptor from disk
+        CALL	GETDPB                  ; update drive parameter block
+        PUSH	DE                      ; store ?
         LD	A,12
-        JR	C,J7988
-        POP	DE
-        POP	AF
-        POP	BC
-        CP	C
-        SCF	
-        CCF	
-        LD	B,0FFH
-        RET	NZ
-        INC	B
+        JR	C,J7988                 ; error, quit with other error
+        POP	DE                      ; restore ?
+        POP	AF                      ; restore media descriptor from disk
+        POP	BC                      ; restore media descriptor
+        CP	C                       ; same media descriptor ?
+        SCF
+        CCF	                        ; clear Cx
+        LD	B,0FFH                  ; disk changed
+        RET	NZ                      ; nope, quit with disk changed
+        INC	B                       ; disk change unknown
         RET
 
 J7981:	POP	DE
         POP	DE
-        POP	DE
+        POP	DE                      ; clean up stack
         LD	A,10
-        SCF	
+        SCF	                        ; write fault error
         RET
 
 J7988:	POP	DE
         POP	DE
-        POP	DE
+        POP	DE                      ; clean up stack
         RET
 
 ;	  Subroutine GETDPB
@@ -930,17 +939,17 @@ J7988:	POP	DE
 J798C:	EX	DE,HL
         INC	DE
         LD	A,B
-        SUB	0F8H
-        RET	C
+        SUB	0F8H                    ; media descriptor from disk valid ?
+        RET	C                       ; nope, quit
         LD	L,A
-        LD	H,00H
-        ADD	HL,HL
+        LD	H,0
+        ADD	HL,HL                   ; *2
         LD	C,L
         LD	B,H
         ADD	HL,HL
         ADD	HL,HL
-        ADD	HL,HL
-        ADD	HL,BC
+        ADD	HL,HL                   ; *16
+        ADD	HL,BC                   ; *18
         LD	BC,I74CA
         ADD	HL,BC
         LD	BC,18
@@ -951,7 +960,7 @@ J798C:	EX	DE,HL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J79A6:	LD	HL,0
+J79A6:	LD	HL,0                    ; no choice
         LD	A,1
         LD	(D7FFC),A		; select side 1
         LD	A,(D7FFC)
@@ -972,16 +981,16 @@ I79B8:	DEFB	13,10
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J79F7:	PUSH	DE
-        LD	D,A
+J79F7:	PUSH	DE                      ; store drive id
+        LD	D,A                     ; store format choice
         LD	A,1 
         LD	(D7FFC),A		; select side 1
         LD	A,(D7FFC)
         BIT	0,A			; side 1 still selected (controller in double sided mode) ?
-        LD	A,D
-        POP	DE
+        LD	A,D                     ; restore format choice
+        POP	DE                      ; restore drive id
         JP	Z,J7A17			; nope, format single sided
-        CP	3			; format parameter valid ?
+        CP	3			; format choice valid ?
         JP	NC,J7C8B		; nope, quit with BAD PARAMETER error
         CP	1
         JP	Z,J7A17			; choice 1, format single sided
@@ -993,257 +1002,261 @@ J7A1A:	JP	J7B00
 ?7A1D:	JP	J7C8B			; BAD PARAMETER error
 J7A20:	JP	J7C8B			; BAD PARAMETER error
 
-J7A23:	PUSH	DE
-        LD	C,0F8H
-        CALL	C7BCD			; initalize for disk i/o
-        POP	DE
-        PUSH	DE
-        CALL	C7BDC			; select drive and track 0
+; format single sided
+
+J7A23:	PUSH	DE                      ; store drive id
+        LD	C,0F8H                  ; media descriptor = 3.5" single sided
+        CALL	C7BCD			; setup for disk format
+        POP	DE                      ; restore drive id
+        PUSH	DE                      ; store drive id
+        CALL	C7BDC			; select drive and cylinder 0
         CALL	C7C08			; select side 0
 J7A31:	CALL	C7C8F			; format track
-        AND	0E5H
-        JR	Z,J7A3D
-        LD	A,0AH			; WRITE FAULT error
-        JP	J7C78			; error, select track 0 and quit with error
+        AND	0E5H			; ignore record not found, crc error, DRQ
+        JR	Z,J7A3D                 ; no errors and command finished, continue
+        LD	A,10			; WRITE FAULT error
+        JP	J7C78			; error, select cylinder 0 and quit with error
 
 J7A3D:	CALL	C7C25			; wait and update cylinder
-        CP	80
-J7A42:	JP	Z,J7A4B
+        CP	80                      ; finished all cylinders ?
+	JP	Z,J7A4B                 ; yep, continue
         CALL	C7C36			; select next cyclinder
-        JP	J7A31
+        JP	J7A31                   ; next cylinder
 
-J7A4B:	POP	DE
-        PUSH	DE
-        CALL	C7BDC			; select drive and track 0
+J7A4B:	POP	DE                      ; restore drive id
+        PUSH	DE                      ; store drive id
+        CALL	C7BDC			; select drive and cylinder 0
         CALL	C7C44			; setup bootsector with bootloader
-        LD	B,3BH
-        XOR	A
-J7A56:	CALL	C7C51			; clear
-        CALL	C7C51			; clear
+        LD	B,256-L7405
+        XOR	A                       ; fill byte = 0
+	CALL	C7C51			; clear (remaining bytes)
+        CALL	C7C51			; clear (remaining 256 bytes)
         LD	HL,19
-J7A5F:	LD	DE,($SECBUF)
+	LD	DE,($SECBUF)
         ADD	HL,DE
         EX	DE,HL
-        LD	HL,I7AF7
+        LD	HL,I7AF7                ; BPB for single side
         LD	BC,9
-        LDIR	
-        POP	DE
+        LDIR	                        ; update BPB (bios parameter block)
+        POP	DE                      ; restore drive id
         LD	A,D
-        PUSH	AF
-        LD	C,0F8H
-        LD	DE,0
+        PUSH	AF                      ; store drive id
+        LD	C,0F8H                  ; media descriptor = single sided 3.5"
+        LD	DE,0                    ; sector number = 0
         CALL	C7C62			; write sector
-        JP	C,J7C78			; select track 0 and quit with error
-        LD	DE,($SECBUF)
-        LD	B,0
-        XOR	A
+        JP	C,J7C78			; select cylinder 0 and quit with error
+        LD	DE,($SECBUF)            ; sector buffer
+        LD	B,0                     ; number of bytes = 256
+        XOR	A                       ; fill byte = 0
         CALL	C7C51			; clear
-        LD	DE,1
-        PUSH	DE
-J7A89:	POP	DE
-        POP	AF
-        PUSH	AF
-        PUSH	DE
-        LD	C,0F8H
+        LD	DE,1                    ; FAT sector number = 1
+        PUSH	DE                      ; store FAT sector number
+J7A89:	POP	DE                      ; restore FAT sector number
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        PUSH	DE                      ; store FAT sector number
+        LD	C,0F8H                  ; media descriptor = single sided 3.5"
         CALL	C7C62			; write sector
         JP	C,J7C77			; error, select track 0 and quit with error
-        POP	DE
-        INC	E
-        PUSH	DE
+        POP	DE                      ; restore FAT sector
+        INC	E                       ; update FAT sector number
+        PUSH	DE                      ; store FAT sector number
         LD	A,E
-        CP	0CH
-        JP	NZ,J7A89
-        POP	DE
-        POP	AF
-        PUSH	AF
+        CP	12                      ; finished all FAT sectors ?
+        JP	NZ,J7A89                ; next FAT sector
+        POP	DE                      ; restore FAT sector
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
         LD	D,A
-        CALL	C7BDC			; select drive and track 0
-        LD	A,0F8H
-        CALL	C7C56			; setup fat sector with special entries
-        POP	AF
-        PUSH	AF
-        LD	C,0F8H
-        LD	DE,1
+        CALL	C7BDC			; select drive and cylinder 0
+        LD	A,0F8H                  ; media descriptor = single sided 3.5"
+        CALL	C7C56			; setup 1st FAT sector
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        LD	C,0F8H                  ; media descriptor = single sided 3.5"
+        LD	DE,1                    ; sector number = 1st FAT sector 1st FAT
         CALL	C7C62			; write sector
-        JP	C,J7C78			; error, select track 0 and quit with error
-        POP	AF
-        PUSH	AF
-        LD	C,0F8H
-        LD	DE,3
+        JP	C,J7C78			; error, select cylinder 0 and quit with error
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        LD	C,0F8H                  ; media descriptor = single sided 3.5"
+        LD	DE,3                    ; sector number = 1st FAT sector, 2nd FAT
         CALL	C7C62			; write sector
-        JP	C,J7C78			; error, select track 0 and quit with error
-        POP	AF
-        PUSH	AF
+        JP	C,J7C78			; error, select cylinder 0 and quit with error
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
         LD	D,A
-        CALL	C7BDC			; select drive and track 0
-        LD	DE,0
-        PUSH	DE
-J7ACE:	POP	DE
-        POP	AF
-        PUSH	AF
-        PUSH	DE
-        LD	C,0F8H
+        CALL	C7BDC			; select drive and cylinder 0
+        LD	DE,0                    ; sector number = 0
+        PUSH	DE                      ; store sector number
+J7ACE:	POP	DE                      ; restore sector number
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        PUSH	DE                      ; store sector number
+        LD	C,0F8H                  ; media descriptor = single sided 3.5"
         CALL	C7C6C			; read sector
-        JP	C,J7C81			; error, select track 0 and quit with RECORD NOT FOUND error
-        POP	DE
+        JP	C,J7C81			; error, discard and select track 0 and quit with RECORD NOT FOUND error
+        POP	DE                      ; restore sector number
         LD	HL,8
         ADD	HL,DE
-        EX	DE,HL
-        PUSH	DE
+        EX	DE,HL                   ; sector number = sector number + 8
+        PUSH	DE                      ; store sector number
         LD	A,D
-        CP	02H
-        JP	NZ,J7ACE
+        CP	HIGH (720-8)            ; finished all sectors ?
+        JP	NZ,J7ACE                ; nope, next
         LD	A,E
-        CP	0C8H
-        JP	NZ,J7ACE
-        POP	DE
-        POP	AF
-        PUSH	AF
+        CP	LOW (720-8)             ; finished all sectors ?
+        JP	NZ,J7ACE                ; nope, next
+        POP	DE                      ; restore sector number
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
         LD	D,A
-        CALL	C7BDC			; select drive and track 0
-        JP	J7537
+        CALL	C7BDC			; select drive and cylinder 0
+        JP	J7537                   ; finish disk operation
 
-I7AF7:	DEFW	002D0H
+I7AF7:	DEFW	720
         DEFB	0F8H
         DEFW	2
         DEFW	9
         DEFW	1
 
-J7B00:	PUSH	DE
-        LD	C,0F9H
-        CALL	C7BCD			; initalize for disk i/o
-        POP	DE
-        PUSH	DE
-        CALL	C7BDC			; select drive and track 0
+; format double sided
+
+J7B00:	PUSH	DE                      ; store drive id
+        LD	C,0F9H                  ; media descriptor = double sided 3.5"
+        CALL	C7BCD			; setup for disk format
+        POP	DE                      ; restore drive id
+        PUSH	DE                      ; store drive id
+        CALL	C7BDC			; select drive and cylinder 0
         CALL	C7C08			; select side 0
 J7B0E:	CALL	C7C8F			; format track
-        AND	0E5H
-        JR	Z,J7B1A
-        LD	A,0AH			; WRITE FAULT error
-        JP	J7C78			; select track 0 and quit with error
+        AND	0E5H			; ignore record not found, crc error, DRQ
+        JR	Z,J7B1A                 ; no errors and command finished,
+        LD	A,10			; WRITE FAULT error
+        JP	J7C78			; select cylinder 0 and quit with error
 
 J7B1A:	CALL	C7C13			; select other side
         AND	A			; now side 1 ?
         JP	NZ,J7B0E		; yep, format side 1
         CALL	C7C25			; wait and update cylinder
-        CP	80
-        JP	Z,J7B2F
+        CP	80                      ; finished all cylinders ?
+        JP	Z,J7B2F                 ; yep, continue
         CALL	C7C36			; select next cylinder
-        JP	J7B0E
+        JP	J7B0E                   ; next cylinder
 
-J7B2F:	POP	DE
-        PUSH	DE
-        CALL	C7BDC			; select drive and track 0
+J7B2F:	POP	DE                      ; restore drive id
+        PUSH	DE                      ; store drive id
+        CALL	C7BDC			; select drive and cylinder 0
         CALL	C7C44			; setup bootsector with bootloader
-        LD	B,3BH
-        XOR	A
-        CALL	C7C51			; clear
-        CALL	C7C51			; clear
-        POP	DE
+        LD	B,256-L7405
+        XOR	A                       ; fill byte = 0
+	CALL	C7C51			; clear (remaining bytes)
+        CALL	C7C51			; clear (remaining 256 bytes)
+        POP	DE                      ; restore drive id
         LD	A,D
-        PUSH	AF
-        LD	C,0F9H
-        LD	DE,0
+        PUSH	AF                      ; store drive id
+        LD	C,0F9H                  ; media descriptor = double sided 3.5"
+        LD	DE,0                    ; sector number = 0
         CALL	C7C62			; write sector
-        JP	C,J7C78			; error, select track 0 and quit with error
-        LD	DE,($SECBUF)
-        LD	B,0
-        XOR	A
+        JP	C,J7C78			; error, select cylinder 0 and quit with error
+        LD	DE,($SECBUF)            ; sector buffer
+        LD	B,0                     ; number of bytes = 256
+        XOR	A                       ; fill byte = 0
         CALL	C7C51			; clear
-        LD	DE,1
-        PUSH	DE
-J7B5C:	POP	DE
-        POP	AF
-        PUSH	AF
-        PUSH	DE
-        LD	C,0F9H
+        LD	DE,1                    ; FAT sector number = 1
+        PUSH	DE                      ; store FAT sector number
+J7B5C:	POP	DE                      ; restore FAT sector number
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        PUSH	DE                      ; store FAT sector
+        LD	C,0F9H                  ; media descriptor = double sided 3.5"
         CALL	C7C62			; write sector
-        JP	C,J7C77			; error, select track 0 and quit with error
-        POP	DE
-        INC	E
-        PUSH	DE
+        JP	C,J7C77			; error, discard and select track 0 and quit with error
+        POP	DE                      ; restore FAT sector number
+        INC	E                       ; update FAT sector number
+        PUSH	DE                      ; store FAT sector number
         LD	A,E
-        CP	0EH	; 14 
-        JP	NZ,J7B5C
+        CP	14                      ; finished all FAT sectors ?
+        JP	NZ,J7B5C                ; nope, next FAT sector
         CALL	C7C20			; select side 0
-        POP	DE
-        POP	AF
-        PUSH	AF
+        POP	DE                      ; restore FAT sector number
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
         LD	D,A
-        CALL	C7BDC			; select drive and track 0
-        LD	A,0F9H
-        CALL	C7C56			; setup fat sector with special entries
-        POP	AF
-        PUSH	AF
-        LD	C,0F9H
-        LD	DE,1
+        CALL	C7BDC			; select drive and cylinder 0
+        LD	A,0F9H                  ; media descriptor = double sided 3.5"
+        CALL	C7C56			; setup 1st FAT sector
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        LD	C,0F9H                  ; media descriptor = double sided 3.5"
+        LD	DE,1                    ; sector number = 1st FAT sector of 1st FAT
         CALL	C7C62			; write sector
-        JP	C,J7C78			; error, select track 0 and quit with error
-        POP	AF
-        PUSH	AF
-        LD	C,0F9H
-        LD	DE,4
+        JP	C,J7C78			; error, select cylinder 0 and quit with error
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        LD	C,0F9H                  ; media descriptor = double sided 3.5"
+        LD	DE,4                    ; sector number = 1st FAT sector of 2nd FAT
         CALL	C7C62			; write sector
-        JP	C,J7C78			; error, select track 0 and quit with error
-        POP	AF
-        PUSH	AF
+        JP	C,J7C78			; error, select cylinder 0 and quit with error
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
         LD	D,A
-        CALL	C7BDC			; select drive and track 0
-        LD	DE,0
-        PUSH	DE
-J7BA4:	POP	DE
-        POP	AF
-        PUSH	AF
-        PUSH	DE
-        LD	C,0F9H
+        CALL	C7BDC			; select drive and cylinder 0
+        LD	DE,0                    ; sector number = 0
+        PUSH	DE                      ; store sector number
+J7BA4:	POP	DE                      ; restore sector number
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
+        PUSH	DE                      ; store sector number
+        LD	C,0F9H                  ; media descriptor = double sided 3.5"
         CALL	C7C6C			; read sector
-        JP	C,J7C81			; error, select track 0 and quit with RECORD NOT FOUND error
-        POP	DE
+        JP	C,J7C81			; error, discard and select track 0 and quit with RECORD NOT FOUND error
+        POP	DE                      ; restore sector number
         LD	HL,8
         ADD	HL,DE
-        EX	DE,HL
-        PUSH	DE
+        EX	DE,HL                   ; sector number = sector number + 8
+        PUSH	DE                      ; store sector number
         LD	A,D
-        CP	05H
-        JP	NZ,J7BA4
+        CP	HIGH (1440-8)           ; finished all sectors ?
+        JP	NZ,J7BA4                ; nope, next
         LD	A,E
-        CP	98H
-        JP	NZ,J7BA4
-        POP	DE
-        POP	AF
-        PUSH	AF
+        CP	LOW (1440-8)            ; finished all sectors ?
+        JP	NZ,J7BA4                ; nope, next
+        POP	DE                      ; restore sector number
+        POP	AF                      ; restore drive id
+        PUSH	AF                      ; store drive id
         LD	D,A
-        CALL	C7BDC			; select drive and track 0
-        JP	J7537
+        CALL	C7BDC			; select drive and cylinder 0
+        JP	J7537                   ; finish disk operation
 
-;	  Subroutine __________________________
+;	  Subroutine setup for disk format
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7BCD:	LD	A,D
-        LD	B,0
-        CALL	C76F8			; initialise for disk i/o
+C7BCD:	LD	A,D                     ; drive id
+        LD	B,0                     ; number of sectors = 0
+        CALL	C76F8			; setup for disk operation
         LD	A,10H			; OTHER error
-        JP	C,J7C77			; select track 0 and quit with error
-        CALL	GETWRK
+        JP	C,J7C77			; error, discard and select track 0 and quit with error
+        CALL	GETWRK                  ; ?? get pointer to driver workarea
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine select drive and cylinder 0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C7BDC:	LD	A,D
-        AND	A
-        PUSH	AF
-        JP	NZ,J7BF4
+        AND	A                       ; drive 0 ?
+        PUSH	AF                      ; store drive id
+        JP	NZ,J7BF4                ; nope, drive 1
         LD	A,(D7FFD)
         PUSH	AF
         AND	0FCH                    ; leave motor, leave in use led, reset disk change, select drive 0
         LD	(D7FFD),A
-        CALL	C7850			; select track 0
+        CALL	C7850			; select cylinder 0
         POP	AF
         LD	(D7FFD),A
-        POP	AF
+        POP	AF                      ; restore drive id
         RET
 
 J7BF4:	LD	A,(D7FFD)
@@ -1251,19 +1264,19 @@ J7BF4:	LD	A,(D7FFD)
         AND	0FCH
         OR	01H                     ; leave motor, leave in use led, reset disk change, select drive 1
         LD	(D7FFD),A
-        CALL	C7850			; select track 0
+        CALL	C7850			; select cylinder 0
         POP	AF
         LD	(D7FFD),A
-        POP	AF
+        POP	AF                      ; drive id
         RET
 
 ;	  Subroutine select side 0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7C08:	CALL	GETWRK
-        XOR	A
-        LD	(IX+7),A
+C7C08:	CALL	GETWRK                  ; get pointer to driver workarea
+        XOR	A                       ; side = 0
+        LD	(IX+7),A                ; update side
         LD	(D7FFC),A		; select side 0
         RET
 
@@ -1278,7 +1291,7 @@ C7C13:	LD	A,(D7FFC)
         LD	(D7FFC),A		; select side 1
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine select side 0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1286,7 +1299,7 @@ C7C20:	XOR	A
         LD	(D7FFC),A		; select side 0
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine wait and update cylinder
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1305,13 +1318,13 @@ J7C28:	DEC	HL
 ;	     Outputs ________________________
 
 C7C36:	CALL	C7817			; setup for next cylinder
-        LD	A,(D7FF8)
+        LD	A,(D7FF8)               ; read command status
         AND	91H			; drive ready and command ready ?
         RET	Z			; yep, quit
         LD	A,06H			; SEEK ERROR error
-        JP	J7C77			; select track 0 and quit with error
+        JP	J7C77			; discard and select track 0 and quit with error
 
-;	  Subroutine __________________________
+;	  Subroutine setup bootsector with bootloader
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1321,7 +1334,7 @@ C7C44:	LD	HL,I7405
         LDIR
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine clear
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1330,7 +1343,7 @@ C7C51:	LD	(DE),A
         DJNZ	C7C51
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine setup 1st FAT sector
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1347,37 +1360,37 @@ C7C56:	LD	DE,($SECBUF)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7C62:	LD	B,1
-        LD	HL,($SECBUF)
-        SCF	
-        CALL	DSKIO
+C7C62:	LD	B,1                     ; number sectors = 1
+        LD	HL,($SECBUF)            ; transfer address = sector buffer
+        SCF	                        ; operation = write
+        CALL	DSKIO                   ; disk operation
         RET
 
 ;	  Subroutine read sector (format)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7C6C:	LD	B,1 
-        LD	HL,($SECBUF)
-        SCF	
-        CCF	
-        CALL	DSKIO
+C7C6C:	LD	B,1                     ; number of sectors = 1
+        LD	HL,($SECBUF)            ; transfer address = sector buffer
+        SCF
+        CCF	                        ; operation = read
+        CALL	DSKIO                   ; disk operation
         RET
 
-J7C77:	POP	DE
-J7C78:	PUSH	AF
-        CALL	C7850			; select track 0
-        POP	AF
-        SCF	
-        JP	J7537
+J7C77:	POP	DE                      ; discard
+J7C78:	PUSH	AF                      ; store error
+        CALL	C7850			; select cylinder 0
+        POP	AF                      ; restore error
+        SCF	                        ; set error flag
+        JP	J7537                   ; finish disk operation
 
-J7C81:	POP	DE
-        CALL	C7850			; select track 0
-        LD	A,08H			; RECORD NOT FOUND error
-        SCF	
-        JP	J7537
+J7C81:	POP	DE                      ; discard
+        CALL	C7850			; select cylinder 0
+        LD	A,8			; RECORD NOT FOUND error
+        SCF	                        ; set error flag
+        JP	J7537                   ; finish disk operation
 
-J7C8B:	LD	A,0CH			; BAD PARAMETER error
+J7C8B:	LD	A,12			; BAD PARAMETER error
         SCF	
         RET
 
@@ -1387,16 +1400,16 @@ J7C8B:	LD	A,0CH			; BAD PARAMETER error
 
 C7C8F:	CALL	C7849			; wait for command ready
         LD	A,0F4H			; WRITE TRACK, 15 ms delay
-        LD	D,1
+        LD	D,1                     ; record = 1
         LD	HL,I7E4B
-        PUSH	HL
-        CALL	DISINT
+        PUSH	HL                      ; after this, finish
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
-        EX	(SP),HL
-        LD	C,4EH	; "N"
-        LD	B,50H	; "P"
+        EX	(SP),HL                 ; wait
+        LD	C,4EH
+        LD	B,80
 J7CA7:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1405,7 +1418,7 @@ J7CA7:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7CA7
         LD	C,00H
-        LD	B,0CH	; 12 
+        LD	B,12
 J7CB9:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1414,7 +1427,7 @@ J7CB9:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7CB9
         LD	C,0F6H
-        LD	B,03H	; 3 
+        LD	B,3
 J7CCB:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1431,8 +1444,8 @@ J7CDC:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7CDC
-        LD	C,4EH	; "N"
-        LD	B,1AH
+        LD	C,4EH
+        LD	B,26
 J7CEE:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1441,7 +1454,7 @@ J7CEE:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7CEE
 J7CFC:	LD	C,00H
-        LD	B,0CH	; 12 
+        LD	B,12
 J7D00:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1450,7 +1463,7 @@ J7D00:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7D00
         LD	C,0F5H
-        LD	B,03H	; 3 
+        LD	B,3
 J7D12:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1468,7 +1481,7 @@ J7D23:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7D23
         LD	A,(IX+7)
-        LD	C,A
+        LD	C,A                     ; cylinder
         INC	B
 J7D36:	LD	A,(D7FFF)
         ADD	A,A
@@ -1478,8 +1491,8 @@ J7D36:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7D36
         LD	A,(D7FFC)
-        AND	01H			; which side is selected 
-        LD	C,A
+        AND	01H
+        LD	C,A                     ; side
         INC	B
 J7D4B:	LD	A,(D7FFF)
         ADD	A,A
@@ -1488,7 +1501,7 @@ J7D4B:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7D4B
-        LD	C,D
+        LD	C,D                     ; record
         INC	B
 J7D5B:	LD	A,(D7FFF)
         ADD	A,A
@@ -1497,7 +1510,7 @@ J7D5B:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7D5B
-        LD	C,02H	; 2 
+        LD	C,2                     ; sector length id (512 bytes)
         INC	B
 J7D6C:	LD	A,(D7FFF)
         ADD	A,A
@@ -1515,8 +1528,8 @@ J7D7D:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7D7D
-        LD	C,4EH	; "N"
-        LD	B,18H
+        LD	C,4EH
+        LD	B,24
 J7D8F:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1525,7 +1538,7 @@ J7D8F:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7D8F
         LD	C,00H
-        LD	B,0CH	; 12 
+        LD	B,12
 J7DA1:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1534,7 +1547,7 @@ J7DA1:	LD	A,(D7FFF)
         LD	(D7FFB),A
         DJNZ	J7DA1
         LD	C,0F5H
-        LD	B,03H	; 3 
+        LD	B,3
 J7DB3:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1551,7 +1564,7 @@ J7DC4:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7DC4
-        LD	C,0E5H
+        LD	C,0E5H                  ; data
 J7DD4:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1559,7 +1572,7 @@ J7DD4:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7DD4
-        LD	C,0E5H
+        LD	C,0E5H                  ; data
 J7DE4:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1576,8 +1589,8 @@ J7DF5:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7DF5
-        LD	C,4EH	; "N"
-        LD	B,36H	; "6"
+        LD	C,4EH
+        LD	B,54
 J7E07:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1585,12 +1598,12 @@ J7E07:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7E07
-        INC	D
+        INC	D                       ; update record
         LD	A,D
-        CP	0AH	; 10 
-        JP	NZ,J7CFC
-        LD	C,4EH	; "N"
-        LD	B,00H
+        CP	9+1                     ; finished all records ?
+        JP	NZ,J7CFC                ; nope, next record
+        LD	C,4EH
+        LD	B,0
 J7E20:	LD	A,(D7FFF)
         ADD	A,A
         RET	P
@@ -1612,14 +1625,22 @@ J7E3C:	LD	A,(D7FFF)
         LD	A,C
         LD	(D7FFB),A
         DJNZ	J7E3C
-        POP	HL
+        POP	HL                      ; discard
 I7E4B:	EI	
-        CALL	ENAINT
-        LD	A,(D7FF8)
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D7FF8)               ; read command status
         RET
+
+;	  Subroutine OEMSTA
+;	     Inputs  ________________________
+;	     Outputs ________________________
 
 J7E53:	SCF	
         RET
+
+;	  Subroutine MTOFF
+;	     Inputs  ________________________
+;	     Outputs ________________________
 
 J7E55:	LD	A,3CH
         LD	(D7FFD),A		; motor off, not in use, reset disk change, select drive 0

@@ -197,10 +197,10 @@ DFFF7	EQU	0FFF7H
 DFFF8   EQU     0FFF8H
 DFFFF	EQU	0FFFFH
 
-        DEFB	"CD"
-        DEFW	C0336
-        DEFW	C1649
-        DEFW	C36D5
+        DEFB	"CD"			; subROM extension indentifier
+        DEFW	C0336			; subROM extension initialize
+        DEFW	C1649			; subROM extension BASIC statement handler
+        DEFW	C36D5			; subROM extension BASIC device handler
 
 
 ;	  Subroutine __________________________

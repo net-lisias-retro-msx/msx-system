@@ -113,12 +113,12 @@ EXTBIO	EQU	0FFCAH
 ; 2	11	b3 = ASPI support, b2 = multi target support
 ; 2	12	b3 = b2 target id, b2 = extend partition support, b1,b0 = host id (inverted)-4
 
-I.4000:	DEFB    "AB"
-        DEFW    C.456E
-        DEFW    C.5BBD
-        DEFW    0
-        DEFW    0
-        DEFS    6,0
+I.4000:	DEFB    "AB"			; ROM extension identifier
+        DEFW    C.456E			; ROM extension initialize
+        DEFW    C.5BBD			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 	JP	J$4D3B			; DSKIO entrypoint
 ?.4013:	JP	J$4E4F                  ; DSKCHG entrypoint
@@ -3039,7 +3039,7 @@ J$53FA:	EX	(SP),HL
 	PUSH	IX
 	PUSH	BC
 	PUSH	HL
-	LD	H,40H			; page 1
+	LD	H,HIGH 4000H		; page 1
 	JP	(IY)			; start code
 
 I$542D:	CALL	ENASLT			; select RAM in page 1
@@ -3050,7 +3050,7 @@ I$542D:	CALL	ENASLT			; select RAM in page 1
 	PUSH	HL
 	CALL	$DOSON			; select DOS kernel in page 1
 	LD	A,0
-	LD	H,40H
+	LD	H,HIGH 4000H
 	CALL	ENASLT			; select driver in page 1
 	POP	HL
 	POP	IX

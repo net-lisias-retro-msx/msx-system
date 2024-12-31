@@ -13,7 +13,7 @@
 	.Z80
 SNSMAT	EQU	0141H
 
-DSKBAS	EQU	4022H			; start disk basic
+BASENT	EQU	4022H			; start disk basic
 C.4D7D	EQU	4D7DH			; print string
 C.4DBB	EQU	4DBBH			; get pointer to SLTWRK entry
 C.5604	EQU	5604H			; allocate memory
@@ -1079,7 +1079,7 @@ LC058:	CALL	0
         JP	NZ,LC06A
 LC063:	LD	A,(LC0C4)
         AND	A
-        JP	Z,DSKBAS
+        JP	Z,BASENT
 LC06A:	LD	DE,LC079
         LD	C,009H
         CALL	BDOS

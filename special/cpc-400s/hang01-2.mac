@@ -50,12 +50,12 @@ SLTWRK	EQU	0FD09H
 ; +14	
 ; +15	
 
-        DEFB    "AB"
-        DEFW    C.8038                  ; initialization handler
-        DEFW    0                       ; CALL statement handler
-        DEFW    0                       ; device handler
-        DEFW    0                       ; ROM basic program
-        DEFS    6,0                     ; reserved
+        DEFB    "AB"			; ROM extension identifier
+        DEFW    C.8038			; ROM extension initialize
+        DEFW    0			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 	DEFS	8030H-$,0
 

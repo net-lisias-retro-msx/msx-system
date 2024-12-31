@@ -36,7 +36,7 @@ D$F342	EQU	0F342H	; ---L-
 D.F34D	EQU	0F34DH	; --SL-
 I$F355	EQU	0F355H	; ----I
 C$F365	EQU	0F365H	; -C---
-C$F368	EQU	0F368H	; -C---
+$DOSON	EQU	0F368H	; -C---
 C$F398	EQU	0F398H	; -C---
 D.F672	EQU	0F672H	; --SL-
 D.F674	EQU	0F674H	; --SL-
@@ -54,12 +54,12 @@ D$FD99	EQU	0FD99H	; ---L-
 I$FDEA	EQU	0FDEAH	; ----I
 I.FE00	EQU	0FE00H	; ----I
 
-I.4000:	DEFB    "AB"
-        DEFW    C.40EA
-        DEFW    0
-        DEFW    0
-        DEFW    0
-        DEFS    6,0
+I.4000:	DEFB    "AB"			; ROM extension identifier
+        DEFW    C.40EA			; ROM extension initialize
+        DEFW    0			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 	JP	J$4387			; DSKIO
 ?.4013:	JP	J$4464			; DSKCHG
@@ -1561,7 +1561,7 @@ C.48D9:	BIT	7,H
 	PUSH	IX
 	PUSH	BC
 	PUSH	HL
-	LD	H,40H	; "@"
+	LD	H,HIGH 4000H
 	JP	(IY)
 
 I$490F:	CALL	ENASLT
@@ -1571,11 +1571,9 @@ I$490F:	CALL	ENASLT
 	EI
 	PUSH	HL
 	LD	A,00H
-	LD	H,40H	; "@"
-	CALL	C$F368
-
+	LD	H,HIGH 4000H
+	CALL	$DOSON
 	CALL	ENASLT
-
 	POP	HL
 	POP	IX
 	EI

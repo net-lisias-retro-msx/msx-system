@@ -15,9 +15,9 @@
 MYSIZE	EQU	26
 SECLEN	EQU	512
 
-ENAKRN	EQU	0F368H
+$DOSON	EQU	0F368H
 BDOS	EQU	0F37DH
-DSKBAS	EQU	04022H
+BASENT	EQU	04022H
 
 ;
 I7405:
@@ -162,19 +162,19 @@ J74B4:	POP	DE
 J74B5:	EI	
         POP	DE
         PUSH	AF
-        LD	C,60			; diskchange counter, 1 second not diskchange
+        LD	C,60			; disk change counter, 1 second not disk change
         JR	NC,J74BE		; no error,
-        LD	C,0			; diskchange counter, disk change
+        LD	C,0			; disk change counter, disk change
 J74BE:	LD	(IX+0),240		; diskmotor counter, 4 seconds
         LD	A,D
         AND	A
         CALL	C7885			; Motor off both drives
         JR	NZ,J74CE
-        LD	(IX+1),C		; diskchange counter drive 0
+        LD	(IX+1),C		; disk change counter drive 0
         POP	AF
         RET	
 
-J74CE:	LD	(IX+2),C		; diskchange counter drive 1
+J74CE:	LD	(IX+2),C		; disk change counter drive 1
         POP	AF
         RET	
 
@@ -184,11 +184,11 @@ J74CE:	LD	(IX+2),C		; diskchange counter drive 1
 
 C74D3:	CALL	C7623			; select drive and cylinder
         RET	C			; error, quit
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI				; disable interrupts
         PUSH	HL
         LD	HL,ENAINT
-        EX	(SP),HL			; enable interrupts at end
+        EX	(SP),HL			; EXTBIO: broadcast interrupts enabled after this
         LD	A,H
         AND	A			; transfer from 08000H-0FFFFH ?
         JP	M,J7512			; yep, direct write
@@ -309,11 +309,11 @@ J7588:	CALL	C758E			; read sectors
 
 C758E:	CALL	C7623			; select drive and cylinder
         RET	C
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         PUSH	HL
         LD	HL,ENAINT
-        EX	(SP),HL
+        EX	(SP),HL                 ; EXTBIO: broadcast interrupts enabled
         LD	A,H
         AND	A
         JP	M,J75E8
@@ -684,12 +684,12 @@ I77BF:	PUSH	AF
         LD	(IX+6),A		; counter reached zero, last current motor on status both drives = OFF
 J77D4:	INC	HL
         LD	A,(HL)
-        AND	A			; drive 0 diskchange downcounter already zero ?
+        AND	A			; drive 0 disk change downcounter already zero ?
         JR	Z,J77DA			; yep, skip downcount
         DEC	(HL)			; nope, downcount
 J77DA:	INC	HL
         LD	A,(HL)
-        AND	A			; drive 1 diskchange downcounter already zero ?
+        AND	A			; drive 1 disk change downcounter already zero ?
         JR	Z,J77E0
         DEC	(HL)			; nope, downcount
 J77E0:	POP	AF
@@ -709,10 +709,10 @@ DSKCHG:	EI
         POP	HL
         AND	A			; drive 0 ?
         LD	B,(IX+2)
-        JR	NZ,J77F7		; nope, use diskchange counter drive 1
-        LD	B,(IX+1)		; yep, use diskchange counter drive 0
+        JR	NZ,J77F7		; nope, use disk change counter drive 1
+        LD	B,(IX+1)		; yep, use disk change counter drive 0
 J77F7:	INC	B
-        DEC	B			; diskchange counter reached zero ?
+        DEC	B			; disk change counter reached zero ?
         LD	B,1
         RET	NZ			; nope, return DISK UNCHANGED
         PUSH	BC
@@ -871,7 +871,7 @@ C78CC:	INC	H
 J78DC:	CP	8+1
         RET	C
         LD	(IX+14),1		; record = 1
-        BIT	6,D			; double sided media ?
+        BIT	6,D                     ; double sided media ?
         JR	Z,J78FA			; nope, to next cylinder
         LD	A,(IX+13)
         XOR	01H
@@ -1306,10 +1306,10 @@ S_RDSC:
         PUSH	BC
         CALL	GETSLT
 R3006:	LD	(R3060+1),A		; save driver slot
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT			; driver slot in page 2
         LD	A,(RAMAD1)
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT			; RAM in page 1
         POP	BC
         POP	DE
@@ -1348,11 +1348,11 @@ J7B87:	PUSH	HL
         PUSH	BC
         PUSH	AF
         LD	A,(RAMAD2)
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT			; restore RAM in page 2
-        CALL	ENAKRN			; restore kernel ROM in page 1
+        CALL	$DOSON			; restore kernel ROM in page 1
 R3060:	LD	A,0
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT			; restore driver ROM in page 1
         POP	AF
         POP	BC
@@ -1378,10 +1378,10 @@ S_WRSC:
         PUSH	BC
         CALL	GETSLT
 R1006:	LD	(R10AE+1),A		; save driver slot
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT			; driver slot in page 2
         LD	A,(RAMAD1)
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT			; RAM in slot 1
         POP	BC
         POP	DE
@@ -1464,11 +1464,11 @@ J7C41:	PUSH	HL
         PUSH	BC
         PUSH	AF
         LD	A,(RAMAD2)
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT
-        CALL	ENAKRN
+        CALL	$DOSON
 R10AE:	LD	A,0
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	AF
         POP	BC
@@ -1558,8 +1558,8 @@ J7CCB:	XOR	A
         ADD	HL,DE
         PUSH	HL
         POP	IX
-        CALL	DISINT
-        DI				; disable interrupts
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+        DI
 J7CE5:	LD	C,(IY+10)		; cylinder
         LD	A,(IY+7)		; physical drive
         LD	(IX+11),A
@@ -1599,7 +1599,7 @@ J7D2E:	POP	BC
         POP	HL
 J7D30:	PUSH	AF
         EI	
-        CALL	ENAINT			; enable interrupts
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         CALL	C7885			; Motor off both drives
         POP	AF
         JP	J7DE2			; adjust errorcode and quit
@@ -1943,7 +1943,7 @@ CC058:	CALL	0
         JP	NZ,JC06A
 JC063:	LD	A,(DC0C4)
         AND	A
-        JP	Z,DSKBAS
+        JP	Z,BASENT
 JC06A:	LD	DE,IC079
         LD	C,09H
         CALL	BDOS

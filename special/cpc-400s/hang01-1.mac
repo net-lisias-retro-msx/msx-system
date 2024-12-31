@@ -123,12 +123,12 @@ H.SCRE	EQU	0FFC0H	; --S--
 RG8SAV	EQU	0FFE7H	; --SL-
 RG9SAV	EQU	0FFE8H	; --SL-
 
-        DEFB    "AB"
-        DEFW    C.4244                  ; initialization handler
-        DEFW    C.43C2                  ; CALL statement handler
-        DEFW    0                       ; device handler
-        DEFW    0                       ; ROM basic program
-        DEFS    6,0                     ; reserved
+        DEFB    "AB"			; ROM extension identifier
+        DEFW    C.4244			; ROM extension initialize
+        DEFW    C.43C2			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 ?.4010:	DEFB	30H,02H
 

@@ -406,14 +406,12 @@ DFFFF	EQU	0FFFFH
         INCLUDE	DISK.INC
 
 
-        DEFB	"AB"
-        DEFW	L403C			; Init routine (only switches back to bank 0)
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	L403C			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
         DEFS	0403CH-$,0
 

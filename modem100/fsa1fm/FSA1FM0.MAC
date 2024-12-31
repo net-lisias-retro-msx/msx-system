@@ -164,12 +164,12 @@ RG8SAV	EQU	0FFE7H	; ---L-
 I$FFFF	EQU	0FFFFH	; ----I
 
 
-?.4000:	DEFB	"AB"
-        DEFW	J.407F                  ; init handler
-        DEFW	J.406A                  ; CALL statement handler
-        DEFW	J.4071                  ; BASIC device handler
-        DEFW	0                       ; BASIC program
-        DEFS	6,0
+?.4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW	J.407F			; ROM extension initialize
+        DEFW	J.406A			; ROM extension BASIC statement handler
+        DEFW	J.4071			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ?.4010:	DEFB	"JWrite EXTEND   "
 

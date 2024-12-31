@@ -43,7 +43,7 @@ L7FF9	EQU	07FF9H		; TDR, b0 = Terminate Count
                                 ;      b3 = enable SB
                                 ;      b4 = C4 output (force READY high)
                                 ;      b5 = enable C4
-                                ;      b4 = C6 output (not connected)
+                                ;      b4 = C6 output (in USE led ?)
                                 ;      b5 = enable C6
 L7FFA	EQU	07FFAH		; MSR, Statusport FDC
 L7FFB	EQU	07FFBH		; DAT, Dataport FDC
@@ -57,7 +57,7 @@ LBFFB	EQU	L7FFB+04000H
 BDOS	EQU	0F37DH
 BASENT	EQU	04022H
 DOSLOD	EQU	00100H
-ENAKRN	EQU	0F368H
+$DOSON	EQU	0F368H
 
         ORG	7405H
 
@@ -228,10 +228,10 @@ J$74CC:	POP	AF
 
 C$74D7:	CALL	C.7627				; initialise for disk i/o
         RET	C
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         PUSH	HL
-        LD	HL,ENAINT
+        LD	HL,ENAINT               ; after this, EXTBIO: broadcast interrupts enabled
         EX	(SP),HL
         LD	A,H
         AND	A				; transfer page 2/3 ?
@@ -263,7 +263,7 @@ C$74D7:	CALL	C.7627				; initialise for disk i/o
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.750D:	CALL	C.78A2				; READY input from diskdrive
+C.750D:	CALL	C.78A2				; READY input = READY FDD
         CALL	C$7521				; write sector
         JP	J.75E6
 
@@ -289,9 +289,9 @@ J$7523:	PUSH	HL
         LD	(IX+10),45H			; WRITE DATA, MFM, no multi track
         LD	B,9
         CALL	C.7954				; start FDC command
-        LD	DE,L7FFA
-        LD	B,00H
-J.753C:	LD	A,(DE)
+        LD	DE,L7FFA                        ; FDC status register
+        LD	B,0                             ; 256 bytes
+J.753C:	LD	A,(DE)                          ; read FDC status register
         ADD	A,A				; ready to receive data ?
         JP	NC,J.753C			; nope, wait
         ADD	A,A
@@ -300,7 +300,7 @@ J.753C:	LD	A,(DE)
         LD	(L7FFB),A
         INC	HL
         DJNZ	J.753C
-J.754A:	LD	A,(DE)
+J.754A:	LD	A,(DE)                          ; read FDC status register
         ADD	A,A				; ready to receive data ?
         JP	NC,J.754A			; nope, wait
         ADD	A,A
@@ -311,7 +311,7 @@ J.754A:	LD	A,(DE)
         DJNZ	J.754A
         POP	BC
         POP	BC
-I$755A:	CALL	C.79CF				; terminate FDC transfer
+I$755A:	CALL	C.79CF				; terminate data transfer with FDC
         CALL	C.79AE				; get command status
         POP	BC
         POP	DE
@@ -349,10 +349,10 @@ J$758C:	CALL	C.7592				; do dskio
 
 C.7592:	CALL	C.7627				; initialise for disk i/o
         RET	C
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         PUSH	HL
-        LD	HL,ENAINT
+        LD	HL,ENAINT               ; after this, EXTBIO: broadcast interrupts enabled
         EX	(SP),HL
         LD	A,H
         AND	A
@@ -393,7 +393,7 @@ J$75D2:	CALL	C.75D8				; verify sector (READY from drive)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.75D8:	CALL	C.78A2				; READY input from diskdrive
+C.75D8:	CALL	C.78A2				; READY input = READY FDD
         CALL	C.7602				; read or verify sector
         JR	J.75E6
 
@@ -401,10 +401,10 @@ C.75D8:	CALL	C.78A2				; READY input from diskdrive
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.75E0:	CALL	C.78A2				; READY input from diskdrive
+C.75E0:	CALL	C.78A2				; READY input = READY FDD
         CALL	C.7602				; read or verify sector
 J.75E6:	PUSH	AF
-        CALL	C.78A8				; READY input high (not from diskdrive)
+        CALL	C.78A8				; READY input = READY forced
         POP	AF
         RET	
 
@@ -535,7 +535,7 @@ J$76C3:	LD	A,C
         RRCA	
         AND	0C0H
         OR	D
-        LD	D,A
+        LD	D,A                             ; update media flags
         DI	
         LD	A,(IX+6)			; current motor on status
         OR	H
@@ -546,10 +546,10 @@ J$76C3:	LD	A,C
         LD	(IX+0),0FFH
         EI	
         LD	C,L
-        CALL	C.78A2				; READY input from diskdrive
+        CALL	C.78A2				; READY input = READY FDD
         CALL	C.7711				; sense device
         PUSH	AF
-        CALL	C.78A8				; READY input high (not from diskdrive)
+        CALL	C.78A8				; READY input = READY forced
         POP	AF
         JR	C,J$770D
         BIT	6,A
@@ -796,20 +796,20 @@ I$7867:	DEFB	13,10
 OEMSTA:	SCF	
         RET	
 
-;	  Subroutine __________________________
+;	  Subroutine READY input = READY FDD
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.78A2:	LD	A,20H
-        LD	(L7FF9),A			; enable C4, C4=0 (READY from drive)
+C.78A2:	LD	A,20H                           ; enable C4, C4=0 (READY from drive)
+        LD	(L7FF9),A			; write TDR
         RET	
 
-;	  Subroutine __________________________
+;	  Subroutine READY input = READY forced
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.78A8:	LD	A,30H
-        LD	(L7FF9),A			; enable C4, C4=1 (force READY high)
+C.78A8:	LD	A,30H                           ; enable C4, C4=1 (READY forced)
+        LD	(L7FF9),A			; write TDR
         RET	
 
 ;	  Subroutine __________________________
@@ -842,16 +842,16 @@ C.78BA:	PUSH	HL
         LD	(IX+10),46H			; READ DATA, MFM, no multi track, do not skip DELETED DATA MARK
         LD	B,9
         CALL	C.7954				; start FDC command
-        LD	DE,L7FFA
-        LD	B,0
-J.78D3:	LD	A,(DE)
+        LD	DE,L7FFA                        ; FDC status register
+        LD	B,0                             ; 256 bytes
+J.78D3:	LD	A,(DE)                          ; read FDC status register
         ADD	A,A				; ready to send data ?
         JP	NC,J.78D3			; nope, wait
         ADD	A,A
         RET	P				; no more data, quit
 J$78DA:	LD	A,(L7FFB)
         DJNZ	J.78D3
-J.78DF:	LD	A,(DE)
+J.78DF:	LD	A,(DE)                          ; read FDC status register
         ADD	A,A				; ready to send data ?
         JP	NC,J.78DF			; nope, wait
         ADD	A,A
@@ -860,7 +860,7 @@ J.78DF:	LD	A,(DE)
         DJNZ	J.78DF
         POP	BC
         POP	BC
-I$78ED:	CALL	C.79CF				; terminate FDC transfer
+I$78ED:	CALL	C.79CF				; terminate data transfer with FDC
         CALL	C.79AE				; get command status
         POP	BC
         POP	DE
@@ -883,8 +883,8 @@ J$78FD:	LD	(IX+14),A			; next sector
 J$7907:	CP	8+1
         RET	C
         LD	(IX+14),1			; sector 1
-        BIT	6,D				; single sided ?
-        JR	Z,J$7925			; yep, next track
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J$7925		; yep, next cylinder
         LD	A,(IX+13)
         XOR	01H
         LD	(IX+13),A			; flip head
@@ -935,7 +935,7 @@ J$794C:	DEC	BC
 
 C.7954:	PUSH	HL
         LD	HL,2000
-J$7958:	LD	A,(L7FFA)
+J$7958:	LD	A,(L7FFA)                       ; read FDC status register
         AND	10H				; FDC busy ?
         JR	Z,J$7967			; nope, go
         DEC	HL
@@ -954,7 +954,7 @@ J$7967:	PUSH	DE
         POP	HL
         POP	IX
         POP	DE
-J.7975:	LD	A,(L7FFA)
+J.7975:	LD	A,(L7FFA)                       ; read FDC status register
         AND	0C0H
         CP	80H				; ready to receive ?
         JR	NZ,J.7975			; nope, wait
@@ -970,19 +970,19 @@ J.7975:	LD	A,(L7FFA)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.7988:	LD	A,(L7FFA)
+C.7988:	LD	A,(L7FFA)                       ; read FDC status register
         AND	10H				; FDC busy ?
         JR	NZ,C.7988			; yep, wait
-J$798F:	CALL	C$799E				; sense interrupt status
-        LD	A,(IX+19)
-        BIT	5,A				; seek completed ?
+J$798F:	CALL	C$799E				; execute sense interrupt status command and get results
+        LD	A,(IX+19)                       ; ST0
+        BIT	5,A				; seek end ?
         JR	Z,J$798F			; nope, wait
-        AND	0C0H				; terminated normally ?
-        RET	Z				; yep, quit
+        AND	0C0H				; interrupt code
+        RET	Z				; normal command termination, quit
         SCF					; quit with error
         RET	
 
-;	  Subroutine __________________________
+;	  Subroutine execute sense interrupt status command and get results
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1000,7 +1000,7 @@ C$799E:	PUSH	BC
 ;	     Outputs ________________________
 
 C.79AE:	PUSH	IX
-J.79B0:	LD	A,(L7FFA)
+J.79B0:	LD	A,(L7FFA)                       ; read FDC status register
         ADD	A,A				; ready to send ?
         JR	NC,J.79B0			; nope, wait
         JP	P,J$79C3			; no more data, quit
@@ -1023,7 +1023,7 @@ J$79C9:	DEC	BC
         JR	NZ,J$79C9
         RET	
 
-;	  Subroutine terminate FDC transfer
+;	  Subroutine terminate data transfer with FDC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1062,9 +1062,9 @@ C$79EE:	PUSH	HL
         LD	(IX+10),46H			; READ DATA, MFM, no multi track, do not skip DELETED DATA MARK
         LD	B,9
         CALL	C.7954				; start FDC command
-        LD	DE,L7FFA
-        LD	B,0
-J.7A07:	LD	A,(DE)
+        LD	DE,L7FFA                        ; FDC status register
+        LD	B,0                             ; 256 bytes
+J.7A07:	LD	A,(DE)                          ; read FDC status register
         ADD	A,A				; ready to send ?
         JP	NC,J.7A07			; nope, wait
         ADD	A,A
@@ -1073,7 +1073,7 @@ J.7A07:	LD	A,(DE)
         LD	(HL),A
         INC	HL
         DJNZ	J.7A07
-J.7A15:	LD	A,(DE)
+J.7A15:	LD	A,(DE)                          ; read FDC status register
         ADD	A,A				; ready to send ?
         JP	NC,J.7A15			; nope, wait
         ADD	A,A
@@ -1084,7 +1084,7 @@ J.7A15:	LD	A,(DE)
         DJNZ	J.7A15
         POP	BC
         POP	BC
-I$7A25:	CALL	C.79CF				; terminate FDC transfer
+I$7A25:	CALL	C.79CF				; terminate data transfer with FDC
         CALL	C.79AE				; get command status
         POP	BC
         POP	DE
@@ -1309,10 +1309,10 @@ I$7B5B:
         PUSH	BC
         CALL	GETSLT
         LD	(R0060+1),A
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT
         LD	A,(RAMAD1)
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	BC
         POP	DE
@@ -1323,11 +1323,11 @@ J$7B74:	DEC	HL
         INC	HL
         JP	M,R0051
         LD	E,11
-J$7B7E:	LD	A,20H
-        LD	(LBFF9),A			; READY from drive
+J$7B7E:	LD	A,20H                           ; enable C4, C4=0 (READY from drive)
+        LD	(LBFF9),A			; write TDR
         CALL	C$79EE-C.78F7+L_RDIO		; read sector
-        LD	A,30H
-        LD	(LBFF9),A			; force READY high
+        LD	A,30H                           ; enable C4, C4=1 (READY forced)
+        LD	(LBFF9),A			; write TDR
         LD	A,(IX+19)
         AND	0C8H				; interrupt code + not ready
         JR	NZ,J$7B9A			; not terminated normally or not ready,
@@ -1351,11 +1351,11 @@ R0051:	PUSH	HL
         PUSH	BC
         PUSH	AF
         LD	A,(RAMAD2)
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT
-        CALL	ENAKRN
+        CALL	$DOSON
 R0060:	LD	A,0
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	AF
         POP	BC
@@ -1378,10 +1378,10 @@ I$7BC7:
         PUSH	BC
         CALL	GETSLT
         LD	(W00AE+1),A
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT
         LD	A,(RAMAD1)
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	BC
         POP	DE
@@ -1395,8 +1395,8 @@ J$7BE0:	DEC	HL
 J$7BEA:	PUSH	HL
         PUSH	DE
         PUSH	BC
-        LD	A,20H
-        LD	(LBFF9),A			; READY from drive
+        LD	A,20H                           ; enable C4, C4=0 (READY from drive)
+        LD	(LBFF9),A			; write TDR
         LD	DE,W005F
         PUSH	DE
         LD	DE,I.79C6-C.78F7+L_WRIO		; wait 16.5 ms
@@ -1426,9 +1426,9 @@ W004F:	LD	A,(DE)
         DJNZ	W004F
         POP	BC
         POP	BC
-W005F:	CALL	C.79CF-C.78F7+L_WRIO		; terminate FDC transfer
-        LD	A,30H
-        LD	(LBFF9),A			; force READY high
+W005F:	CALL	C.79CF-C.78F7+L_WRIO		; terminate data transfer with FDC
+        LD	A,30H                           ; enable C4, C4=1 (READY forced)
+        LD	(LBFF9),A			; write TDR
         CALL	C.79AE-C.78F7+L_WRIO		; get command status
         POP	BC
         POP	DE
@@ -1464,11 +1464,11 @@ W009F:	PUSH	HL
         PUSH	BC
         PUSH	AF
         LD	A,(RAMAD2)
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT
-        CALL	ENAKRN
+        CALL	$DOSON
 W00AE:	LD	A,0
-        LD	H,40H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	AF
         POP	BC
@@ -1557,7 +1557,7 @@ J$7CF5:	XOR	A
         ADD	HL,DE
         PUSH	HL
         POP	IX
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
 J$7D0F:	LD	C,(IY+10)
         LD	A,(IY+7)
@@ -1597,7 +1597,7 @@ J$7D55:	POP	BC
         POP	HL
 J.7D57:	PUSH	AF
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         LD	A,04H
         LD	(L7FF8),A			; motor off, disable IRQ/DRQ, enable FDC, drive 0
         CALL	C.78B4				; C6=1 (?? In Use LED off)
@@ -1796,7 +1796,7 @@ J.7E6A:	DEFB	04DH				; FORMAT MFM
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.7E79:	CALL	C.78A2				; READY input from diskdrive
+C.7E79:	CALL	C.78A2				; READY input = READY FDD
         LD	A,(IY+7)
         LD	(IX+11),A			; physical drive + head
         CALL	C.7711				; sense device
@@ -1825,8 +1825,8 @@ C.7E79:	CALL	C.78A2				; READY input from diskdrive
         LD	BC,I.79C6
         PUSH	BC				; wait 16.5 ms
         LD	B,9*4
-        LD	DE,L7FFA
-J.7EB9:	LD	A,(DE)
+        LD	DE,L7FFA                        ; FDC status register
+J.7EB9:	LD	A,(DE)                          ; read FDC status register
         ADD	A,A				; ready to receive data ?
         JP	NC,J.7EB9			; nope, wait
         ADD	A,A
@@ -1837,9 +1837,9 @@ J.7EB9:	LD	A,(DE)
         DJNZ	J.7EB9
         POP	BC
         POP	BC
-I$7EC9:	CALL	C.79CF				; terminate FDC transfer
+I$7EC9:	CALL	C.79CF				; terminate data transfer with FDC
         CALL	C.79AE				; get command status
-        CALL	C.78A8				; READY input high (not from diskdrive)
+        CALL	C.78A8				; READY input = READY forced
         LD	A,(IX+19)
         AND	0C0H				; terminated normally ?
         RET	Z				; yep, quit
@@ -1858,7 +1858,7 @@ I$7EC9:	CALL	C.79CF				; terminate FDC transfer
         LD	A,10H
         RET	
 
-J$7EF1:	CALL	C.78A8				; READY input high (not from diskdrive)
+J$7EF1:	CALL	C.78A8				; READY input = READY forced
         LD	A,02H
         RET	
 

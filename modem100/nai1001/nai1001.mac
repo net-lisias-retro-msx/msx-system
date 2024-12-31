@@ -126,12 +126,12 @@ D$7EE9	EQU	7EE9H			; UNUSED
 
 
 
-	DEFB	"AB"
-	DEFW	C.4022
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFS	6,0
+	DEFB	"AB"			; ROM extension identifier
+	DEFW	C.4022			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ;	  Subroutine interrupt handler
 ;	     Inputs  ________________________

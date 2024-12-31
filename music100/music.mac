@@ -210,12 +210,12 @@ Q	ASET	"&D"
         ENDM
 
 
-D4000:	DEFB	"AB"
-        DEFW	0                       ; no INIT
-        DEFW	I4082                   ; CALL statement handler
-        DEFW	0                       ; no DEVICE
-        DEFW	0                       ; no BASIC program
-        DEFS	6,0
+D4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW	0			; ROM extension initialize
+        DEFW	I4082			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ?4010:  DEFS	8,0
 

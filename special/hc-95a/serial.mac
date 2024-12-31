@@ -80,12 +80,12 @@ RG9SAV	EQU	0FFE8H
 
 D.7FFD	EQU	7FFDH
 
-        DEFB	"AB"
-        DEFW	J51F5			; ROM init
-        DEFW	J5A6D			; ROM call statement handler
-        DEFW	J5B23			; ROM device handler
-        DEFW	0			; ROM basic program
-        DEFS	6,0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	J51F5			; ROM extension initialize
+        DEFW	J5A6D			; ROM extension BASIC statement handler
+        DEFW	J5B23			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ?4010:	DEFB	010H			; RS232 has CD detect
         DEFB	0			; RS232 version 1

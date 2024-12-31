@@ -129,12 +129,12 @@ H.NEWS  EQU     0FF3EH
 EXTBIO  EQU     0FFCAH
 DISINT  EQU     0FFCFH
 
-D4000:  DEFB    "AB"
-        DEFW    J409F           ; INIT
-        DEFW    J4161           ; STATEMENT
-        DEFW    J424E           ; DEVICE
-        DEFW    0               ; BASIC
-        DEFS    6,0
+D4000:  DEFB    "AB"			; ROM extension identifier
+        DEFW    J409F			; ROM extension initialize
+        DEFW    J4161			; ROM extension BASIC statement handler
+        DEFW    J424E			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 ;
 ; BIOS table for RS232

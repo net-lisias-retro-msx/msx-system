@@ -406,8 +406,8 @@ I.FFEA	EQU	0FFEAH	; ----I
 I.FFFE	EQU	0FFFEH	; ----I
 D.FFFF	EQU	0FFFFH	; --SLI
 ;
-I$4000:	DEFB	"AB"
-	DEFW	C.4106
+I$4000:	DEFB	"AB"			; ROM extension identifier
+	DEFW	C.4106			; ROM extension initialize
 	DEFB	0,0,0,0,0,0,0,0,0,0,0,0
 
 	JP	J$60EB

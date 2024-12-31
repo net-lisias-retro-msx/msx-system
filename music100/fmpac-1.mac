@@ -254,13 +254,12 @@ I$FFF4	EQU	0FFF4H	; ----I
 I.FFF6	EQU	0FFF6H	; ----I
 C.FFFF	EQU	0FFFFH	; -C--I
 
-I.4000:	DEFB	"AB"
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
-
-        DEFS	6,0
+I.4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW	0			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
         DEFS	8,0
 

@@ -261,10 +261,10 @@ I$FFF8	EQU	0FFF8H	; ----I
 I$FFFD	EQU	0FFFDH	; ----I
 D.FFFF	EQU	0FFFFH	; --SLI
 
-        DEFB    "CD"
-        DEFW    C.0336                  ; INIT
-        DEFW    C.1649                  ; CALL statement
-        DEFW    C.36D5                  ; BASIC DEVICE
+        DEFB    "CD"			; subROM extension indentifier
+        DEFW    C.0336			; subROM extension initialize
+        DEFW    C.1649			; subROM extension BASIC statement handler
+        DEFW    C.36D5			; subROM extension BASIC device handler
 
         JP      C.1D32
 

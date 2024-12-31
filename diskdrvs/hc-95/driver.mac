@@ -11,6 +11,7 @@
 ; Recreation NOT permitted without authorisation of the copyright holder(s)
 ; Driver
 
+BASENT          equ     4022H
 MYSIZE          equ     8
 SECLEN          equ     512
 
@@ -195,7 +196,7 @@ J74BA:  LD      HL,I74F3
 J74CC:  POP     DE
         PUSH    AF
         EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         LD      C,60
         JR      NC,J74D8
         LD      C,0
@@ -247,7 +248,7 @@ J750E:  POP     AF
 
 C7511:  CALL    C76F4                   ; initialize for disk i/o
         RET     C
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
 J7519:  LD      A,L
         ADD     A,LOW (SECLEN-1)
@@ -308,7 +309,7 @@ J756D:  LD      A,(BC)
 I7579:  POP     BC
         POP     DE
         POP     HL
-        LD      A,(D7FF8)
+        LD      A,(D7FF8)               ; read command status
         AND     5CH
         RET     Z
         PUSH    AF
@@ -345,13 +346,13 @@ J75B0:  LD      A,(HL)
         LD      A,E
         OR      D                       ; waited long enough ?
         JP      NZ,J75B0                ; nope,
-        CALL    C7949                   ; terminate FDC command and wait for FDC ready
+        CALL    C7949                   ; terminate FDC command and wait for FDC command to finish ready
 J75C1:  LD      A,2
         SCF
         RET                             ; quit with NOT READY error
 
-J75C5:  LD      A,(D7FF8)
-        CALL    C7949                   ; terminate FDC command and wait for FDC ready
+J75C5:  LD      A,(D7FF8)               ; read command status
+        CALL    C7949                   ; terminate FDC command and wait for FDC command to finish ready
         BIT     4,A                     ; record not found bit set ?
         JR      NZ,J75C1                ; yep, quit with not ready error
         XOR     A
@@ -416,10 +417,10 @@ J7628:  LD      A,(BC)
 I762E:  POP     BC
         POP     DE
         POP     HL
-        LD      A,(D7FF8)
+        LD      A,(D7FF8)               ; read command status
         AND     1CH                     ; ignore not ready, write protect, record type, data request and busy bits
         RET     Z                       ; no error bits set, quit with OK
-        CALL    C7949                   ; terminate FDC command and wait for FDC ready
+        CALL    C7949                   ; terminate FDC command and wait for FDC command to finish ready
         LD      A,10
         SCF
         RET                             ; quit with WRITE FAULT error
@@ -433,7 +434,7 @@ J763E:  CALL    C7644
 
 C7644:  CALL    C76F4                   ; initialize for disk i/o
         RET     C
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
 J764C:  LD      A,L
         ADD     A,LOW (SECLEN-1)
@@ -516,7 +517,7 @@ J76C5:  LD      (HL),A
 I76CA:  POP     BC
         POP     DE
         POP     HL
-        LD      A,(D7FF8)
+        LD      A,(D7FF8)               ; read command status
         AND     1CH
         RET     Z
         PUSH    AF
@@ -536,7 +537,7 @@ I76CA:  POP     BC
         LD      A,12
         RET                             ; quit with OTHER error
 
-J76ED:  CALL    C7949                   ; terminate FDC command and wait for FDC ready
+J76ED:  CALL    C7949                   ; terminate FDC command and wait for FDC command to finish ready
         LD      A,2
         SCF
         RET                             ; quit with NOT READY error
@@ -601,7 +602,7 @@ J7742:  SLA     A
         LD      D,A
         SET     0,A                     ; drive 0 motor on
         SET     1,A                     ; drive 1 motor on
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD      (D7FFC),A
         LD      A,(IX+0)
@@ -658,7 +659,7 @@ I77AD:  POP     AF
         LD      (D7FFA),A               ; restore sector register
         POP     BC
         POP     DE
-        LD      A,(D7FF8)
+        LD      A,(D7FF8)               ; read command status
         AND     18H                     ; Record not found or CRC error ?
         LD      E,7
         JR      Z,J77BE                 ; nope, 7 tries
@@ -701,9 +702,9 @@ J77F5:  LD      A,H
         LD      A,10H
         LD      (D7FFC),A               ; drives disabled, side 0, drive 0, drive 1 motor off, drive 0 motor off
         EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         CALL    PROMPT
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         POP     AF
         POP     BC
@@ -791,7 +792,7 @@ J789B:  LD      (D7FF8),A               ; execute FDC command
 ;            Inputs  ________________________
 ;            Outputs ________________________
 
-C78A6:  LD      A,(D7FF8)
+C78A6:  LD      A,(D7FF8)               ; read command status
         RRA
         JR      C,C78A6
         RET
@@ -879,7 +880,7 @@ C7911:  PUSH    BC
         CALL    C795D                   ; wait ??
         LD      A,(0)
         LD      A,(0)
-J7923:  LD      A,(D7FF8)
+J7923:  LD      A,(D7FF8)               ; read command status
         BIT     1,A                     ; at INDEX MARK ?
         JR      Z,J7931                 ; nope,
         DEC     BC
@@ -888,7 +889,7 @@ J7923:  LD      A,(D7FF8)
         JR      NZ,J7923                ; wait
         JR      J793D
 
-J7931:  LD      A,(D7FF8)
+J7931:  LD      A,(D7FF8)               ; read command status
         BIT     1,A                     ; at INDEX MARK ?
         JR      NZ,J793D                ; yep, then drive must be ready, quit
         DEC     BC
@@ -903,7 +904,7 @@ J793D:  POP     BC
 ;            Outputs ________________________
 
 C793F:  LD      A,(D7FFA)
-        CALL    C7949                   ; terminate FDC command and wait for FDC ready
+        CALL    C7949                   ; terminate FDC command and wait for FDC command to finish ready
         LD      (D7FFA),A
         RET
 
@@ -987,7 +988,7 @@ J79A3:  LD      A,58H                   ; STEP-IN, update track register, no hea
         BIT     6,A                     ; Z80 mode ?
         JR      Z,J79C4                 ; yep,
         ADD     HL,HL
-J79C4:  LD      A,(D7FF8)
+J79C4:  LD      A,(D7FF8)               ; read command status
         RRA
         RET     NC
         EX      (SP),HL
@@ -1015,7 +1016,7 @@ DRIVES: PUSH    BC
         BIT     6,A                     ; Z80 mode ?
         JR      Z,J79FA                 ; yep,
         ADD     HL,HL
-J79FA:  LD      A,(D7FF8)
+J79FA:  LD      A,(D7FF8)               ; read command status
         RRA
         JR      NC,J7A09
         EX      (SP),HL
@@ -1166,7 +1167,7 @@ DSKFMT: DI
         LD      A,0EH   ; 14 
         SCF
         EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         RET
 
 J7B08:  POP     AF
@@ -1494,7 +1495,7 @@ C7D4D:  CALL    C78A6                   ; wait for command ready
         LD      HL,I7EF1
         PUSH    HL
         LD      L,(IY+5)
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD      A,0F0H                  ; WRITE TRACK, no delay
         LD      (D7FF8),A               ; execute FDC command
@@ -1704,7 +1705,7 @@ J7EDF:  LD      A,(D7FFC)
         DEC     L
         JR      NZ,J7EDF
         POP     HL
-I7EF1:  LD      A,(D7FF8)
+I7EF1:  LD      A,(D7FF8)               ; read command status
         RET
 
 ;         Subroutine __________________________
@@ -1777,7 +1778,7 @@ SetRomPage:     call    0
                 jp      nz,DiskBootError
 OpenDosError:   ld      a,(StartFlag)
                 and     a                       ; Startup ?
-                jp      z,04022h                ; yep, jump direct
+                jp      z,BASENT                ; yep, jump direct
 DiskBootError:  ld      de,BootErrorTxt
                 call    PrintMessage
                 ld      c,07h
@@ -1855,7 +1856,7 @@ J7F3A:  LD      SP,I$F51F
         JP      NZ,J$C06A
         LD      A,(D.C0D0)
         AND     A
-        JP      Z,J$4022
+        JP      Z,BASENT
         LD      DE,I$C085
         CALL    C$C077
         LD      C,07H   ; 7 

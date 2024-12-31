@@ -110,7 +110,7 @@ C.744D:	JP	NC,C.75A3
 ; DSKIO finish
 
 J.7453:	EI
-        CALL	ENAINT                  ; broadcast enable interrupts
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         PUSH	AF
         LD	C,60
         JR	NC,J$745E
@@ -143,7 +143,7 @@ C$7481:	CALL	C$7D0F                  ; check if drive double sided (when double 
         RET	C                       ; error, quit
         CALL	C.766A                  ; prepare for disk operation
         RET	C
-        CALL	DISINT                  ; broadcast disable interrupts
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
 J$748D:	LD	A,L
         ADD	A,LOW (SECLEN-1)
@@ -183,14 +183,14 @@ J$74BE:	RET	C
 ;	     Outputs ________________________
 
 C.74C7:	LD	E,21
-J$74C9:	CALL	C.77A4                  ; wait for FDC
+J$74C9:	CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J.74DA
-        OR	02H
-        BIT	0,D
-        JR	Z,J.74DA
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.74DA                ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	0,D                     ; side 0 ?
+        JR	Z,J.74DA                ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J.74DA:	PUSH	HL
         PUSH	DE
         PUSH	BC
@@ -261,9 +261,9 @@ J.753C:	LD	A,(HL)
 I$7544:	POP	BC
         POP	DE
         POP	HL
-        LD	A,(D7FF8)
-        AND	0FCH
-        RET	Z
+        LD	A,(D7FF8)               ; read command status
+        AND	0FCH                    ; ignore DRQ, busy
+        RET	Z                       ; no errors, quit
         BIT	6,A
         JR	NZ,J$757B
         PUSH	AF
@@ -336,7 +336,7 @@ C$75A9:	CALL	C.766A                  ; prepare for disk operation
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$75AD:	CALL	DISINT                  ; broadcast disable interrupts
+C$75AD:	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
 J$75B1:	LD	A,L
         ADD	A,LOW (SECLEN-1)
@@ -378,14 +378,14 @@ J$75E2:	DEC	B
 ;	     Outputs ________________________
 
 C.75EA:	LD	E,21
-J$75EC:	CALL	C.77A4                  ; wait for FDC
+J$75EC:	CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J.75FD
-        OR	02H
-        BIT	0,D
-        JR	Z,J.75FD
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.75FD                ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	0,D                     ; side 0 ?
+        JR	Z,J.75FD                ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J.75FD:	PUSH	HL
         PUSH	DE
         PUSH	BC
@@ -427,9 +427,9 @@ J$7633:	LD	A,(DE)
 I$7639:	POP	BC
         POP	DE
         POP	HL
-        LD	A,(D7FF8)
-        AND	9CH
-        RET	Z
+        LD	A,(D7FF8)               ; read command status
+        AND	9CH                     ; ignore write protect, record type, DRQ, busy
+        RET	Z                       ; no errors, quit
         PUSH	AF
         LD	A,(IX+3)
         OR	0C4H                    ; motor on, in use on, b2=1 (no function)
@@ -492,7 +492,7 @@ J$7687:	POP	AF
 J$768A:	EX	(SP),HL
         PUSH	HL
         PUSH	BC
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         BIT	1,C
         LD	C,E
         LD	B,D
@@ -524,14 +524,14 @@ J.76B0:	LD	(D7FFC),A
         NOP
         NOP                             ; ??
 J$76BF:	OR	0C4H                    ; motor on, in use on, b2=1 (no function)
-        CALL	DISINT                  ; broadcast disable interrupts
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	(D7FFD),A
         LD	A,(IX+0)
         AND	A		        ; motor still turning ?
         LD	(IX+0),0FFH	        ; disable motor off
         EI
-        CALL	ENAINT                  ; broadcast enable interrupts
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         JR	NZ,J$76E2	        ; yep, skip motor startup
         CALL	C.77BC                  ; wait motor spin up time (1/4)
         CALL	C.77BC                  ; wait motor spin up time (2/4)
@@ -594,14 +594,14 @@ J$7738:	CP	C
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.773E:	CALL	C.77A4                  ; wait for FDC
+C.773E:	CALL	C.77A4                  ; wait for FDC command to finish
         JP	J$775A
 
 ;	  Subroutine prepare for next sector
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.7744:	CALL	C.77A4                  ; wait for FDC
+C.7744:	CALL	C.77A4                  ; wait for FDC command to finish
         INC	H
         INC	H
         LD	A,(D7FFA)
@@ -615,8 +615,8 @@ J$7757:	CP	8+1
         RET	C
 J$775A:	LD	A,1
         LD	(D7FFA),A
-        BIT	6,D
-        JR	Z,J.7770
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7770                ; nope, next cylinder, side 0
         BIT	0,D
         JR	NZ,J.7770
         SET	0,D
@@ -628,12 +628,12 @@ J.7770:	RES	0,D
         LD	A,00H
         LD	(D7FFC),A
         INC	C
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,50H                   ; STEP-IN, update track register, no track verify, step rate = 0
         LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
 J$7785:	SCF
         CCF
         JR	J.77C8                  ; wait head settle time
@@ -650,7 +650,7 @@ C.7789:	BIT	0,E
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$778F:	CALL	C.77A4                  ; wait for FDC
+C$778F:	CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,C
         LD	(D7FFB),A
         EX	(SP),HL
@@ -659,16 +659,16 @@ C$778F:	CALL	C.77A4                  ; wait for FDC
 J$779A:	LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         JR	J.77C8                  ; wait head settle time
 
-;	  Subroutine wait for FDC
+;	  Subroutine wait for FDC command to finish
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.77A4:	PUSH	DE
 J$77A5:	LD	DE,0
-        LD	A,(D7FF8)
+        LD	A,(D7FF8)               ; read command status
         RRA
         JR	NC,J$77B3
         DEC	DE
@@ -682,7 +682,7 @@ J$77B3:	POP	DE
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.77B5:	CALL	C.77A4                  ; wait for FDC
+C.77B5:	CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,02H
         JR	J$779A
 
@@ -760,13 +760,13 @@ MTOFF:
 ;	     Outputs ________________________
 
 C.77F7:	LD	(D7FFD),A
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,02H                   ; RESTORE, no head load, no track verify, step rate = 2
         LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J$7807:	LD	A,(D7FF8)
+J$7807:	LD	A,(D7FF8)               ; read command status
         RRA
         JR	NC,J$7812
         DEC	HL
@@ -777,13 +777,13 @@ J$7812:	LD	A,05H
         LD	(D7FFB),A
         EX	(SP),HL
         EX	(SP),HL
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,10H                   ; SEEK, no head load, no track verify, step rate = 0
         LD	(D7FF8),A               ; execute FDC command
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,02H                   ; RESTORE, no head load, no track verify, step rate = 2
         LD	(D7FF8),A               ; execute FDC command
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         RET
 
 ;	  Subroutine DRIVES
@@ -796,13 +796,13 @@ DRIVES:
         CALL	GETWRK
         LD	A,0C1H                  ; motor on, in use on, drive 1
         LD	(D7FFD),A
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,02H                   ; RESTORE, no head load, no track verify, step rate = 2
         LD	(D7FF8),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J$7844:	LD	A,(D7FF8)
+J$7844:	LD	A,(D7FF8)               ; read command status
         RRA
         JR	NC,J$7851
         DEC	HL
@@ -1157,7 +1157,7 @@ C$7A7B:	RET	C
         LD	B,08H	; 8 
 J$7A8D:	LD	A,01H	; 1 
         LD	(D7FFA),A
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         CALL	C$75AD
         POP	HL
         POP	HL
@@ -1170,14 +1170,14 @@ J$7A8D:	LD	A,01H	; 1
 ;	     Outputs ________________________
 
 C.7A9D:	LD	E,21
-J$7A9F:	CALL	C.77A4                  ; wait for FDC
+J$7A9F:	CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,0F0H                  ; WRITE TRACK, no delay
         PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	DE,I$7AE6
         PUSH	DE
-        CALL	DISINT                  ; broadcast disable interrupts
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         EX	(SP),IY
         EX	(SP),IY
@@ -1217,10 +1217,10 @@ I$7AE6:	POP	BC
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT                  ; broadcast enable interrupts
-        LD	A,(D7FF8)
-        AND	0FCH
-        RET	Z
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D7FF8)               ; read command status
+        AND	0FCH                    ; ignore DRQ, busy
+        RET	Z                       ; no errors, quit
         BIT	6,A
         JR	NZ,J$7B21
         PUSH	AF
@@ -1281,14 +1281,14 @@ C.7B4B:	RET	C
         PUSH	HL
         PUSH	DE
         PUSH	BC
-        CALL	C.77A4                  ; wait for FDC
+        CALL	C.77A4                  ; wait for FDC command to finish
         LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J.7B65
-        OR	02H
-        BIT	0,D
-        JR	Z,J.7B65
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7B65                ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	0,D                     ; side 0 ?
+        JR	Z,J.7B65                ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J.7B65:	LD	DE,I$7BA8
         PUSH	DE
         LD	(D7FF8),A               ; execute FDC command
@@ -1333,9 +1333,9 @@ J$7BA2:	LD	A,(BC)
 I$7BA8:	POP	BC
         POP	DE
         POP	HL
-        LD	A,(D7FF8)
-        AND	9CH
-        RET	Z
+        LD	A,(D7FF8)               ; read command status
+        AND	9CH                     ; ignore write protect, record type, DRQ, busy
+        RET	Z                       ; no errors, quit
         LD	A,10
         SCF
         RET
@@ -1442,14 +1442,14 @@ C$7C36:	POP	IY
         PUSH	BC
         PUSH	DE
         PUSH	IY
-        BIT	6,D
-        JR	Z,J$7C46
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J$7C46                ; nope, side 0
         BIT	0,D
         JR	NZ,J$7C4A
-J$7C46:	LD	D,00H
+J$7C46:	LD	D,0
         JR	J$7C4C
 
-J$7C4A:	LD	D,01H
+J$7C4A:	LD	D,1
 J$7C4C:	LD	(IX+6),C
         LD	(IX+8),D
         LD	(IX+10),01H

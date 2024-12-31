@@ -210,9 +210,9 @@ D$FFCB	EQU	0FFCBH	; --S--
 D$FFCC	EQU	0FFCCH	; --S--
 D$FFCE	EQU	0FFCEH	; --S--
 ;
-?.4000:	DEFB	"AB"
-	DEFW	C.4032
-	DEFW	C.404D
+?.4000:	DEFB	"AB"			; ROM extension identifier
+	DEFW	C.4032			; ROM extension initialize
+	DEFW	C.404D			; ROM extension BASIC statement handler
 	DEFB	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 	DEFB	0,0,0,0,0,0,0,0,0,0,0
 

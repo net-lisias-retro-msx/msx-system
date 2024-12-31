@@ -166,12 +166,12 @@ RG23SA	EQU	0FFF6H
 RG25SA	EQU	0FFFAH
 
 
-?4000:	DEFB	"AB"
-        DEFW	0
-        DEFW	A41AB
-        DEFW	0
-        DEFW	0
-        DEFS	6,0
+?4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW	0			; ROM extension initialize
+        DEFW	A41AB			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
         DEFS	04020H-$,0
 

@@ -192,7 +192,7 @@ D.7FC0	EQU	7FC0H			; segment select / line status
 ;   transmitter data
 
 
-?.4000:	DEFB	"AB"
+?.4000:	DEFB	"AB"			; ROM extension identifier
 	DEFW	C.4034			; ROM extension initialization
 	DEFW	C.441F			; ROM extension CALL statement handler
 	DEFW	C.4268			; ROM extension BASIC device handler

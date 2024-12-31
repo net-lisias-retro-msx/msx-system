@@ -172,14 +172,14 @@ J74AE:	RET	C
 ;	     Outputs ________________________
 
 C74B7:	LD	E,21
-J74B9:	CALL	C76CB                   ; wait for FDC
+J74B9:	CALL	C76CB                   ; wait for FDC command to finish
         LD	A,0A8H
         PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	DE,I$74D9
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         OUT	(WDPD0),A
 J74CB:	IN	A,(WDPD4)
@@ -195,7 +195,7 @@ I$74D9:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         IN	A,(WDPD0)
         AND	5CH
         RET	Z
@@ -298,14 +298,14 @@ J7566:	DEC	B
 ;	     Outputs ________________________
 
 C756E:	LD	E,21
-J7570:	CALL	C76CB                   ; wait for FDC
+J7570:	CALL	C76CB                   ; wait for FDC command to finish
         LD	A,88H                   ; READ SECTOR, single sector, no delay, no side compare
         PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	DE,I$75B1
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         OUT	(WDPD0),A
         LD	B,3
@@ -341,7 +341,7 @@ I$75B1:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         IN	A,(WDPD0)
         AND	1CH
         RET	Z
@@ -393,7 +393,7 @@ J75EC:	PUSH	AF
 J75F5:	EX	(SP),HL
         PUSH	HL
         PUSH	BC
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         BIT	1,C
         LD	C,E
         LD	B,D
@@ -425,14 +425,14 @@ J7623:	LD	D,A
         AND	0C0H
         OR	D
         LD	D,A
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         OUT	(WDPD5),A		; select drive and side (motor on)
         LD	A,(IX+0)
         AND	A                       ; motor off timer finished ?
         LD	(IX+0),0FFH             ; motor off timer disabled
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         LD	C,L
         LD	A,(IX+7)
         DEC	A			; 1 physical drive ?
@@ -476,7 +476,7 @@ J767D:	CP	C			; head on the right cylinder ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7683:	CALL	C76CB                   ; wait for FDC
+C7683:	CALL	C76CB                   ; wait for FDC command to finish
         INC	H
         INC	H
         IN	A,(WDPD2)
@@ -490,8 +490,8 @@ J7694:	CP	8+1
         RET	C
         LD	A,1
         OUT	(WDPD2),A
-        BIT	6,D
-        JR	Z,J76A9
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J76A9                 ; nope, next cylinder, side 0
         BIT	2,D                     ; side 1 ?
         JR	NZ,J76A9                ; yep, next cylinder
         SET	2,D                     ; side 1
@@ -503,12 +503,12 @@ J76A9:	RES	2,D                     ; side 0
         LD	A,D
         OUT	(WDPD5),A
         INC	C
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         LD	A,59H
         OUT	(WDPD0),A
         EX	(SP),HL
         EX	(SP),HL
-        JR	C76CB                   ; wait for FDC and quit
+        JR	C76CB                   ; wait for FDC command to finish and quit
 
 ;	  Subroutine reseek
 ;	     Inputs  ________________________
@@ -532,7 +532,7 @@ J76C7:	OUT	(WDPD0),A
         EX	(SP),HL
         EX	(SP),HL
 
-;	  Subroutine wait for FDC
+;	  Subroutine wait for FDC command to finish
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -545,7 +545,7 @@ C76CB:	IN	A,(WDPD0)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C76D1:	CALL	C76CB                   ; wait for FDC
+C76D1:	CALL	C76CB                   ; wait for FDC command to finish
         LD	A,09H
         JR	J76C7
 
@@ -570,7 +570,7 @@ MTOFF:  XOR	A
 ;	     Outputs ________________________
 
 C76EC:	OUT	(WDPD5),A               ; select drive (motor on)
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         LD	A,09H
         OUT	(WDPD0),A
         EX	(SP),HL
@@ -591,7 +591,7 @@ C7704:	PUSH	BC
         CALL	GETWRK
         LD	A,2
         OUT	(WDPD5),A               ; select drive 1 (motor on)
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         LD	A,09H
         OUT	(WDPD0),A
         EX	(SP),HL
@@ -753,7 +753,7 @@ C77E0:	PUSH	DE
         LD	C,0FCH
         CALL	C75DB
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         CALL	C76D1                   ; seek to cylinder 0
         IN	A,(WDPD0)
@@ -827,12 +827,12 @@ J7854:	DEC	HL
         CP	40
         JP	Z,J7875
         LD	(IX+8),A                ; update current cylinder
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         LD	A,59H
         OUT	(WDPD0),A
         EX	(SP),HL
         EX	(SP),HL
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         JP	J7811
 
 J7875:	POP	DE
@@ -871,12 +871,12 @@ J78A8:	DEC	HL
         CP	40
         JP	Z,J78C9
         LD	(IX+8),A                ; update current cylinder
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         LD	A,59H
         OUT	(WDPD0),A
         EX	(SP),HL
         EX	(SP),HL
-        CALL	C76CB                   ; wait for FDC
+        CALL	C76CB                   ; wait for FDC command to finish
         JP	J788E
 
 J78C9:	CALL	C76D1                   ; seek to cylinder 0
@@ -963,7 +963,7 @@ J793F:	PUSH	AF
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7959:	CALL	DISINT
+C7959:	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         CALL	C7ABD
         LD	A,0FCH
@@ -1405,7 +1405,7 @@ X0025:  CALL	X00FB
         PUSH	BC
 X002D:  LD	DE,X0065
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         OUT	(WDPD0),A
         LD	DE,0
@@ -1441,7 +1441,7 @@ X0065:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         IN	A,(WDPD0)
         AND	1CH
         JR	NZ,X007A
@@ -1500,8 +1500,8 @@ J7CE1:	CP	8+1
         RET	C
         LD	A,1
         OUT	(WDPD2),A
-        BIT	6,D
-        JR	Z,J7CF6
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J7CF6                 ; nope, next cylinder, side 0
         BIT	2,D
         JR	NZ,J7CF6
         SET	2,D                     ; side 1
@@ -1578,7 +1578,7 @@ Y0025:  CALL	Y00FF
         PUSH	BC
 Y002D:  LD	DE,Y0045
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         OUT	(WDPD0),A
 Y0037:  IN	A,(WDPD4)
@@ -1594,7 +1594,7 @@ Y0045:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         IN	A,(WDPD0)
         AND	5CH
         JR	NZ,Y005A
@@ -1675,8 +1675,8 @@ J7DED:	CP	8+1
         RET	C
         LD	A,1
         OUT	(WDPD2),A
-        BIT	6,D
-        JR	Z,J7E02
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J7E02                 ; nope, next cylinder, side 0
         BIT	2,D
         JR	NZ,J7E02
         SET	2,D                     ; side 1

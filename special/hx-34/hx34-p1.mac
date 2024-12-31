@@ -640,12 +640,12 @@ EXTBIO	EQU	0FFCAH	; -CS-I
 DISINT	EQU	0FFCFH	; ----I
 D.FFFF	EQU	0FFFFH	; --S-I
 
-I4000:	DEFB	"AB"			; extension header
-I4002:	DEFW	C4075			; extension INIT handler
-I4004:	DEFW	C502E			; extension STATEMENT handler
-I4006:	DEFW	C420A			; extension DEVICE handler
-        DEFW    0			; extension BASIC program (no BASIC program)
-        DEFS    6,0			; extension reserved
+I4000:	DEFB	"AB"			; ROM extension identifier
+I4002:	DEFW	C4075			; ROM extension initialize
+I4004:	DEFW	C502E			; ROM extension BASIC statement handler
+I4006:	DEFW	C420A			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 I4010:	DEFB	010H			; +00 MSX serial features (no TxReady INT, No Sync detect, No Timer INT, No CD, No RI)
 	DEFB	000H			; +01 MSX serial version (version 1.0)

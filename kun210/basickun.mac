@@ -113,12 +113,12 @@ RG23SAV	EQU	0FFF6H
 RG25SAV	EQU	0FFFAH
 RG26SAV	EQU	0FFFBH
 
-        DEFB	"AB"
-        DEFW	0
-        DEFW	C4032
-        DEFW	0
-        DEFW	0
-	DEFS	6,0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	0			; ROM extension initialize
+        DEFW	C4032			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+	DEFS	6,0			; ROM extension reserved
 
 	DEFM	"BASIC'n ver 2.1 (C) 1992 by ASCII"
 	DEFB	0

@@ -127,7 +127,7 @@ J$7477:	XOR	A
         ADD	HL,DE
         PUSH	HL
         POP	IX                      ; IX = 
-        CALL	DISINT                  ; broadcast disable interrupt
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
 J$7491:	LD	C,(IY+10)               ; cylinder
         LD	A,(IY+7)                ; drive
@@ -168,7 +168,7 @@ J$74DA:	POP	BC
         POP	HL
 J.74DC:	PUSH	AF
         EI
-        CALL	ENAINT                  ; broadcast enable interrupt
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         CALL	C.7C05                  ; stop FDD motor
         POP	AF
         JP	J.758E                  ; translate DSKIO error to DSKFMT error
@@ -395,7 +395,7 @@ C.75F9:	CALL	C.7BFD		        ; READY input from drive
         LD	A,(IY+7)                ; drive
         OR	B                       ; include side
         LD	(IX+11),A               ; drive + hardware side command
-        LD	B,6
+        LD	B,6                     ; size FDC command = 6
         CALL	C.7CBF			; start FDC command
         PUSH	IY
         POP	HL
@@ -676,10 +676,10 @@ J$782E:	LD	(IX+2),C                ; set disk change timer drive 1
 
 C$7833:	CALL	C.7983                  ; prepare for sector operation
         RET	C                       ; error, quit
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         PUSH	HL
-        LD	HL,ENAINT
+        LD	HL,ENAINT               ; after this, EXTBIO: broadcast interrupts enabled
         EX	(SP),HL
         LD	A,H
         AND	A
@@ -707,7 +707,7 @@ C$7833:	CALL	C.7983                  ; prepare for sector operation
         POP	HL
         JR	J$7875
 
-;	  Subroutine write sector with READY form drive
+;	  Subroutine write sector with READY from drive
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -735,7 +735,7 @@ J$787F:	PUSH	HL
         LD	DE,C.7D31		; wait 16.5 ms
         PUSH	DE
         LD	(IX+10),45H		; WRITE DATA, no MT, MFM mode
-        LD	B,9
+        LD	B,9                     ; size FDC command = 9
         CALL	C.7CBF			; start FDC command
         LD	DE,D.7FFA
         LD	B,00H
@@ -799,10 +799,10 @@ J$78E8:	CALL	C.78EE                  ; read or verify sectors
 
 C.78EE:	CALL	C.7983                  ; prepare for sector operation
         RET	C                       ; error, quit
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         PUSH	HL
-        LD	HL,ENAINT
+        LD	HL,ENAINT               ; after this, EXTBIO: broadcast interrupts enabled
         EX	(SP),HL
         LD	A,H
         AND	A                       ; transfer to page 2 or 3 ?
@@ -1052,7 +1052,7 @@ J$7A7E:	DEC	HL
         LD	A,L
         OR	H
         JR	Z,J$7A95
-        LD	B,2
+        LD	B,2                     ; size FDC command = 2
         CALL	C.7CBF			; start FDC command
         CALL	C.7D19                  ; get FDC operation status
         LD	A,(IX+19)               ; ST3
@@ -1074,22 +1074,22 @@ INIHRD:
 ?.7A98:	LD	HL,0
         ADD	HL,SP
         PUSH	HL
-        POP	IY
+        POP	IY                      ; store current stack pointer
         LD	DE,16
         XOR	A
         SBC	HL,DE
-        LD	SP,HL
+        LD	SP,HL                   ; allocate 16 bytes on stack
         INC	HL
         LD	DE,10
         XOR	A
-        SBC	HL,DE
+        SBC	HL,DE                   ; 9 bytes more
         PUSH	HL
-        POP	IX
+        POP	IX                      ; temporary driver work area
                                         ; motor off, FDC in poll mode, FDC reset, drive 0
         CALL	C.7AC1			; initialize FDC
         LD	A,14H			; motor on drive 0, select drive 0
         CALL	C.7ADD			; initialize drive
-        LD	SP,IY
+        LD	SP,IY                   ; restore stack pointer
  
 ;	  Subroutine MTOFF
 ;	     Inputs  ________________________
@@ -1111,7 +1111,7 @@ C.7AC1:	LD	(D.7FF8),A              ; write control register 0
         LD	(IX+10),03H		; SPECIFY
         LD	(IX+11),0DFH		; SRT=13, HUT=15 (step rate=3 ms, head unload time=240 ms)
         LD	(IX+12),03H		; HLT=2,ND=1 (head load time=4 ms, non DMA mode)
-        LD	B,3
+        LD	B,3                     ; size FDC command = 3
         JP	C.7CBF			; start FDC command
 
 ;	  Subroutine initialize drive
@@ -1123,11 +1123,11 @@ C.7ADD:	LD	(D.7FF8),A              ; write control register 0
         LD	(IX+10),0FH		; SEEK
         LD	(IX+12),5		; cylinder 5
         CALL	C.7A68			; wait 1 second
-        LD	B,3
-        CALL	C.7CBF			; start FDC command
+        LD	B,3                     ; size FDC command = 3
+        CALL	C.7CBF                  ; start FDC command
         CALL	C.7CF3                  ; wait for seek completion
         LD	(IX+10),07H		; RECALIBRATE
-        LD	B,2
+        LD	B,2                     ; size FDC command = 2
         CALL	C.7CBF			; start FDC command
         JP	C.7CF3                  ; wait for seek completion and quit
 
@@ -1339,7 +1339,7 @@ J$7C15:	PUSH	DE
         LD	DE,C.7D31		; wait 16.5 ms
         PUSH	DE
         LD	(IX+10),46H		; READ DATA, no MT, MFM mode
-        LD	B,9
+        LD	B,9                     ; size FDC command = 9
         CALL	C.7CBF			; start FDC command
         LD	DE,D.7FFA
         LD	B,0
@@ -1404,11 +1404,11 @@ C.7C7D:	BIT	0,E                     ; even try ?
         PUSH	BC
         LD	(IX+10),0FH		; SEEK
         LD	(IX+12),5		; cylinder 5
-        LD	B,3
+        LD	B,3                     ; size FDC command = 3
         CALL	C.7CBF			; start FDC command
         CALL	C.7CF3                  ; wait for seek completion
         LD	(IX+10),07H		; RECALIBRATE
-        LD	B,2
+        LD	B,2                     ; size FDC command = 2
         CALL	C.7CBF			; start FDC command
         CALL	C.7CF3                  ; wait for seek completion
         POP	BC
@@ -1424,7 +1424,7 @@ J$7CA1:	EX	(SP),HL
         DJNZ	J$7CA1			; wait 1.8 ms
         LD	(IX+10),0FH		; SEEK
         LD	(IX+12),C		; cylinder
-        LD	B,3
+        LD	B,3                     ; size FDC command = 3
         CALL	C.7CBF			; start FDC command
         CALL	C.7CF3                  ; wait for seek completion
         LD	BC,1907
@@ -1495,7 +1495,7 @@ J$7CFA:	CALL	C$7D09                  ; execute SENSE INTERRUPT STATUS command
 
 C$7D09:	PUSH	BC
         LD	(IX+10),08H		; SENSE INTERRUPT STATUS
-        LD	B,1
+        LD	B,1                     ; size FDC command = 1
         CALL	C.7CBF			; start FDC command
         CALL	C.7D19                  ; get FDC operation status
         XOR	A
@@ -1568,7 +1568,7 @@ C$7D59:	PUSH	HL
         LD	DE,C.7D31		; wait 16.5 ms
         PUSH	DE
         LD	(IX+10),46H		; READ DATA, no MT, MFM mode
-        LD	B,9
+        LD	B,9                     ; size FDC command = 9
         CALL	C.7CBF			; start FDC command
         LD	DE,D.7FFA
         LD	B,0

@@ -1054,12 +1054,12 @@ J3FF9:	LD	BC,25-3
 
         DEFS	04000H-$,0
 
-?4000:	DEFB	"AB"
-        DEFW	J7D78
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFS	6
+?4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW	J7D78			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6			; ROM extension reserved
 
 J4010:	RET	Z			; yep, quit
         ADD	HL,BC

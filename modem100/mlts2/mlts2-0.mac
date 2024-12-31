@@ -157,11 +157,12 @@ D.7FC0	EQU	7FC0H			; segment select / line status
 ; NCU register 3, write
 ;   transmitter data
 
-?.4000:	DEFB	"AB"
-	DEFW	C.404C
-	DEFW	C.403E
-	DEFW	C.4045
-	DEFS	8,0
+?.4000:	DEFB	"AB"			; ROM extension identifier
+	DEFW	C.404C			; ROM extension initialize
+	DEFW	C.403E			; ROM extension BASIC statement handler
+	DEFW	C.4045			; ROM extension BASIC device handler
+	DEFW	0			; ROM extension BASIC program pointer
+	DEFS	6,0			; ROM extension reserved
 
 ; interrupt handler
 

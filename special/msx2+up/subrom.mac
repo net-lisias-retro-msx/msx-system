@@ -217,10 +217,10 @@ RG26SA	EQU	0FFFBH
 D.FFFF	EQU	0FFFFH	; secundary slotreg
 
 
-        DEFB	"CD"
-        DEFW	C3FF0
-        DEFW	C1731
-        DEFW	C3658
+        DEFB	"CD"			; subROM extension indentifier
+        DEFW	C3FF0			; subROM extension initialize
+        DEFW	C1731			; subROM extension BASIC statement handler
+        DEFW	C3658			; subROM extension BASIC device handler
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________

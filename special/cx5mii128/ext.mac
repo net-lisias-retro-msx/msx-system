@@ -129,14 +129,12 @@ RG10SAV	EQU	0FFE9H
 RG11SAV	EQU	0FFEAH
 D$FFFF	EQU	0FFFFH
 
-        DEFB	"AB"
-        DEFW	C$408F
-        DEFW	C$4019
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	C$408F			; ROM extension initialize
+        DEFW	C$4019			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ;	  Subroutine set screen 0 width and change to screen mode 0
 ;	     Inputs  A = 0, E = screen 0 width

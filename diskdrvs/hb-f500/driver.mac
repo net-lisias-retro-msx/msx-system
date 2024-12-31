@@ -1,0 +1,1658 @@
+; Diskdriver Sony HB-F500 (internal floppydisk controller)
+; FDC	WD2793
+; extra	SONY hardware (CXD1032Q) for Disk Change
+
+; Source re-created by Z80DIS 2.2
+; Z80DIS was written by Kenneth Gielow, Palo Alto, CA
+
+; Code copyright by SONY and may be others
+; Source comments by Arjen Zeilemaker
+
+; Source code supplied for STUDY ONLY
+; Recreation NOT permitted without authorisation of the copyright holder(s)
+
+MYSIZE	EQU	9
+SECLEN	EQU	512
+
+I$7405:
+        .PHASE	0C000H
+
+        DEFB	0EBH,0FEH		; x86 JMP +0100H
+        DEFB	090H			; x86 NOP
+        DEFB	"SNYJX102"
+        DEFW	512
+        DEFB	2
+        DEFW	1
+        DEFB	2
+        DEFW	112
+        DEFW	05A0H
+        DEFB	0F9H
+        DEFW	3
+        DEFW	9
+        DEFW	2
+        DEFW	0
+
+        RET	NC
+        LD	(DC058+1),DE
+        LD	(DC0C4),A
+        LD	(HL),LOW DC056
+        INC	HL
+        LD	(HL),HIGH DC056
+J7430:	LD	SP,KBUF+256
+        LD	DE,DC09F
+        LD	C,0FH
+        CALL	BDOS
+        INC	A
+        JP	Z,DC063
+        LD	DE,0100H
+        LD	C,1AH
+        CALL	BDOS
+        LD	HL,1
+        LD	(DC09F+14),HL
+        LD	HL,04000H-0100H
+        LD	DE,DC09F
+        LD	C,27H
+        CALL	BDOS
+        JP	0100H
+
+DC056:	DEFW	DC058
+
+DC058:	CALL	0
+        LD	A,C
+        AND	0FEH
+        CP	02H
+        JP	NZ,DC06A
+DC063:	LD	A,(DC0C4)
+        AND	A
+        JP	Z,BASENT
+DC06A:	LD	DE,DC079
+        LD	C,09H
+        CALL	BDOS
+        LD	C,07H
+        CALL	BDOS
+        JR	J7430
+
+DC079:	DEFB	"Boot error",13,10
+        DEFB	"Press any key for retry",13,10
+        DEFB	"$"
+
+DC09F:	DEFB	0
+        DEFB	"MSXDOS  SYS"
+        DEFW	0
+        DEFW	0
+        DEFB	0,0,0,0
+        DEFW	0
+        DEFW	0
+        DEFB	0
+        DEFB	0
+        DEFW	0
+        DEFW	0
+        DEFW	0
+        DEFB	0
+        DEFB	0,0,0,0
+
+DC0C4:	DEFB	0
+
+        .DEPHASE
+
+S.7405	EQU	$-I$7405
+
+I$74CA:
+; Only supports 3.5 media
+
+	DEFB	0F8H
+        DEFW	512
+        DEFB	0FH
+        DEFB	04H
+        DEFB	01H
+        DEFB	02H
+        DEFW	1
+        DEFB	2
+        DEFB	112
+        DEFW	12
+        DEFW	355
+        DEFB	2
+        DEFW	5
+        
+DEFDPB	EQU	$-1
+
+        DEFB	0F9H
+        DEFW	512
+        DEFB	0FH
+        DEFB	04H
+        DEFB	01H
+        DEFB	02H
+        DEFW	1
+        DEFB	2
+        DEFB	112
+        DEFW	14
+        DEFW	714
+        DEFB	3
+        DEFW	7
+
+        DEFB	0FAH
+        DEFW	512
+        DEFB	0FH
+        DEFB	04H
+        DEFB	01H
+        DEFB	02H
+        DEFW	1
+        DEFB	2
+        DEFB	112
+        DEFW	10
+        DEFW	316
+        DEFB	1
+        DEFW	3
+
+        DEFB	0FBH
+        DEFW	512
+        DEFB	0FH
+        DEFB	04H
+        DEFB	01H
+        DEFB	02H
+        DEFW	1
+        DEFB	2
+        DEFB	112
+        DEFW	10
+        DEFW	635
+        DEFB	2
+        DEFW	5
+
+DSKIO:
+C.7512:	JP	J$7530
+
+INIHRD:
+?.7515:	JP	J$7875
+
+DRIVES:
+?.7518:	JP	J$78B4
+
+INIENV:
+?.751B:	JP	J$78E9
+
+DSKCHG:
+?.751E:	JP	J$790D
+
+GETDPB:
+C$7521:	JP	J$798C
+
+CHOICE:
+?.7524:	JP	J$79A6
+
+DSKFMT:
+?.7527:	JP	J$79F7
+
+OEMSTA:
+?.752A:	JP	J$7E56
+
+MTOFF:
+?.752D:	JP	J$7E58
+
+;	  Subroutine DSKIO
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$7530:	PUSH	AF
+	JP	NC,J$7633
+	CALL	C$756D
+
+J.7537:	POP	DE
+	PUSH	AF
+	LD	C,1
+	JR	NC,J$753F
+	LD	C,0
+J$753F:	LD	A,0D0H
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	A,(D.7FFB)
+	LD	A,D
+	AND	A
+	JR	NZ,J$755E
+	LD	A,00111100B		; motor off, in use off, select drive 0
+	LD	(D.7FFD),A
+	LD	A,00000011B		; motor off, in use off, select drive 3 (unselect drive)
+	LD	(D.7FFD),A
+	LD	(IX+1),C
+	POP	AF
+	RET
+
+J$755E:	LD	A,00111101B		; motor off, in use off, select drive 1
+	LD	(D.7FFD),A
+	LD	A,00000011B		; motor off, in use off, select drive 3 (unselect drive)
+	LD	(D.7FFD),A
+	LD	(IX+2),C
+	POP	AF
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$756D:	CALL	C.76F8
+	RET	C
+
+J$7571:	LD	A,H
+	AND	A
+	JP	M,J.7593
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	DE,(D.F34D)
+	PUSH	DE
+	LD	BC,SECLEN
+	CALL	C.F36E
+	POP	HL
+	POP	BC
+	POP	DE
+	CALL	C.759E
+	POP	HL
+	RET	C
+	DEC	B
+	RET	Z
+	CALL	C.77ED
+	JR	J$7571
+
+J.7593:	CALL	C.759E
+	RET	C
+	DEC	B
+	RET	Z
+	CALL	C.77ED
+	JR	J.7593
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.759E:	LD	E,10
+J$75A0:	CALL	C.7849
+	LD	A,0A0H
+	BIT	6,D
+	JR	Z,J.75B1
+	OR	02H	; 2 
+	BIT	0,D
+	JR	Z,J.75B1
+	OR	08H	; 8 
+J.75B1:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	DE,I$75D3
+	PUSH	DE
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+	DI
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	BC,D.7FFF
+	LD	DE,D.7FFB
+J.75C7:	LD	A,(BC)
+	ADD	A,A
+	RET	P
+	JP	C,J.75C7
+	LD	A,(HL)
+	LD	(DE),A
+	INC	HL
+	JP	J.75C7
+
+I$75D3:	POP	BC
+	POP	DE
+	POP	HL
+	EI
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+	LD	A,(D.7FF8)
+	AND	0FCH
+	RET	Z
+	JP	M,J$762C
+	BIT	6,A
+	JR	NZ,J$760B
+	PUSH	AF
+	LD	A,(IX+3)
+	OR	11000100B		; motor on, in use, keep disk change, select drive 0
+	LD	(D.7FFD),A
+	CALL	C.782F
+	POP	AF
+	DEC	E
+	JR	NZ,J$75A0
+	SCF
+	LD	E,A
+	BIT	5,E
+	LD	A,10
+	RET	NZ
+	BIT	4,E
+	LD	A,8
+	RET	NZ
+	BIT	3,E
+	LD	A,4
+	RET	NZ
+	LD	A,12
+	RET
+
+J$760B:	LD	A,0D0H
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	A,80H
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	HL,D.7FFF
+	LD	DE,0			; timer = 66536
+J$761F:	LD	A,(HL)
+	ADD	A,A
+	JP	P,J.7630
+	JR	NC,J.7630
+	DEC	DE
+	LD	A,E
+	OR	D
+	JP	NZ,J$761F
+J$762C:	LD	A,2
+	SCF
+	RET
+
+J.7630:	XOR	A
+	SCF
+	RET
+
+J$7633:	CALL	C$7639
+	JP	J.7537
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+;
+C$7639:	CALL	C.76F8
+	RET	C
+
+J$763D:	LD	A,H
+	AND	A
+	JP	M,J.7665
+	PUSH	HL
+	LD	HL,(D.F34D)
+	CALL	C.7670
+	POP	HL
+	RET	C
+	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	EX	DE,HL
+	LD	HL,(D.F34D)
+	LD	BC,SECLEN
+	CALL	C.F36E
+	POP	BC
+	POP	DE
+	POP	HL
+	AND	A
+	RET	C
+	DEC	B
+	RET	Z
+	CALL	C.77ED
+	JP	J$763D
+
+J.7665:	CALL	C.7670
+	RET	C
+	DEC	B
+	RET	Z
+	CALL	C.77ED
+	JR	J.7665
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7670:	LD	E,10
+J$7672:	CALL	C.7849
+	LD	A,80H
+	BIT	6,D
+	JR	Z,J.7683
+	OR	02H	; 2 
+	BIT	0,D
+	JR	Z,J.7683
+	OR	08H	; 8 
+J.7683:	PUSH	HL
+	PUSH	DE
+	PUSH	BC
+	LD	BC,D.7FFF
+	LD	DE,I$76C5
+	PUSH	DE
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+	DI
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	DE,0			; timer = 65536
+J.7699:	LD	A,(BC)
+	ADD	A,A
+	JP	NC,J.76B3
+	RET	P
+	LD	A,(BC)
+	ADD	A,A
+	JP	NC,J.76B3
+	RET	P
+	DEC	E
+	JP	NZ,J.7699
+	DEC	D
+	JP	NZ,J.7699
+	POP	BC
+	POP	BC
+	POP	DE
+	POP	HL
+	JR	J.76F4
+
+J.76B3:	LD	DE,D.7FFB
+	JP	J$76BF
+
+J.76B9:	LD	A,(BC)
+	ADD	A,A
+	RET	P
+	JP	C,J.76B9
+J$76BF:	LD	A,(DE)
+	LD	(HL),A
+	INC	HL
+	JP	J.76B9
+
+I$76C5:	POP	BC
+	POP	DE
+	POP	HL
+	EI
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+	LD	A,(D.7FF8)
+	AND	9CH
+	RET	Z
+	JP	M,J.76F4
+	PUSH	AF
+	LD	A,(IX+3)
+	OR	11000100B		; motor on, in use, keep disk change, select drive 0
+	LD	(D.7FFD),A
+	CALL	C.782F
+	POP	AF
+	DEC	E
+	JR	NZ,J$7672
+	SCF
+	LD	E,A
+	BIT	4,E
+	LD	A,8
+	RET	NZ
+	BIT	3,E
+	LD	A,4
+	RET	NZ
+	LD	A,12
+	RET
+
+J.76F4:	LD	A,2
+	SCF
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.76F8:	PUSH	AF
+	PUSH	BC
+	PUSH	HL
+	CALL	GETWRK
+	POP	HL
+	POP	BC
+	POP	AF
+	CP	1+1
+	JR	C,J$7709
+J$7705:	LD	A,12
+	SCF
+	RET
+
+J$7709:	PUSH	AF
+	LD	A,C
+	CP	0F8H
+	JR	NC,J$7712
+	POP	AF
+	JR	J$7705
+
+J$7712:	EX	(SP),HL
+	PUSH	HL
+	PUSH	BC
+	XOR	A
+	BIT	0,C
+	JR	NZ,J$771E
+	LD	(D.7FFC),A
+	INC	A
+J$771E:	DEC	A
+	PUSH	AF
+	CALL	C.7849
+	BIT	1,C
+	LD	C,E
+	LD	B,D
+	LD	DE,8
+	JR	NZ,J$772D
+	INC	DE
+J$772D:	CALL	C$492F
+	LD	A,L
+	INC	A
+	LD	(D.7FFA),A
+	POP	AF
+	AND	A
+	JR	Z,J.7746
+	XOR	A			; side = 0
+	LD	(D.7FFC),A		; select side
+	SRL	C
+	JR	NC,J.7746
+	LD	A,1			; side = 1
+	LD	(D.7FFC),A		; select side
+J.7746:	LD	L,C
+	POP	BC
+	POP	AF
+	LD	H,A
+	LD	A,(IX+8)
+	DEC	A
+	JR	Z,J$7751
+	LD	A,H
+J$7751:	OR	11000100B		; motor on, in use, keep disk change, select drive
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+	DI
+	LD	(D.7FFD),A
+	LD	A,(D.7FF8)
+	AND	80H
+	EI
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+	JR	Z,J$7768
+	CALL	C$7863
+J$7768:	LD	A,C
+	RRCA
+	RRCA
+	AND	0C0H
+	LD	D,A
+	LD	A,(D.7FFC)
+	AND	01H			; side
+	OR	D
+	LD	D,A
+	LD	C,L
+	LD	A,(IX+8)
+	DEC	A
+	JR	Z,J$77A1
+	LD	A,(IX+3)
+	CP	H
+	JR	Z,J.77E4
+	XOR	00000001B
+	LD	(IX+3),A
+	LD	A,(D.7FF9)
+	JR	Z,J$7794
+	LD	(IX+4),A
+	LD	A,(IX+5)
+	JR	J$779A
+
+J$7794:	LD	(IX+5),A
+	LD	A,(IX+4)
+J$779A:	LD	(D.7FF9),A
+	EX	(SP),HL
+	EX	(SP),HL
+	JR	J$77E7
+
+J$77A1:	LD	A,H
+	CP	(IX+6)
+	LD	(IX+6),A
+	JR	Z,J.77E4
+	PUSH	IX
+	PUSH	DE
+	PUSH	BC
+	LD	A,(D.7FFD)
+	PUSH	AF			; store motor, in use and drive select
+	OR	00000100B		; keep disk change
+	AND	10111111B		; motor on, in use off, keep disk change, drive 3 (unselect drive)
+	LD	(D.7FFD),A
+	LD	A,10000111B		; motor on, in use off, select drive 3 (unselect drive)
+	LD	(D.7FFD),A
+	CALL	PROMPT
+	POP	AF			; restore motor, in use and drive select
+	OR	00000100B		; keep disk change
+	LD	(D.7FFD),A
+	PUSH	HL
+	LD	HL,0			; timer = 66536
+J$77CB:	INC	HL
+	EX	(SP),IX
+	EX	(SP),IX
+	EX	(SP),IX
+	EX	(SP),IX
+	LD	A,H
+	OR	L			; timer finished ?
+	JR	Z,J$77DF		; yep,
+	LD	A,(D.7FF8)
+	BIT	7,A			; FDD ready ?
+	JR	NZ,J$77CB		; nope, wait
+J$77DF:	POP	HL
+	POP	BC
+	POP	DE
+	POP	IX
+J.77E4:	LD	A,(D.7FF9)
+J$77E7:	CP	C
+	CALL	NZ,C$7835
+	POP	HL
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.77ED:	CALL	C.7849
+	INC	H
+	INC	H
+	LD	A,(D.7FFA)
+	INC	A
+	LD	(D.7FFA),A
+	BIT	7,D
+	JR	NZ,J$7800
+	CP	9+1
+	RET	C
+J$7800:	CP	8+1
+	RET	C
+	LD	A,1
+	LD	(D.7FFA),A
+	BIT	6,D
+	JR	Z,C.7817
+	BIT	0,D
+	JR	NZ,C.7817
+	SET	0,D			; side = 1
+	LD	A,D
+	LD	(D.7FFC),A		; select side
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7817:	RES	0,D			; side = 0
+	LD	A,D
+	LD	(D.7FFC),A		; select side
+	INC	C
+	CALL	C.7849
+	LD	A,51H
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	CALL	C.7849
+	CALL	C.7857
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.782F:	BIT	0,E
+	RET	NZ
+	CALL	C.7850
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$7835:	LD	A,C
+	LD	(D.7FFB),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	A,11H
+J$783D:	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	CALL	C.7849
+	CALL	C.7857
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7849:	LD	A,(D.7FF8)
+	RRA
+	JR	C,C.7849
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7850:	CALL	C.7849
+	LD	A,01H
+	JR	J$783D
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7857:	PUSH	HL
+	LD	HL,I$0DF9
+J$785B:	DEC	HL
+	LD	A,H
+	OR	L
+	JR	NZ,J$785B
+	POP	HL
+	XOR	A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$7863:	PUSH	HL
+	PUSH	BC
+	LD	B,4
+J$7867:	LD	HL,7484H
+J$786A:	DEC	HL
+	LD	A,H
+	OR	L
+	JR	NZ,J$786A
+	DJNZ	J$7867
+	POP	BC
+	POP	HL
+	XOR	A
+	RET
+
+;	  Subroutine INIHRD
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$7875:	LD	A,0D0H
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	A,00000000B		; motor off, in use off, select drive 0
+	CALL	C.788C
+	LD	A,00000001B		; motor off, in use off, select drive 1
+	CALL	C.788C
+	LD	A,00000011B		; motor off, in use off, select drive 3 (unselect drive)
+	LD	(D.7FFD),A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.788C:	LD	(D.7FFD),A		; select drive
+J$788F:	CALL	C.7817
+	LD	A,(D.7FF8)
+	AND	04H
+	JR	NZ,J$788F
+	CALL	C.7849
+	LD	A,01H
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	HL,0			; timer = 66536
+J$78A6:	LD	A,(D.7FF8)
+	RRA
+	RET	NC
+	DEC	HL
+	LD	A,L
+	OR	H			; timer finished ?
+	JR	NZ,J$78A6		; nope, wait
+	CALL	C.7857
+	RET
+
+;	  Subroutine DRIVES
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$78B4:	PUSH	BC
+	PUSH	AF
+	CALL	GETWRK
+	LD	A,00000001B		; motor off, in use off, reset disk change, select drive 1
+	LD	(D.7FFD),A
+	CALL	C.7849
+	LD	A,01H
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	HL,0			; timer = 66536
+J$78CB:	LD	A,(D.7FF8)
+	RRA
+	JR	NC,J$78D8
+	DEC	HL
+	LD	A,L
+	OR	H
+	JR	NZ,J$78CB
+	INC	L
+	DEFB	0CAH
+J$78D8:	LD	L,2
+	LD	(IX+8),L
+	LD	A,00000011B		; motor off, in use off, select drive 3 (unselect drive)
+	LD	(D.7FFD),A
+	POP	AF
+	JR	Z,J$78E7
+	LD	L,2
+J$78E7:	POP	BC
+	RET
+
+;	  Subroutine INIENV
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$78E9:	CALL	GETWRK
+	XOR	A
+	LD	B,MYSIZE-1
+J$78EF:	LD	(HL),A
+	INC	HL
+	DJNZ	J$78EF
+	LD	HL,I$78F9
+	JP	SETINT
+
+;	  Subroutine timer interrupt handler for driver
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+I$78F9:	PUSH	AF
+	CALL	GETWRK
+	INC	HL
+	LD	A,(HL)
+	AND	A
+	JR	Z,J$7903
+	DEC	(HL)
+J$7903:	INC	HL
+	LD	A,(HL)
+	AND	A
+	JR	Z,J$7909
+	DEC	(HL)
+J$7909:	POP	AF
+	JP	PRVINT
+
+;	  Subroutine DSKCHG
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$790D:	PUSH	HL
+	PUSH	BC
+	PUSH	AF
+	CALL	GETWRK
+	POP	AF
+	POP	BC
+	POP	HL
+	LD	D,A
+	PUSH	DE
+	AND	A
+	JR	NZ,J$7932
+	LD	A,(D.7FFD)
+	LD	B,A
+	PUSH	BC			; store motor, in use, drive select
+	AND	11111100B		; select drive 0
+	LD	(D.7FFD),A
+	LD	A,(D.7FFD)
+	BIT	2,A			; disk change ?
+	POP	BC
+	LD	A,B			; restore motor, in use, drive select
+	LD	(D.7FFD),A
+	JP	J$7948
+
+J$7932:	LD	A,(D.7FFD)
+	LD	B,A
+	PUSH	BC			; store motor, in use, drive select
+	AND	11111100B
+	OR	00000001B		; select drive 1
+	LD	(D.7FFD),A
+	LD	A,(D.7FFD)
+	BIT	2,A			; disk change ?
+	POP	BC
+	LD	A,B			; restore motor, in use, drive select
+	LD	(D.7FFD),A
+J$7948:	POP	DE
+	LD	A,D
+	LD	B,1
+	PUSH	BC
+	PUSH	HL
+	PUSH	AF
+	XOR	A			; side = 0
+	LD	(D.7FFC),A		; select side
+	POP	AF
+	PUSH	AF
+	LD	DE,1
+	LD	HL,(D.F34D)
+	SCF
+	CCF
+	CALL	C.7512
+	JR	C,J.7988
+	LD	HL,(D.F34D)
+	LD	B,(HL)
+	LD	A,B
+	CP	0F8H
+	JR	C,J$7981
+	POP	AF
+	POP	HL
+	PUSH	BC
+	CALL	C$7521
+	PUSH	DE
+	LD	A,12
+	JR	C,J.7988
+	POP	DE
+	POP	AF
+	POP	BC
+	CP	C
+	SCF
+	CCF
+	LD	B,0FFH
+	RET	NZ
+	INC	B
+	RET
+
+J$7981:	POP	DE
+	POP	DE
+	POP	DE
+	LD	A,10
+	SCF
+	RET
+
+J.7988:	POP	DE
+	POP	DE
+	POP	DE
+	RET
+
+;	  Subroutine GETDPB
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$798C:	EX	DE,HL
+	INC	DE
+	LD	A,B
+	SUB	0F8H
+	RET	C
+	LD	L,A
+	LD	H,0
+	ADD	HL,HL
+	LD	C,L
+	LD	B,H
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,HL
+	ADD	HL,BC
+	LD	BC,I$74CA
+	ADD	HL,BC
+	LD	BC,18
+	LDIR
+	RET
+
+;	  Subroutine CHOICE
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$79A6:	LD	HL,0
+	LD	A,1			; side = 1
+	LD	(D.7FFC),A		; select side
+	LD	A,(D.7FFC)
+	BIT	0,A			; interface supports side select ?
+	RET	Z			; nope,
+	LD	HL,I$79B8
+	RET
+
+I$79B8:	DEFB	13,10
+        DEFB	"1 - Single sided, 9 sectors"
+        DEFB	13,10
+        DEFB	"2 - Double sided, 9 sectors"
+        DEFB	13,10
+        DEFB	13,10
+        DEFB	0
+
+;	  Subroutine DSKFMT
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$79F7:	PUSH	DE
+	LD	D,A
+	LD	A,1
+	LD	(D.7FFC),A		; select side 1
+	LD	A,(D.7FFC)
+	BIT	0,A			; interface supports side select ?
+	LD	A,D
+	POP	DE
+	JP	Z,J.7A17		; nope,
+	CP	2+1			; valid format choice ?
+	JP	NC,J.7C8E		; nope,
+	CP	1			; single side format ?
+	JP	Z,J.7A17		; yep,
+J$7A12:	CP	2			; double sided format ?
+	JP	Z,J$7A1A		; yep,
+J.7A17:	JP	J.7A23			; single side format
+
+J$7A1A:	JP	J$7B00
+?.7A1D:	JP	J.7C8E
+J$7A20:	JP	J.7C8E
+
+J.7A23:	PUSH	DE
+	LD	C,0F8H
+	CALL	C.7BCD
+	POP	DE
+	PUSH	DE
+	CALL	C.7BD9
+	CALL	C.7C0B
+J$7A31:	CALL	C.7C92
+	AND	0E5H
+	JR	Z,J$7A3D
+	LD	A,10
+	JP	J.7C7B
+
+J$7A3D:	CALL	C.7C28
+	CP	80
+J$7A42:	JP	Z,J$7A4B
+	CALL	C.7C39
+	JP	J$7A31
+
+J$7A4B:	POP	DE
+	PUSH	DE
+	CALL	C.7BD9
+	CALL	C.7C47
+	LD	B,256-S.7405
+	XOR	A
+J$7A56:	CALL	C.7C54
+	CALL	C.7C54
+	LD	HL,19
+J$7A5F:	LD	DE,(D.F34D)
+	ADD	HL,DE
+	EX	DE,HL
+	LD	HL,I$7AF7
+	LD	BC,9
+	LDIR
+	POP	DE
+	LD	A,D
+	PUSH	AF
+	LD	C,0F8H
+	LD	DE,0
+	CALL	C.7C65
+	JP	C,J.7C7B
+	LD	DE,(D.F34D)
+	LD	B,0
+	XOR	A
+	CALL	C.7C54
+	LD	DE,1
+	PUSH	DE
+J$7A89:	POP	DE
+	POP	AF
+	PUSH	AF
+	PUSH	DE
+	LD	C,0F8H
+	CALL	C.7C65
+	JP	C,J.7C7A
+	POP	DE
+	INC	E
+	PUSH	DE
+	LD	A,E
+	CP	12
+	JP	NZ,J$7A89
+	POP	DE
+	POP	AF
+	PUSH	AF
+	LD	D,A
+	CALL	C.7BD9
+	LD	A,0F8H
+	CALL	C.7C59
+	POP	AF
+	PUSH	AF
+	LD	C,0F8H
+	LD	DE,1
+	CALL	C.7C65
+	JP	C,J.7C7B
+	POP	AF
+	PUSH	AF
+	LD	C,0F8H
+	LD	DE,3
+	CALL	C.7C65
+	JP	C,J.7C7B
+	POP	AF
+	PUSH	AF
+	LD	D,A
+	CALL	C.7BD9
+	LD	DE,0
+	PUSH	DE
+J.7ACE:	POP	DE
+	POP	AF
+	PUSH	AF
+	PUSH	DE
+	LD	C,0F8H
+	CALL	C.7C6F
+	JP	C,J.7C84
+	POP	DE
+	LD	HL,8
+	ADD	HL,DE
+	EX	DE,HL
+	PUSH	DE
+	LD	A,D
+	CP	HIGH 02C8H
+	JP	NZ,J.7ACE
+	LD	A,E
+	CP	LOW 02C8H
+	JP	NZ,J.7ACE
+	POP	DE
+	POP	AF
+	PUSH	AF
+	LD	D,A
+	CALL	C.7BD9
+	JP	J.7537
+
+I$7AF7:	DEFW	720
+        DEFB	0F8H
+        DEFW	2
+        DEFW	9
+        DEFW	1
+
+J$7B00:	PUSH	DE
+	LD	C,0F9H
+	CALL	C.7BCD
+	POP	DE
+	PUSH	DE
+	CALL	C.7BD9
+	CALL	C.7C0B
+J.7B0E:	CALL	C.7C92
+	AND	0E5H
+	JR	Z,J$7B1A
+	LD	A,10
+	JP	J.7C7B
+
+J$7B1A:	CALL	C$7C16
+	AND	A
+	JP	NZ,J.7B0E
+	CALL	C.7C28
+	CP	80
+	JP	Z,J$7B2F
+	CALL	C.7C39
+	JP	J.7B0E
+
+J$7B2F:	POP	DE
+	PUSH	DE
+	CALL	C.7BD9
+	CALL	C.7C47
+	LD	B,256-S.7405
+	XOR	A
+	CALL	C.7C54
+	CALL	C.7C54
+	POP	DE
+	LD	A,D
+	PUSH	AF
+	LD	C,0F9H
+	LD	DE,0
+	CALL	C.7C65
+	JP	C,J.7C7B
+	LD	DE,(D.F34D)
+	LD	B,0
+	XOR	A
+	CALL	C.7C54
+	LD	DE,1
+	PUSH	DE
+J$7B5C:	POP	DE
+	POP	AF
+	PUSH	AF
+	PUSH	DE
+	LD	C,0F9H
+	CALL	C.7C65
+	JP	C,J.7C7A
+	POP	DE
+	INC	E
+	PUSH	DE
+	LD	A,E
+	CP	14
+	JP	NZ,J$7B5C
+	CALL	C.7C23
+	POP	DE
+	POP	AF
+	PUSH	AF
+	LD	D,A
+	CALL	C.7BD9
+	LD	A,0F9H
+	CALL	C.7C59
+	POP	AF
+	PUSH	AF
+	LD	C,0F9H
+	LD	DE,1
+	CALL	C.7C65
+	JP	C,J.7C7B
+	POP	AF
+	PUSH	AF
+	LD	C,0F9H
+	LD	DE,4
+	CALL	C.7C65
+	JP	C,J.7C7B
+	POP	AF
+	PUSH	AF
+	LD	D,A
+	CALL	C.7BD9
+	LD	DE,0
+	PUSH	DE
+J.7BA4:	POP	DE
+	POP	AF
+	PUSH	AF
+	PUSH	DE
+	LD	C,0F9H
+	CALL	C.7C6F
+	JP	C,J.7C84
+	POP	DE
+	LD	HL,8
+	ADD	HL,DE
+	EX	DE,HL
+	PUSH	DE
+	LD	A,D
+	CP	HIGH 0598H
+	JP	NZ,J.7BA4
+	LD	A,E
+	CP	LOW 0598H
+	JP	NZ,J.7BA4
+	POP	DE
+	POP	AF
+	PUSH	AF
+	LD	D,A
+	CALL	C.7BD9
+	JP	J.7537
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7BCD:	LD	A,D
+	LD	B,0
+	CALL	C.76F8
+	LD	A,16
+	JP	C,J.7C7A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7BD9:	CALL	GETWRK
+	LD	A,(IX+8)
+	DEC	A
+	JR	Z,J$7BE7
+	LD	A,D
+	AND	A
+	JP	NZ,J$7BF8
+J$7BE7:	LD	A,(D.7FFD)
+	PUSH	AF			; store motor, in use and drive select
+	AND	11111100B		; select drive 0
+	LD	(D.7FFD),A
+	CALL	C.7850
+	POP	AF			; restore motor, in use and drive select
+	LD	(D.7FFD),A
+	RET
+
+$7BF8:	LD	A,(D.7FFD)
+	PUSH	AF			; store motor, in use and drive select
+	AND	11111100B
+	OR	00000001B		; select drive 1
+	LD	(D.7FFD),A
+	CALL	C.7850
+	POP	AF			; restore motor, in use and drive select
+	LD	(D.7FFD),A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C0B:	CALL	GETWRK
+	XOR	A			; side = 0
+	LD	(IX+7),A		; update cylinder
+	LD	(D.7FFC),A		; select side
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C$7C16:	LD	A,(D.7FFC)
+	RRA
+	JP	C,C.7C23
+	LD	A,01H
+	LD	(D.7FFC),A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C23:	XOR	A
+	LD	(D.7FFC),A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C28:	LD	HL,200
+J$7C2B:	DEC	HL
+	LD	A,H
+	OR	L
+	JP	NZ,J$7C2B
+	LD	A,(IX+7)
+	INC	A
+	LD	(IX+7),A		; update cylinder
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C39:	CALL	C.7817
+	LD	A,(D.7FF8)
+	AND	91H
+	RET	Z
+	LD	A,6
+	JP	J.7C7A
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C47:	LD	HL,I$7405
+	LD	DE,(D.F34D)
+	LD	BC,S.7405
+	LDIR
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C54:	LD	(DE),A
+	INC	DE
+	DJNZ	C.7C54
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C59:	LD	DE,(D.F34D)
+	LD	(DE),A
+	INC	DE
+	LD	A,0FFH
+	LD	(DE),A
+	INC	DE
+	LD	(DE),A
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C65:	LD	B,1
+	LD	HL,(D.F34D)
+	SCF
+	CALL	C.7512
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C6F:	LD	B,1
+	LD	HL,(D.F34D)
+	SCF
+	CCF
+	CALL	C.7512
+	RET
+
+J.7C7A:	POP	DE
+J.7C7B:	PUSH	AF
+	CALL	C.7850
+	POP	AF
+	SCF
+	JP	J.7537
+
+J.7C84:	POP	DE
+	CALL	C.7850
+	LD	A,8
+	SCF
+	JP	J.7537
+
+J.7C8E:	LD	A,12
+	SCF
+	RET
+
+;	  Subroutine __________________________
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C.7C92:	CALL	C.7849
+	LD	A,0F4H
+	LD	D,1			; record = 1
+	LD	HL,I$7E4E
+	PUSH	HL
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+	DI
+	LD	(D.7FF8),A
+	EX	(SP),HL
+	EX	(SP),HL
+	LD	C,4EH
+	LD	B,80
+J.7CAA:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7CAA
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7CAA
+	LD	C,00H
+	LD	B,12
+J.7CBC:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7CBC
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7CBC
+	LD	C,0F6H
+	LD	B,3
+J.7CCE:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7CCE
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7CCE
+	LD	C,0FCH
+	INC	B
+J.7CDF:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7CDF
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7CDF
+	LD	C,4EH
+	LD	B,26
+J.7CF1:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7CF1
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7CF1
+J$7CFF:	LD	C,00H
+	LD	B,12
+J.7D03:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D03
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D03
+	LD	C,0F5H
+	LD	B,3
+J.7D15:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D15
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D15
+	LD	C,0FEH
+	INC	B
+J.7D26:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D26
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D26
+	LD	A,(IX+7)
+	LD	C,A			; cylinder
+	INC	B
+J.7D39:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D39
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D39
+	LD	A,(D.7FFC)
+	AND	01H			; head
+	LD	C,A
+	INC	B
+J.7D4E:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D4E
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D4E
+	LD	C,D			; record
+	INC	B
+J.7D5E:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D5E
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D5E
+	LD	C,2			; record size id (512 bytes)
+	INC	B
+J.7D6F:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D6F
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D6F
+	LD	C,0F7H
+	INC	B
+J.7D80:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D80
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D80
+	LD	C,4EH
+	LD	B,24
+J.7D92:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7D92
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7D92
+	LD	C,00H
+	LD	B,12
+J.7DA4:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7DA4
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7DA4
+	LD	C,0F5H
+	LD	B,3
+J.7DB6:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7DB6
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7DB6
+	LD	C,0FBH
+	INC	B
+J.7DC7:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7DC7
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7DC7
+	LD	C,0E5H
+J.7DD7:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7DD7
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7DD7
+	LD	C,0E5H
+J.7DE7:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7DE7
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7DE7
+	LD	C,0F7H
+	INC	B
+J.7DF8:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7DF8
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7DF8
+	LD	C,4EH	; "N"
+	LD	B,54
+J.7E0A:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7E0A
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7E0A
+	INC	D
+	LD	A,D
+	CP	9+1
+	JP	NZ,J$7CFF
+	LD	C,4EH
+	LD	B,0
+J.7E23:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7E23
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7E23
+J.7E31:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7E31
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7E31
+J.7E3F:	LD	A,(D.7FFF)
+	ADD	A,A
+	RET	P
+	JP	C,J.7E3F
+	LD	A,C
+	LD	(D.7FFB),A
+	DJNZ	J.7E3F
+	POP	HL
+I$7E4E:	EI
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+	LD	A,(D.7FF8)
+	RET
+
+;	  Subroutine OEMSTA
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$7E56:	SCF
+	RET
+
+;	  Subroutine MTOFF
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+J$7E58:	LD	A,00111100B		; motor off, in use off, select drive 0
+	LD	(D.7FFD),A		; 
+	LD	A,00111101B		; motor off, in use off, select drive 1
+	LD	(D.7FFD),A
+	LD	A,00000011B		; select drive 3 (unselect drive)
+	LD	(D.7FFD),A
+	RET
+
+	END

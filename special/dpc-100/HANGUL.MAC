@@ -152,12 +152,12 @@ H.QINL	EQU	0FDE0H	; --S--
 H.INLI	EQU	0FDE5H	; --S--
 H.SCRE	EQU	0FFC0H	; --S--
 
-        DEFB    "AB"
-        DEFW    C.8010                  ; initialization handler
-        DEFW    C.80CC                  ; CALL statement handler
-        DEFW    0                       ; device handler
-        DEFW    0                       ; ROM basic program
-        DEFS    6,0                     ; reserved
+        DEFB    "AB"			; ROM extension identifier
+        DEFW    C.8010			; ROM extension initialize
+        DEFW    C.80CC			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 C.8010:	LD	DE,I$821A
 	LD	H,5			; position = 5

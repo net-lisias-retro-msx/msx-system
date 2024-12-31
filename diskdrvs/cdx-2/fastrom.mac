@@ -382,11 +382,11 @@ _DOSCP	MACRO	X
         ORG     04000H
 
         DEFB    "AB"			; ROM extension identifier
-        DEFW    C.576F			; extension initialize handler
-        DEFW    C.64EB			; extension BASIC statement handler
-        DEFW    0			; extension BASIC device handler
-        DEFW    0			; extension BASIC program pointer
-        DEFS    6
+        DEFW    C.576F			; ROM extension initialize
+        DEFW    C.64EB			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6			; ROM extension reserved
 
 ;	  Subroutine disk sector operation
 ;	     Inputs  ________________________
@@ -428,6 +428,7 @@ I$401F:	JP	MTOFF
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
+BASENT:
 J.4022:	JP	C.5B8E
 
 ;	  Subroutine format disk
@@ -805,7 +806,7 @@ C.41E1:	LD	BC,7*SECLEN
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.41E8:	CALL	DISINT
+C.41E8:	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	JP	C.517F			; enable I/O ports of interface in current slot
 
@@ -9945,7 +9946,7 @@ C$786D:	PUSH	BC
 	SLA	E
 	OR	E
 	OUT	(0D4H),A
-	CALL	C.7B46
+	CALL	C.7B46			; wait for FDC command to finish command to finish
 	LD	A,01H	; 1 
 	OUT	(0D2H),A
 	LD	A,D
@@ -10174,7 +10175,7 @@ J$79D4:	LD	C,A
 	SCF
 J.79E0:	PUSH	AF
 	EI
-	CALL	ENAINT
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 
 ;	  Subroutine disable I/O ports of interface in current slot when two or more DDX or FAST disk interfaces
 ;	     Inputs  ________________________
@@ -10235,7 +10236,7 @@ I$7A1F:	LD	A,0
 
 C.7A29:	PUSH	AF
 	PUSH	BC
-	CALL	C.7B46
+	CALL	C.7B46			; wait for FDC command to finish command to finish
 	BIT	1,C
 	LD	C,09H	; 9 
 	JR	Z,J$7A35
@@ -10298,7 +10299,7 @@ J.7A89:	LD	E,A
 J$7A8E:	PUSH	HL
 	PUSH	BC
 	PUSH	DE
-	CALL	C.7B46
+	CALL	C.7B46			; wait for FDC command to finish command to finish
 	LD	A,E
 	OUT	(0D0H),A		; execute FDC command
 	PUSH	AF
@@ -10365,7 +10366,7 @@ J$7AEE:	BIT	5,E
 	PUSH	HL
 	LD	B,01H	; 1 
 	PUSH	BC
-	CALL	C.7B46
+	CALL	C.7B46			; wait for FDC command to finish command to finish
 	RES	5,E
 	LD	D,9CH
 	PUSH	DE
@@ -10418,7 +10419,8 @@ J$7B3F:	XOR	A
 
 C.7B42:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
 	OUT	(0D0H),A		; execute FDC command
-;	  Subroutine __________________________
+
+;	  Subroutine wait for FDC command to finish command to finish
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -10449,7 +10451,7 @@ J$7B53:	RLCA
 C.7B59:	OUT	(0D3H),A
 	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
 	OUT	(0D0H),A		; execute FDC command
-	CALL	C.7B46
+	CALL	C.7B46			; wait for FDC command to finish command to finish
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -10617,7 +10619,7 @@ C$7BFA:	DI
 	JR	NZ,J$7C28
 	BIT	2,A
 	JR	Z,J.7C2D
-J$7C28:	CALL	C.7B46
+J$7C28:	CALL	C.7B46			; wait for FDC command to finish command to finish
 	JR	J.7C34
 
 J.7C2D:	CALL	C.7B42
@@ -10627,7 +10629,7 @@ J.7C2D:	CALL	C.7B42
 J.7C34:	CALL	C.7B42
 	XOR	A			; RESTORE, no head load, no track verify, step rate = 0
 	OUT	(0D0H),A		; execute FDC command
-	CALL	C.7B46
+	CALL	C.7B46			; wait for FDC command to finish command to finish
 	XOR	A
 J$7C3E:	LD	(IX+0),A
 	XOR	A
@@ -10815,14 +10817,14 @@ J$7DFE:	LD	A,(D.C0FA)
 	JR	NZ,J.7DB6
 D.C091:	LD	A,0
 	AND	A
-	JP	Z,J.4022
+	JP	Z,BASENT
 J$7E10:	LD	DE,I$C0AB
 	LD	C,09H
 	CALL	BDOS
 	LD	C,07H
 	CALL	BDOS
 	CP	1BH
-	JP	Z,J.4022
+	JP	Z,BASENT
 	JR	J.7DB6
 
 I$C0AB:	DEFB	"No DOS!",13,10

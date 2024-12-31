@@ -106,12 +106,12 @@ I7FFD	EQU	7FFDH			; hardware port i8253 channel 1
 I7FFE	EQU	7FFEH			; hardware port i8253 channel 2
 D7FFF	EQU	7FFFH			; hardware port i8253 write mode
 
-        DEFB	"AB"
-        DEFW	C40E1		; INIT
-        DEFW	C41BB		; STATEMENT
-        DEFW	C4257		; DEVICE
-        DEFW	0		; no basic program
-        DEFS	6,0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	C40E1			; ROM extension initialize
+        DEFW	C41BB			; ROM extension BASIC statement handler
+        DEFW	C4257			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 
 ;     Device information byte indicates following options are installed or not:

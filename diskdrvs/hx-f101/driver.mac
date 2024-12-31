@@ -25,7 +25,7 @@ MYSIZE  EQU     9
 
 SECLEN  EQU     512
 
-J4022   EQU     4022H
+BASENT  EQU     4022H
 BDOS    EQU     0F37DH
 
 ?7405:  DEFB    "Producted by TOSHIBA CORPORATION.Program --- by Yasuo Shimizu ( HS dev. HSA group )"
@@ -319,7 +319,7 @@ C75DD:  PUSH    HL
         PUSH    IY
         CALL    C7CAB                   ; wait for command ready
         PUSH    HL
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         POP     HL
         DI
         LD      A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
@@ -341,7 +341,7 @@ J7602:  LD      A,(BC)
         JP      (IY)
 
 I760D:  EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     IY
         POP     IX
         POP     BC
@@ -372,7 +372,7 @@ C7628:  PUSH    HL
         PUSH    BC
         PUSH    IX
         CALL    C7CAB                   ; wait for command ready
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD      A,82H                   ; READ SECTOR, single sector, no delay, side compare, side 0
         LD      (D7FF0),A               ; execute FDC command
@@ -391,7 +391,7 @@ J7651:  LD      A,(BC)
         JP      (HL)
 
 I7659:  EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     IX
         POP     BC
         POP     DE
@@ -540,7 +540,7 @@ C772B:  PUSH    HL
         PUSH    IY
         CALL    C7CAB                   ; wait for command ready
         PUSH    HL
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         POP     HL
         DI
         LD      A,80H                   ; READ SECTOR, single sector, no delay, no side compare
@@ -562,7 +562,7 @@ J7750:  LD      A,(BC)
         JP      (IY)
 
 I775B:  EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     IY
         POP     IX
         POP     BC
@@ -1148,7 +1148,7 @@ C7AC2:  PUSH    IX
         PUSH    HL
         EX      AF,AF'
         PUSH    AF
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         POP     AF
         EX      AF,AF'
@@ -1315,7 +1315,7 @@ J7BD1:  LD      A,(DE)
 I7BDC:  EX      AF,AF'
         PUSH    AF
         EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     AF
         EX      AF,AF'
         POP     IX
@@ -1601,7 +1601,7 @@ DC058:  CALL    0
         JP      NZ,DC06A
 DC063:  LD      A,(DC0C4)
         AND     A
-        JP      Z,J4022
+        JP      Z,BASENT
 DC06A:  LD      DE,DC079
         LD      C,09H   ; 9 
         CALL    BDOS

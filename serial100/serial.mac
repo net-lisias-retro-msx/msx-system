@@ -92,12 +92,12 @@ H.NEWS  EQU     0FF3EH
 EXTBIO  EQU     0FFCAH                  ; extended BIOS entry
 DISINT  EQU     0FFCFH
 
-        DEFB    "AB"
-        DEFW    C4075                   ; initialization handler
-        DEFW    C4150                   ; CALL statement handler
-        DEFW    C41EC                   ; device handler
-        DEFW    0                       ; ROM basic program
-        DEFS    6,0                     ; reserved
+        DEFB    "AB"			; ROM extension identifier
+        DEFW    C4075			; ROM extension initialize
+        DEFW    C4150			; ROM extension BASIC statement handler
+        DEFW    C41EC			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 
 ; BIOS table for RS232

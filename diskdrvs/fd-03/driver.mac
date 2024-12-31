@@ -30,9 +30,9 @@ MYSIZE	EQU	12		; workspace for disk driver
 
 SECLEN	EQU	512
 
-ENAKRN	EQU	0F368H
+$DOSON	EQU	0F368H
 BDOS	EQU	0F37DH
-DSKBAS	EQU	04022H
+BASENT	EQU	04022H
 
 DEFDPB	EQU	$-1
 
@@ -474,7 +474,7 @@ I7656:	POP	BC
 ;	     Outputs ________________________
 
 C765E:	LD	DE,D7FE0
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	RET
 
@@ -538,7 +538,7 @@ I76C0:	LD	A,B
 	AND	0F7H			; reset ?? bit
 	LD	(D7FE0),A		; motor on, select diskdrive
 	EI
-	CALL	ENAINT			; enable interrupts
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	POP	BC
 	AND	A
 	RET
@@ -598,14 +598,14 @@ J76EF:	CALL	DIV16			; BC/DE
 ;	     Outputs ________________________
 
 C7719:	PUSH	AF
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI				; disable interrupts
 	LD	A,04H
 	LD	(D7FE0),A		; motor on, do not select physical diskdrive
 	LD	A,(IX+0)
 	LD	(IX+0),0FFH		; temporary disable diskdrive motor off timer
 	EI
-	CALL	ENAINT			; enable interrupts
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	AND	A			; diskdrive motor still spinning ?
 	CALL	Z,C7784			; nope, wait (for motor spin up)
 	POP	HL
@@ -1057,9 +1057,9 @@ C7978:	LD	(D7FC0),A		; execute FDC command
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C797E:	LD	A,(D7FC0)
-	RRA
-	JR	C,C797E
+C797E:	LD	A,(D7FC0)		; read command status
+	RRA				; busy ?
+	JR	C,C797E			; yep, wait
 	RET
 
 ;	  Subroutine 2x Step In (with 1 track update)
@@ -1184,8 +1184,8 @@ C79DB:	ADD	A,A
 INIHRD:
 ?79EC:	CALL	C764E			; terminate command
 	LD	HL,D7FF0
-	LD	A,(HL)			; read ?? (reset diskchange diskdrive 1)
-	LD	(HL),A			; write ?? (reset diskchange diskdrive 0)
+	LD	A,(HL)			; read ?? (reset disk change diskdrive 1)
+	LD	(HL),A			; write ?? (reset disk change diskdrive 0)
 	LD	A,05H			; motor on, select diskdrive 0
 	CALL	C78E2			; select drive, restore with forced zero
 	LD	A,06H			; motor on, select diskdrive 1
@@ -1280,7 +1280,7 @@ DSKCHG:
 	LD	B,A
 	AND	02H			; MEDIA-IN diskdrive 1
 	JR	NZ,J7A7E		; yep, NOT READY error
-	LD	A,(D7FF0)		; read ?? (reset diskchange diskdrive 1)
+	LD	A,(D7FF0)		; read ?? (reset disk change diskdrive 1)
 	LD	A,B
 	LD	B,08H			; b3
 	JR	J7A86
@@ -1288,7 +1288,7 @@ DSKCHG:
 J7A7B:	LD	B,A
 	AND	01H			; MEDIA-IN bit diskdrive 0
 J7A7E:	JR	NZ,J7AFB		; yep, NOT READY error
-	LD	(D7FF0),A		; write ?? (reset diskchange diskdrive 0)
+	LD	(D7FF0),A		; write ?? (reset disk change diskdrive 0)
 	LD	A,B
 	LD	B,04H			; b2
 J7A86:	AND	B
@@ -1519,7 +1519,7 @@ R001B:	CALL	R003B
 	LD	H,HIGH 8000H
 	CALL	ENASLT
 	EI
-	CALL	ENAKRN
+	CALL	$DOSON
 R002E:	LD	A,0
 	LD	H,HIGH 4000H
 	CALL	ENASLT
@@ -1535,7 +1535,7 @@ R003B:	PUSH	HL
 R003D:	LD	DE,R0071
 	PUSH	DE
 	LD	DE,D7FE0+04000H
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	LD	B,0
 	SLA	C
@@ -1571,7 +1571,7 @@ R0071:	POP	BC
 ;	     Outputs ________________________
 
 C7BFB:	EI
-	CALL	ENAINT			; enable interrupts
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	AND	1CH			; ignore not ready, write protect, record type, drq and busy bits
 	RET	Z			; no error, quit
 	LD	E,A
@@ -1619,7 +1619,7 @@ W001B:	CALL	W003B
 	LD	H,HIGH 8000H
 	CALL	ENASLT
 	EI
-	CALL	ENAKRN
+	CALL	$DOSON
 W002E:	LD	A,0
 	LD	H,HIGH 4000H
 	CALL	ENASLT
@@ -1635,7 +1635,7 @@ W003B:	PUSH	HL
 W003D:	LD	DE,W006A
 	PUSH	DE
 	LD	DE,D7FE0+04000H
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	LD	B,0
 	SLA	C
@@ -1666,7 +1666,7 @@ W006A:	POP	BC
 ;	     Outputs ________________________
 
 J7C80:	EI
-	CALL	ENAINT			; enable interrupts
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	AND	5CH			; ignore not ready, record type, drq, busy bits
 	RET	Z			; no error, quit
 	LD	E,A
@@ -1848,7 +1848,7 @@ DC058:	CALL	0
         JP	NZ,DC06A
 DC063:	LD	A,(DC0C4)
         AND	A
-        JP	Z,J4022
+        JP	Z,BASENT
 DC06A:	LD	DE,DC079
         LD	C,09H
         CALL	BDOS
@@ -2147,8 +2147,8 @@ D7FE0:	DEFB	08H			; b3 (w) ?, b2 (w) motor on, b1 (w) ds1, b0 (w) ds0
 	DEFB	00H,3CH,3CH,3CH,3CH,3CH,3CH
 	DEFB	3CH,3CH,3CH,3CH,3CH,3CH,3CH,3CH
 
-D7FF0:	DEFB	0FFH			; (r) reset diskchange diskdrive 1
-					; (w) reset diskchange diskdrive 0
+D7FF0:	DEFB	0FFH			; (r) reset disk change diskdrive 1
+					; (w) reset disk change diskdrive 0
 
 	DEFB	0FFH,0FFH,0FFH,0FFH,0FFH,0FFH,0FFH
 	DEFB	0FFH,0FFH,0FFH,0FFH,0FFH,0FFH,0FFH,0FFH

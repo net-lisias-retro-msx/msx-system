@@ -1102,7 +1102,7 @@ DSKCHG:
 	CALL	C.7417			; get partitioninfo (with FD emulation)
 
 J$79E4:	PUSH	HL
-	CALL	C,C$7A23		; SCSI or unassigned, update diskchange flag
+	CALL	C,C$7A23		; SCSI or unassigned, update disk change flag
 	POP	DE
 	LD	B,0			; assume DISK CHANGE UNKNOWN
 	RET	C			; error, quit
@@ -1140,7 +1140,7 @@ J$7A11:	EX	AF,AF'
 	INC	B			; DISK CHANGE UNKNOWN
 	RET
 
-;	  Subroutine update diskchange flag
+;	  Subroutine update disk change flag
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1579,12 +1579,12 @@ C.7CEC:	CALL	C.741A			; get partitioninfo
 	CALL	C.7553			; check block size and adjust
 	JP	J$78AD			; continue with SCSI partition
 
-;	  Subroutine MEGASCSI check diskchange
+;	  Subroutine MEGASCSI check disk change
 ;	     Inputs  A = DOS drive (x0xxxddd) / extended partion number (x1xxpppp)
 ;	     Outputs ________________________
 
 C.7CF8:	CALL	C.741A			; get partitioninfo
-	JP	J$79E4			; continue with check diskchange
+	JP	J$79E4			; continue with check disk change
 
 ;	  Subroutine MEGASCSI create/free partition
 ;	     Inputs  A = (xxxxxx00 = create DOS partition, xxxxxx01 = free DOS partition, xxxxxx10 = create extended partition, xxxxxx11 = free extended partition), C = partition (when free)

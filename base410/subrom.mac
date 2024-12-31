@@ -224,10 +224,10 @@ D.FFFF  EQU     0FFFFH  ; secundary slotreg
 
 
 
-        DEFB    "CD"                    ; subrom header
-        DEFW    I035A                   ; subrom init routine
-        DEFW    I1736                   ; BASIC CALL handler
-        DEFW    I36B4                   ; BASIC DEVICE handler
+        DEFB    "CD"			; subROM extension indentifier
+        DEFW    I035A			; subROM extension initialize
+        DEFW    I1736			; subROM extension BASIC statement handler
+        DEFW    I36B4			; subROM extension BASIC device handler
 
 S.SYNCHR:
         JP      J1CB7

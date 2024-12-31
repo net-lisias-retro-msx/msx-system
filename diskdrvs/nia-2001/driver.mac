@@ -18,7 +18,7 @@ I$C000	EQU	0C000H
 RAMAD1	EQU	0F342H
 RAMAD2	EQU	0F343H
 $SECBUF	EQU	0F34DH
-ENAKRN	EQU	0F368H
+$DOSON	EQU	0F368H
 XFER	EQU	0F36EH
 JIFFY	EQU	0FC9EH
 PROCNM	EQU	0FD89H
@@ -1019,7 +1019,7 @@ R0000:	PUSH	HL                      ; store transfer address
         PUSH	BC                      ; store number of sectors
         CALL	GETSLT                  ; get slotid of page 1 (this disk driver)
 R0004:  LD	(R002B+1),A
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT                  ; switch disk driver hardware on page 2
         EI
         LD	A,(RAMAD1)
@@ -1033,9 +1033,9 @@ R0018:  CALL	R0037                   ; read/write sectors (in page 0/1)
         PUSH	BC                      ; store number of sectors left
         PUSH	AF                      ; store result
         LD	A,(RAMAD2)
-        LD	H,80H
+        LD	H,HIGH 8000H
         CALL	ENASLT                  ; switch RAM on page 2
-        CALL	ENAKRN                  ; switch disk kernel on page 1
+        CALL	$DOSON                  ; switch disk kernel on page 1
         EI
 R002B:  LD	A,0
         LD	H,HIGH 04000H

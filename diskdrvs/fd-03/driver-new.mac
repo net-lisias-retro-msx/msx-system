@@ -32,9 +32,9 @@ MYSIZE	EQU	14		; workspace for disk driver
 
 SECLEN	EQU	512
 
-ENAKRN	EQU	0F368H
+$DOSON	EQU	0F368H
 BDOS	EQU	0F37DH
-DSKBAS	EQU	04022H
+BASENT	EQU	04022H
 
 ENSTOP	EQU	0FBB0H
 
@@ -45,7 +45,7 @@ D7FC3	EQU	D7FC0+3			; data
 
 D7FE0	EQU	07FE0H			; diskdrive operation/status
 
-D7FF0	EQU	07FF0H			; reset diskchange
+D7FF0	EQU	07FF0H			; reset disk change
 
 
 DEFDPB:	EQU	$-1
@@ -114,7 +114,7 @@ C744D:	PUSH	BC
 	PUSH	HL
 	CALL	GETSLT
 	LD	(IX+12),A
-	LD	H,80H
+	LD	H,HIGH 8000H
 	CALL	ENASLT			; enable disk driver ROM on page 2
 	POP	HL
 	POP	BC
@@ -128,7 +128,7 @@ C745D:	PUSH	AF
 	PUSH	BC
 	PUSH	HL
 	LD	A,(RAMAD2)
-	LD	H,80H
+	LD	H,HIGH 8000H
 	CALL	ENASLT
 	POP	HL
 	POP	BC
@@ -154,17 +154,17 @@ C746C:	PUSH	AF
 
 DSKFMT:
 	CALL	C746C			; get pointer to workarea
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	CALL	C7E1C			; select diskdrive variables
 	LD	A,D
 	CALL	C7AD4			; prepare for diskdrive
 	LD	A,D
 	AND	A			; drive 0 ?
 	JR	NZ,J748C		; nope,
-	LD	(D7FF0),A		; reset diskchange diskdrive 0
+	LD	(D7FF0),A		; reset disk change diskdrive 0
 	JR	J748F
 
-J748C:	LD	A,(D7FF0)		; reset diskchange diskdrive 1
+J748C:	LD	A,(D7FF0)		; reset disk change diskdrive 1
 J748F:	DI
 	LD	IY,0
 	ADD	IY,SP
@@ -204,7 +204,7 @@ DSKIO:
 	SET	2,(IX+4)		; assume dskio write operation
 	JR	C,J74E8
 	RES	2,(IX+4)		; dskio read operation
-J74E8:	CALL	DISINT
+J74E8:	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	CALL	C7A06			; preprare for dskio
 	JR	C,J74F3			; error, finish dskio operation
 	CALL	C7512			; do dskio
@@ -212,7 +212,7 @@ J74F3:	PUSH	AF
 	RES	3,(IX+1)		; assume last dskio operation succesfull
 	JR	NC,J74FE
 	SET	3,(IX+1)		; last dskio operation failed
-J74FE:	CALL	ENAINT
+J74FE:	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	CALL	C7819			; terminate fdc command
 	LD	A,(D7FC0)		; reset IRQ
 	LD	A,04H
@@ -388,7 +388,7 @@ C760E:	LD	(D7FC2),A
 
 C7615:	LD	A,1			; sector 1
 	CALL	C760E			; select sector on track
-	CALL	C7C21			; wait fdc ready
+	CALL	C7C21			; wait for FDC command to finish
 	CALL	C7C28			; 2x step in with, 1x track update
 	CALL	C7BEB			; 3x step in without trackupdate, wait 50 ms, step out without trackupdate, wait 25 ms
 	INC	(IX+6)			; next track
@@ -700,7 +700,7 @@ J77C9:	POP	DE
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C77EC:	CALL	C7C21			; wait fdc ready
+C77EC:	CALL	C7C21			; wait for FDC command to finish
 	PUSH	HL
 	PUSH	BC
 	LD	B,0
@@ -743,9 +743,9 @@ I7821:	POP	BC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7823:	LD	A,(D7FC0)
+C7823:	LD	A,(D7FC0)		; read command status
 	EI
-C7827:	AND	1CH			; ignore not ready, write protect, record type, drq and busy bits
+C7827:	AND	1CH			; ignore not ready, write protect, record type, DRQ, busy
 	RET	Z			; no errors, quit
 	LD	E,A
 	BIT	4,E			; record not found ?
@@ -762,7 +762,7 @@ J7835:	SCF
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7839:	CALL	C7C21			; wait fdc ready
+C7839:	CALL	C7C21			; wait for FDC command to finish
 	PUSH	HL
 	PUSH	BC
 	LD	B,0
@@ -791,10 +791,10 @@ I7862:	POP	BC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7864:	LD	A,(D7FC0)
+C7864:	LD	A,(D7FC0)		; read command status
 	EI
-	AND	5CH			; ignore not ready, record type, drq, busy bits
-	RET	Z
+	AND	5CH			; ignore not ready, record type, DRQ, busy
+	RET	Z			; no errors, quit
 	LD	E,A
 	BIT	4,E			; record not found ?
 	LD	A,8			; RECORD NOT FOUND error, recoverable
@@ -822,7 +822,7 @@ C7885:	LD	(D7FC2),A		; set record
 	PUSH	AF
 	PUSH	BC
 	PUSH	HL
-	CALL	C7C21			; wait fdc ready
+	CALL	C7C21			; wait for FDC command to finish
 	LD	B,0FFH
 	SLA	C
 	LD	L,1
@@ -1077,7 +1077,7 @@ I79D5:	CALL	C7823			; enable ints and check if error (after read)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C79E6:	CALL	C7C21			; wait fdc ready
+C79E6:	CALL	C7C21			; wait for FDC command to finish
 	PUSH	BC
 	LD	B,1
 	BIT	0,(IX+5)		; diskdrive 0 ?
@@ -1095,7 +1095,7 @@ J79F9:	LD	A,2
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C79FD:	CALL	C7C21			; wait fdc ready
+C79FD:	CALL	C7C21			; wait for FDC command to finish
 	AND	20H			; write protected ?
 	RET	Z			; nope, quit
 	JP	J787E			; check if really a write protect error
@@ -1119,7 +1119,7 @@ J7A16:	RES	0,(IX+1)		; assume 80 tracks
 	JR	Z,J7A22
 	SET	0,(IX+1)		; 40 tracks media
 J7A22:	EX	(SP),HL
-	CALL	C7C21			; wait fdc ready
+	CALL	C7C21			; wait for FDC command to finish
 	PUSH	HL
 	PUSH	BC
 	BIT	1,C			; 8 sectors per track ?
@@ -1304,7 +1304,7 @@ J7B5C:	DEC	HL
 
 C7B62:	CALL	C7819			; terminate fdc command
 	LD	HL,0
-J7B68:	LD	A,(D7FC0)
+J7B68:	LD	A,(D7FC0)		; read command status
 	AND	02H			; at index mark ?
 	JR	Z,J7B77			; nope, wait for index mark
 	DEC	HL
@@ -1314,7 +1314,7 @@ J7B68:	LD	A,(D7FC0)
 	JP	J7835			; quit with OTHER ERROR
 
 J7B77:	LD	HL,0
-J7B7A:	LD	A,(D7FC0)
+J7B7A:	LD	A,(D7FC0)		; read command status
 	AND	02H			; at index mark ?
 	RET	NZ			; yep, quit
 	DEC	HL
@@ -1481,13 +1481,13 @@ C7C1B:	LD	(D7FC0),A		; execute FDC command
 	NOP
 	EX	(SP),HL
 
-;	  Subroutine wait fdc ready
+;	  Subroutine wait for FDC command to finish
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C7C21:	LD	A,(D7FC0)
-	RRA
-	JR	C,C7C21
+C7C21:	LD	A,(D7FC0)		; read command status
+	RRA				; busy ?
+	JR	C,C7C21			; yep, wait
 	RET
 
 ;	  Subroutine 2x step in, 1x track update
@@ -1625,8 +1625,8 @@ C7C8A:	ADD	A,A
 INIHRD:
 	CALL	C7819			; terminate fdc command
 	LD	HL,D7FF0
-	LD	A,(HL)			; reset diskchange diskdrive 1
-	LD	(HL),A			; reset diskchange diskdrive 0
+	LD	A,(HL)			; reset disk change diskdrive 1
+	LD	(HL),A			; reset disk change diskdrive 0
 	LD	A,05H			; ? off, motor on, select diskdrive 0
 	CALL	C7B88			; select drive, restore with forced zero, apply track offset 2
 	JR	C,J7CBD			; error,
@@ -1767,7 +1767,7 @@ DSKCHG:
 	LD	B,A
 	AND	02H			; diskdrive ready ?
 	JP	NZ,J79F9		; nope, quit with NOT READY error
-	LD	A,(D7FF0)		; reset diskchange diskdrive 1
+	LD	A,(D7FF0)		; reset disk change diskdrive 1
 	LD	A,B
 	LD	B,08H
 	JR	J7DD3
@@ -1775,7 +1775,7 @@ DSKCHG:
 J7DC7:	LD	B,A
 	AND	01H			; diskdrive ready ?
 	JP	NZ,J79F9		; nope, quit with NOT READY error
-	LD	(D7FF0),A		; reset diskchange diskdrive 0
+	LD	(D7FF0),A		; reset disk change diskdrive 0
 	LD	A,B
 	LD	B,04H
 J7DD3:	AND	B			; disk change ?
@@ -1934,7 +1934,7 @@ CHOICE:
 C8000:	PUSH	HL
 	PUSH	BC
 	LD	A,(RAMAD1)
-	LD	H,40H
+	LD	H,HIGH 4000H
 	CALL	ENASLT			; enable RAM on page 1
 	POP	BC
 	POP	HL
@@ -1942,9 +1942,9 @@ C8000:	PUSH	HL
 	PUSH	AF
 	PUSH	BC
 	PUSH	HL
-	CALL	ENAKRN			; enable disk kernel ROM on page 1 (make sure SSR are restored)
+	CALL	$DOSON			; enable disk kernel ROM on page 1 (make sure SSR are restored)
 	LD	A,(IX+12)
-	LD	H,40H
+	LD	H,HIGH 4000H
 	CALL	ENASLT			; enable disk driver ROM on page 1
 	POP	HL
 	POP	BC
@@ -2008,7 +2008,7 @@ I8053:	POP	BC
 C806A:	PUSH	HL
 	PUSH	BC
 	LD	A,(RAMAD1)
-	LD	H,40H
+	LD	H,HIGH 4000H
 	CALL	ENASLT			; enable RAM on page 1
 	POP	BC
 	POP	HL
@@ -2016,9 +2016,9 @@ C806A:	PUSH	HL
 	PUSH	AF
 	PUSH	BC
 	PUSH	HL
-	CALL	ENAKRN			; enable disk kernel ROM on page 1 (make sure SSR are restored)
+	CALL	$DOSON			; enable disk kernel ROM on page 1 (make sure SSR are restored)
 	LD	A,(IX+12)
-	LD	H,40H
+	LD	H,HIGH 4000H
 	CALL	ENASLT			; enable disk driver ROM on page 1
 	POP	HL
 	POP	BC
@@ -2228,7 +2228,7 @@ J81C2:	DI
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C81C8:	CALL	C7C21			; wait fdc ready
+C81C8:	CALL	C7C21			; wait for FDC command to finish
 	PUSH	HL
 	PUSH	BC
 	LD	HL,I80B6
@@ -2758,7 +2758,7 @@ J850B:	LD	A,(DE)
 	DJNZ	J850B
 	JP	C7819			; terminate fdc command
 
-I8513:	LD	A,(D7FC0)
+I8513:	LD	A,(D7FC0)		; read command status
 	CALL	C7827			; check if errors
 	RET	C			; other error, quit
 	SCF
@@ -3313,7 +3313,7 @@ DC058:	CALL	0
         JP	NZ,DC06A
 DC063:	LD	A,(DC0C4)
         AND	A
-        JP	Z,J4022
+        JP	Z,BASENT
 DC06A:	LD	DE,DC079
         LD	C,09H	; 9 
         CALL	BDOS
@@ -4133,7 +4133,7 @@ J9802:	PUSH	BC
 	LD	HL,I984C
 	CALL	C900A			; print text
 	LD	A,(DRVTBL+1)
-	LD	H,40H
+	LD	H,HIGH 4000H
 	CALL	ENASLT
 	EI
 	RET
@@ -4146,7 +4146,7 @@ I984C:	DEFB	"ms"
 ;	     Outputs ________________________
 
 C984F:	LD	A,(D$FCC1)
-	LD	H,40H
+	LD	H,HIGH 4000H
 	CALL	ENASLT
 	EI
 	RET
@@ -4476,10 +4476,10 @@ J9A33:	LD	A,(DE)
 	JP	C9547			; terminate fdc command
 
 I9A3B:	POP	BC
-	LD	A,(D7FC0)
+	LD	A,(D7FC0)		; read command status
 	EI
-	AND	1CH			; ignore not ready, write protect, record type, drq and busy bits
-	RET	Z			; no error, quit
+	AND	1CH			; ignore not ready, write protect, record type, DRQ, busy
+	RET	Z			; no errors, quit
 	LD	E,A
 	BIT	4,E			; record not found error ?
 	LD	A,8
@@ -4582,9 +4582,9 @@ C9A91:	LD	(D7FC0),A		; execute FDC command
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C9A97:	LD	A,(D7FC0)
-	RRA
-	JR	C,C9A97
+C9A97:	LD	A,(D7FC0)		; read command status
+	RRA				; busy ?
+	JR	C,C9A97			; yep, wait
 	RET
 
 ?9A9E:	CALL	C9A8F			; step in without trackupdate
@@ -5609,12 +5609,12 @@ IA244:	RET	NC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-CA249:	CALL	CA3FC			; wait fdc ready
+CA249:	CALL	CA3FC			; wait for FDC command to finish
 	CALL	CA351			; terminate fdc command
 	LD	HL,0
-JA252:	LD	A,(D7FC0)
-	AND	02H
-	JR	Z,JA262
+JA252:	LD	A,(D7FC0)		; read command status
+	AND	02H			; at index mark ?
+	JR	Z,JA262			; nope,
 	DEC	HL
 	LD	A,H
 	OR	L
@@ -5624,9 +5624,9 @@ JA252:	LD	A,(D7FC0)
 	RET
 
 JA262:	LD	HL,0
-JA265:	LD	A,(D7FC0)
-	AND	02H
-	RET	NZ
+JA265:	LD	A,(D7FC0)		; read command status
+	AND	02H			; at index mark ?
+	RET	NZ			; yep, quit
 	DEC	HL
 	LD	A,H
 	OR	L
@@ -5640,10 +5640,10 @@ JA265:	LD	A,(D7FC0)
 ;	     Outputs ________________________
 
 CA274:	CALL	CA351			; terminate fdc command
-	CALL	CA3FC			; wait fdc ready
-	LD	A,(D7FC0)
-	AND	40H
-	RET	Z
+	CALL	CA3FC			; wait for FDC command to finish
+	LD	A,(D7FC0)		; read command status
+	AND	40H			; head on cylinder 0 ?
+	RET	Z			; yep, quit
 	LD	A,50H
 	SCF
 	RET
@@ -5653,7 +5653,7 @@ CA274:	CALL	CA351			; terminate fdc command
 ;	     Outputs ________________________
 
 CA284:	CALL	CA351			; terminate fdc command
-	CALL	CA3FC			; wait fdc ready
+	CALL	CA3FC			; wait for FDC command to finish
 	LD	BC,0
 	LD	HL,D7FC0
 JA290:	LD	A,(HL)
@@ -5713,7 +5713,7 @@ JA2D7:	LD	A,10H
 ;	     Outputs ________________________
 
 CA2DB:	PUSH	DE
-	CALL	CA3FC			; wait fdc ready
+	CALL	CA3FC			; wait for FDC command to finish
 	CALL	CA41E			; 2x step out without trackupdate, wait head settle
 	LD	IY,IA2F5
 	PUSH	IY
@@ -5724,7 +5724,7 @@ CA2DB:	PUSH	DE
 	POP	DE
 	JP	(IY)			; erase track (DI/EI)
 
-IA2F5:	CALL	CA3FC			; wait fdc ready
+IA2F5:	CALL	CA3FC			; wait for FDC command to finish
 	CALL	CA3DE			; 5x step in without trackupdate, 2x wait head settle, 1x step out without trackupdate, 1x wait head settle
 	LD	IY,IA30E
 	PUSH	IY
@@ -5929,15 +5929,15 @@ CA3F4:	LD	A,40H			; step in without trackupdate
 CA3F6:	LD	(D7FC0),A		; execute FDC command
 	EX	(SP),HL
 	NOP
-	EX	(SP),HL
+	EX	(SP),HL			; wait
 
-;	  Subroutine wait fdc ready
+;	  Subroutine wait for FDC command to finish
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-CA3FC:	LD	A,(D7FC0)
-	RRA
-	JR	C,CA3FC
+CA3FC:	LD	A,(D7FC0)		; read command status
+	RRA				; busy ?
+	JR	C,CA3FC			; yep, wait
 	RET
 
 ;	  Subroutine 2x step in without trackupdate, 1x trackupdate

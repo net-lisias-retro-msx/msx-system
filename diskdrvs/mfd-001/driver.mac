@@ -180,12 +180,12 @@ J74AC:	RET	C                       ; error, quit with error
 C74B5:	LD	E,21
 J74B7:	CALL	C76F5			; wait for command ready
         LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J74C8
-        OR	02H
-        BIT	2,D
-        JR	Z,J74C8
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J74C8                 ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	2,D                     ; side 0 ?
+        JR	Z,J74C8                 ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J74C8:	PUSH	HL
         PUSH	DE
         PUSH	BC
@@ -208,9 +208,9 @@ I74E5:	POP	BC
         POP	DE
         POP	HL
         EI
-        LD	A,(D7FF8)
-        AND	0FCH
-        RET	Z
+        LD	A,(D7FF8)               ; read command status
+        AND	0FCH                    ; ignore DRQ, busy
+        RET	Z                       ; no errors, quit
         JP	M,J7533                 ; quit with NOT READY
         BIT	6,A
         JR	NZ,J7512                ; test if real write protect and quit
@@ -315,12 +315,12 @@ J7575:	DEC	B                       ; update number of sectors
 C757D:	LD	E,21
 J757F:	CALL	C76F5			; wait for command ready
         LD	A,80H                   ; READ SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J7590
-        OR	02H
-        BIT	2,D
-        JR	Z,J7590
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J7590                 ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	2,D                     ; side 0 ?
+        JR	Z,J7590                 ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J7590:	PUSH	HL
         PUSH	DE
         PUSH	BC
@@ -358,9 +358,9 @@ I75C4:	POP	BC
         POP	DE
         POP	HL
         EI
-        LD	A,(D7FF8)
-        AND	9CH
-        RET	Z
+        LD	A,(D7FF8)               ; read command status
+        AND	9CH                     ; ignore write protect, record type, DRQ, busy
+        RET	Z                       ; no errors, quit
         JP	M,J75E8
         PUSH	AF
         CALL	C76E2                   ; reseek cylinder on retry
@@ -515,8 +515,8 @@ J76B8:	CP	8+1
         RET	C
         LD	A,1
         LD	(D7FFA),A
-        BIT	6,D
-        JR	Z,J76CF
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J76CF                 ; nope, next cylinder, side 0
         BIT	2,D
         JR	NZ,J76CF
         SET	2,D
@@ -559,7 +559,7 @@ J76F0:	LD	(D7FF8),A               ; execute FDC command
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C76F5:	LD	A,(D7FF8)
+C76F5:	LD	A,(D7FF8)               ; read command status
         RRA
         JR	C,C76F5
         RET
@@ -599,7 +599,7 @@ C7719:	LD	(D7FFC),A
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J7729:	LD	A,(D7FF8)
+J7729:	LD	A,(D7FF8)               ; read command status
         RRA
         RET	NC
         DEC	HL
@@ -623,7 +623,7 @@ DRIVES:	PUSH	BC
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J774B:	LD	A,(D7FF8)
+J774B:	LD	A,(D7FF8)               ; read command status
         RRA
         JR	NC,J7758
         DEC	HL
@@ -845,9 +845,9 @@ J7871:	LD	A,(BC)
 
 I787D:	POP	BC
         POP	HL
-        LD	A,(D7FF8)
+        LD	A,(D7FF8)               ; read command status
         EI
-        AND	0E4H
+        AND	0E4H			; ignore record not found, crc error, DRQ, busy
         JR	J7894                   ; patch, skip
 
 ?.7887:	JP	M,J7533                 ; quit with NOT READY

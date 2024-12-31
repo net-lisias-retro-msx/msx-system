@@ -99,12 +99,13 @@ D$FFCE	EQU	0FFCEH	; --S--
 I$FFCF	EQU	0FFCFH	; ----I
 I$FFF3	EQU	0FFF3H	; ----I
 C.FFFF	EQU	0FFFFH	; -C--I
-        DEFB	"AB"
-        DEFW	C4075
-        DEFW	C4150
-        DEFW	C41EC
-        DEFW	0
-        DEFS	6,0
+
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	C4075			; ROM extension initialize
+        DEFW	C4150			; ROM extension BASIC statement handler
+        DEFW	C41EC			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ?.4010:	DEFB	010H		        ; +00 MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, No RI)
         DEFB	000H		        ; +01 MSX serial version (version 1.0)

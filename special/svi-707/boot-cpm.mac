@@ -47,12 +47,12 @@ DFFFC   EQU     0FFFCH  ; motor timer
 DFFFD   EQU     0FFFDH  ; ram slot
 DFFFE   EQU     0FFFEH  ; 80 column slot
 
-I4000:  DEFB    "AB"
-        DEFW    I4013                   ; INIT
-        DEFW    0                       ; STATEMENT
-        DEFW    0                       ; DEVICE
-        DEFW    0                       ; BASIC
-        DEFS    6,0
+I4000:  DEFB    "AB"			; ROM extension identifier
+        DEFW    I4013			; ROM extension initialize
+        DEFW    0			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 ?4010:  JP      J45B2
 

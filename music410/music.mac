@@ -166,12 +166,12 @@ Q	ASET	"&D"
 
 
 
-D4000:	DEFB	"AB"
-        DEFW	0
-        DEFW	J5000
-        DEFW	0
-        DEFW	0
-        DEFS	6,0
+D4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW	0			; ROM extension initialize
+        DEFW	J5000			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
         DEFS	8,0
 

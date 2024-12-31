@@ -16,14 +16,12 @@ SLTWRK  EQU     0FD09H
         ASEG
         ORG	08000H
 
-        DEFB	"AB"
-        DEFW	$INIT			; ROM expansion INIT routine
-        DEFW	0			; ROM expansion BASIC CALL handler
-        DEFW	0			; ROM expansion BASIC DEVICE handler
-        DEFW	0			; ROM expansion BASIC program
-        DEFW	0
-        DEFW	0
-        DEFW	0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	$INIT			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 $INIT:	EI
 

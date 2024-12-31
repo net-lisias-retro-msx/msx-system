@@ -149,25 +149,23 @@ EXPTBL  EQU     0FCC1H
 SLTTBL  EQU     0FCC5H
 LFFFF   EQU     0FFFFH
 
-        DEFB	"AB"
+        DEFB	"AB"			; ROM extension identifier
 
         IF MSXJE EQ 0
 
-        DEFW    C403C                   ; EXTENSION ROM INIT handler
-        DEFW    0                       ; EXTENSION ROM CALL statement handler
+        DEFW    C403C			; ROM extension initialize
+        DEFW    0			; ROM extension BASIC statement handler
 
         ELSE
 
-        DEFW    C406A                   ; EXTENSION ROM INIT handler
-        DEFW    0                       ; EXTENSION ROM CALL statement handler
+        DEFW    C406A			; ROM extension initialize
+        DEFW    0			; ROM extension BASIC statement handler
 
         ENDIF
 
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
         DEFS    0403CH-$,0
 

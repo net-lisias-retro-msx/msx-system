@@ -232,13 +232,12 @@ Q	ASET	"&D"
         DEFW	Y
         ENDM
 
-        DEFB	"AB"
-D4002:	DEFW	C403E
-        DEFW	C40EC
-        DEFW	0
-        DEFW	0
-
-        DEFS	6,0
+        DEFB	"AB"			; ROM extension identifier
+D4002:	DEFW	C403E			; ROM extension initialize
+        DEFW	C40EC			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ?4010:	JP	C6B64			; get from voicequeue serviced
 ?4013:	JP	J69EA			; clear playvoice bit voicequeue serviced

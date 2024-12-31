@@ -83,7 +83,7 @@ J$740E:	RRCA
         POP	BC
 J$7413:	AND	03H			; primary slot
         LD	E,A
-        LD	D,00H
+        LD	D,0
         LD	HL,EXPTBL
         ADD	HL,DE
         LD	E,A
@@ -310,7 +310,7 @@ C.752E:	JP	NC,J$761F
 
 ; dskio write
 
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         CALL	C.7473			; Enable FDC on page 0
         CALL	C$7563                  ; write sectors
@@ -334,7 +334,7 @@ J$7557:	LD	A,(IX+24)		; saved slotid on page 0
         CALL	C.7437			; Set slotid on page 0
         POP	AF
         EI
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         RET
 
 ;	  Subroutine write sectors
@@ -463,7 +463,7 @@ J$761C:	XOR	A
 
 ; dskio read
 
-J$761F:	CALL	DISINT
+J$761F:	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         CALL	C.7473			; Enable FDC on page 0
         CALL	C$762C                  ; read sectors
@@ -721,8 +721,8 @@ J$77B0:	CP	8+1
         RET	C
         LD	A,1
         LD	(IX+9),A                ; record = 1
-        BIT	6,D                     ; media double sided ?
-        JR	Z,J.77CE                ; nope, next cylinder on side 0
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.77CE                ; nope, next cylinder, side 0
         BIT	2,D                     ; currently side 1 ?
         JR	NZ,J.77CE               ; yep, next cylinder on side 0
         SET	2,D                     ; side 1
@@ -1347,8 +1347,8 @@ J$7B71:	CP	8+1
         RET	C
         LD	A,1
         LD	(IX+9),A                ; record = 1
-        BIT	6,D
-        JR	Z,J.7B8F
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7B8F                ; nope, next cylinder, side 0
         BIT	2,D
         JR	NZ,J.7B8F
         SET	2,D                     ; side 1
@@ -1482,7 +1482,7 @@ I$7C3D: DEFB    13,10
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-DSKFMT: CALL	DISINT
+DSKFMT: CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         CALL	C.7473			; Enable FDC on page 0
         DEC	A                       ; choice 1 ?

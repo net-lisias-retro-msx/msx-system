@@ -326,23 +326,23 @@ LFFFF	EQU	0FFFFH
         INCLUDE DISK.INC
 
 
-        DEFB    "AB"
+        DEFB    "AB"			; ROM extension identifier
 
         IF MSXJE EQ 0
 
-        DEFW    C403C                   ; EXTENSION ROM INIT handler
-        DEFW    C575C                   ; EXTENSION ROM CALL statement handler
+        DEFW    C403C			; ROM extension initialize
+        DEFW    C575C			; ROM extension BASIC statement handler
 
         ELSE
 
-        DEFW    C406A                   ; EXTENSION ROM INIT handler
-        DEFW    C403C                   ; EXTENSION ROM CALL statement handler
+        DEFW    C406A			; ROM extension initialize
+        DEFW    C403C			; ROM extension BASIC statement handler
 
         ENDIF
 
-        DEFW    0                       ; EXTENSION ROM device handler (no device)
-        DEFW    0                       ; EXTENSION ROM basic program (no basic program)
-        DEFS    6,0
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 C4010:  JP      DSKIO                   ; DRIVER:  DSKIO
 C4013:  JP      DSKCHG                  ; DRIVER:  DSKCHG

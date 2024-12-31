@@ -221,10 +221,10 @@ RG26SA  EQU     0FFFBH
 D.FFFF  EQU     0FFFFH  ; secundary slotreg
 
 
-        DEFB    "CD"                    ; subrom header
-        DEFW    C035A                   ; subrom init routine
-        DEFW    C1731                   ; BASIC CALL handler
-        DEFW    C3658                   ; BASIC DEVICE handler
+        DEFB    "CD"			; subROM extension indentifier
+        DEFW    C035A			; subROM extension initialize
+        DEFW    C1731			; subROM extension BASIC statement handler
+        DEFW    C3658			; subROM extension BASIC device handler
 
 S.SYNCHR:
         JP      J1CB9

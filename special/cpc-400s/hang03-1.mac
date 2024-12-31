@@ -48,12 +48,12 @@ GRPACY	EQU	0FCB9H	; --SLI
 EXPTBL	EQU	0FCC1H	; ----I
 SLTWRK	EQU	0FD09H
 
-        DEFB    "AB"
-        DEFW    C.4027                  ; initialization handler
-        DEFW    0                       ; CALL statement handler
-        DEFW    0                       ; device handler
-        DEFW    0                       ; ROM basic program
-        DEFS    6,0                     ; reserved
+        DEFB    "AB"			; ROM extension identifier
+        DEFW    C.4027			; ROM extension initialize
+        DEFW    0			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 ?.4010:	JP	J$4047			; display MSX-Tutor logo
 

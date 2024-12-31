@@ -227,7 +227,7 @@ D.F353	EQU	0F353H	; --SL-
 I.F355	EQU	0F355H	; ----I
 C.F365	EQU	0F365H	; -CS--
 D$F366	EQU	0F366H	; --S--
-X.F368	EQU	0F368H	; -CS-I
+$DOSON	EQU	0F368H	; -CS-I
 D$F369	EQU	0F369H	; --S--
 X.F36B	EQU	0F36BH	; -CS--
 D$F36C	EQU	0F36CH	; --S--
@@ -409,11 +409,11 @@ _DOSCP	MACRO	X
         ORG     04000H
 
         DEFB    "AB"			; ROM extension identifier
-        DEFW    C.576F			; extension initialize handler
-        DEFW    C.64EE			; extension BASIC statement handler
-        DEFW    0			; extension BASIC device handler
-        DEFW    0			; extension BASIC program pointer
-        DEFS    6
+        DEFW    C.576F			; ROM extension initialize
+        DEFW    C.64EE			; ROM extension BASIC statement handler
+        DEFW    0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6			; ROM extension reserved
 
 I$4010:	JP	DSKIO			; disk I/O operation
 I$4013:	JP	DSKCHG			; disk changed
@@ -421,6 +421,7 @@ I$4016:	JP	GETDPB			; get DPB
 I$4019:	JP	CHOICE			; get pointer to format choice string
 I$401C:	JP	DSKFMT			; format disk
 I$401F:	JP	MTOFF			; motor off
+BASENT:
 J.4022:	JP	J.5B91			; start DiskBASIC
 ?.4025:	SCF				; have workarea for format
 	JP	C.6115			; format (BASIC)
@@ -795,7 +796,7 @@ C.41E1:	LD	BC,7*SECLEN
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C.41E8:	CALL	DISINT
+C.41E8:	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	JP	C.517F			; enable I/O ports
 
@@ -4882,7 +4883,7 @@ J$58F0:	LD	(HL),0C9H
 	LD	HL,9132
 	LD	(D.F33B),HL
 	LD	B,8
-	LD	HL,X.F368
+	LD	HL,$DOSON
 J$5944:	LD	(HL),0C3H
 	INC	HL
 	INC	HL
@@ -5133,7 +5134,7 @@ J$5AF5:	POP	HL
 ;	     Outputs ________________________
 
 C$5B38:	LD	HL,D.F323		; pointer to address disk error handler
-	LD	DE,X.F368		; $DOSON
+	LD	DE,$DOSON		; $DOSON
 	LD	A,(D.F340)		; cold boot flag
 	CALL	C.517F			; enable I/O ports
 	JP	C.C01E			; start boot loader
@@ -5330,7 +5331,7 @@ C.5CB6:	LD	A,0C9H
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C$5CB8:	LD	(X.F368),A
+C$5CB8:	LD	($DOSON+0),A
 	LD	(X.F36B),A
 	LD	(D$F36E),A
 	RET
@@ -8946,7 +8947,7 @@ J.72D9:
 
 C.F1C9:	CALL	X.F36B
 	LD	A,(DE)
-	CALL	X.F368
+	CALL	$DOSON
 	INC	DE
 	CP	"$"
 	RET	Z
@@ -8956,7 +8957,7 @@ C.F1C9:	CALL	X.F36B
 C.F1D9:	CALL	X.F36B
 	LDIR
 
-C.F1DE:	CALL	X.F368
+C.F1DE:	CALL	$DOSON
 	RET
 
 C.F1E2:	CALL	X.F36B
@@ -9815,7 +9816,7 @@ J$7863:	POP	AF
 
 C$7867:	PUSH	BC
 	PUSH	DE
-	CALL	C.7B3C			; reset FDC and wait for FDC ready
+	CALL	C.7B3C			; reset FDC and wait for FDC command to finish ready
 	CALL	C.7B4A			; translate disk drive number to motor on, select drive
 	SLA	E
 	SLA	E
@@ -9823,7 +9824,7 @@ C$7867:	PUSH	BC
 	SLA	E			; side in b4
 	OR	E
 	OUT	(0D4H),A		; motor on, select side, select drive
-	CALL	C.7B40			; wait for FDC ready
+	CALL	C.7B40			; wait for FDC command to finish ready
 	LD	A,1
 	OUT	(0D2H),A		; record register = 1
 	LD	A,D
@@ -9838,7 +9839,7 @@ J$7887:	PUSH	HL
 	LD	DE,I$789C
 	PUSH	DE			; return here after command
 	LD	DE,I$78A4		; FDC data request service routine
-	JP	J.7B21			; wait for FDC data request
+	JP	J.7B21			; wait for FDC command to finish data request
 
 ; end command
 I$789C:	JR	Z,J$78CC		; command finished,
@@ -9883,7 +9884,7 @@ J.78DD:	SCF
 	CALL	C.79E8
 	LD	A,C
 J$78E2:	PUSH	AF
-	CALL	C.7B3C			; reset FDC and wait for FDC ready
+	CALL	C.7B3C			; reset FDC and wait for FDC command to finish ready
 	POP	AF
 	POP	DE
 	POP	BC
@@ -10053,7 +10054,7 @@ J$79CE:	LD	C,A
 
 J.79DA:	PUSH	AF
 	EI
-	CALL	ENAINT
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 
 ;	  Subroutine disable I/O ports of interface in current slot when two or more DDX or FAST disk interfaces
 ;	     Inputs  ________________________
@@ -10113,7 +10114,7 @@ I.7A19:	LD	A,0
 
 C.7A23:	PUSH	AF
 	PUSH	BC
-	CALL	C.7B40			; wait for FDC ready
+	CALL	C.7B40			; wait for FDC command to finish ready
 	BIT	1,C			; 9 sector per track media ?
 	LD	C,9			; 9 sectors per track
 	JR	Z,J$7A2F		; yep,
@@ -10175,7 +10176,7 @@ J.7A83:	LD	E,A			; FDC command
 J$7A88:	PUSH	HL
 	PUSH	BC
 	PUSH	DE
-	CALL	C.7B40			; wait for FDC ready
+	CALL	C.7B40			; wait for FDC command to finish ready
 	LD	A,E			; FDC command
 	OUT	(0D0H),A		; execute FDC command
 	PUSH	AF			; store FDC command
@@ -10186,7 +10187,7 @@ J$7A88:	PUSH	HL
 	PUSH	DE			; return here after command
 	JR	NZ,J$7AB7		; yep,
 	LD	DE,I$7AB3		; FDC data request service routine read sector
-	JP	J.7B21			; wait for FDC data request
+	JP	J.7B21			; wait for FDC command to finish data request
 
 ; end command
 I.7AA4:	JR	Z,J$7AD1		; command finished,
@@ -10204,7 +10205,7 @@ J.7AAB:	IN	A,(0D0H)		; read FDC status
 I$7AB3:	INI
 	JR	J.7AAB
 J$7AB7:	LD	DE,I$7ABD		; FDC data request service routine write sector
-	JP	J.7B21			; wait for FDC data request
+	JP	J.7B21			; wait for FDC command to finish data request
 
 ; data request service routine write sector
 I$7ABD:	OUTI
@@ -10230,7 +10231,7 @@ J$7AD1:	POP	DE
 	JP	NZ,J$7A88		; some more, retry
 J.7AE1:	SCF				; error flag
 J.7AE2:	PUSH	AF			; store error, error flag
-	CALL	C.7B3C			; reset FDC and wait for FDC ready
+	CALL	C.7B3C			; reset FDC and wait for FDC command to finish ready
 	POP	AF			; restore error, error flag
 	RET
 J$7AE8:	BIT	5,E			; FDC command = sector write ?
@@ -10241,7 +10242,7 @@ J$7AE8:	BIT	5,E			; FDC command = sector write ?
 	PUSH	HL
 	LD	B,1
 	PUSH	BC
-	CALL	C.7B40			; wait for FDC ready
+	CALL	C.7B40			; wait for FDC command to finish ready
 	RES	5,E			; FDC command = read sector
 	LD	D,9CH			; mask = no write protect, record type, DRQ, BSY
 	PUSH	DE
@@ -10250,7 +10251,7 @@ J$7AE8:	BIT	5,E			; FDC command = sector write ?
 	LD	DE,I.7AA4
 	PUSH	DE			; return here after command
 	LD	DE,I$7B13		; FDC data request service routine verify sector
-	JP	J.7B21			; wait for FDC data request
+	JP	J.7B21			; wait for FDC command to finish data request
 J.7B0B:	IN	A,(0D0H)		; read FDC status
 	RRCA				; FDC busy ?
 	JR	NC,J.7AD0		; nope, command finished
@@ -10268,7 +10269,7 @@ I$7B13:	IN	A,(0D3H)		; read FDC data
 	LD	A,24H			; ?? is this a valid error code ?
 	JR	J.7AE1			; reset FDC and quit
 
-; wait for FDC data request
+; wait for FDC command to finish data request
 J.7B21:	PUSH	DE			; store data request service routine
 	LD	B,0
 	LD	DE,01F2H
@@ -10289,14 +10290,14 @@ J$7B39:	XOR	A			; command finished
 	POP	DE			; discard routine
 	RET
 
-;	  Subroutine reset FDC and wait for FDC ready
+;	  Subroutine reset FDC and wait for FDC command to finish ready
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C.7B3C:	LD	A,0D0H			; FORCE INTERRUPT, no IRQ
 	OUT	(0D0H),A		; execute FDC command
 
-;	  Subroutine wait for FDC ready
+;	  Subroutine wait for FDC command to finish ready
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -10327,7 +10328,7 @@ J$7B4D:	RLCA
 C.7B53:	OUT	(0D3H),A		; data register = cylinder
 	LD	A,10H			; SEEK, no head load, no track verify, step rate = 0
 	OUT	(0D0H),A		; execute FDC command
-	CALL	C.7B40			; wait for FDC ready
+	CALL	C.7B40			; wait for FDC command to finish ready
 
 ;	  Subroutine wait long
 ;	     Inputs  ________________________
@@ -10496,15 +10497,15 @@ C.7BF8:	DI
 	JR	NZ,J$7C26		; yep,
 	BIT	2,A			; at cylinder 0 ?
 	JR	Z,J.7C2B		; nope, no FDD detected
-J$7C26:	CALL	C.7B40			; wait for FDC ready
+J$7C26:	CALL	C.7B40			; wait for FDC command to finish ready
 	JR	J.7C32
-J.7C2B:	CALL	C.7B3C			; reset FDC and wait for FDC ready
+J.7C2B:	CALL	C.7B3C			; reset FDC and wait for FDC command to finish ready
 	LD	A,0FFH			; no FDD detected
 	JR	J$7C3C
-J.7C32:	CALL	C.7B3C			; reset FDC and wait for FDC ready
+J.7C32:	CALL	C.7B3C			; reset FDC and wait for FDC command to finish ready
 	XOR	A			; RESTORE, no head load, no track verify, step rate = 0
 	OUT	(0D0H),A		; execute FDC command
-	CALL	C.7B40			; wait for FDC ready
+	CALL	C.7B40			; wait for FDC command to finish ready
 	XOR	A			; FDD detected
 J$7C3C:	LD	(IX+0),A
 	XOR	A
@@ -10697,14 +10698,14 @@ J$7DFE:	LD	A,(D.C0FA)
 	JR	NZ,J.7DB6		; yep, 2nd try
 D.C091:	LD	A,0			; cold boot ?
 	AND	A
-	JP	Z,J.4022		; yep, start DiskBASIC
+	JP	Z,BASENT		; yep, start DiskBASIC
 J$7E10:	LD	DE,I$C0AB
 	LD	C,09H
 	CALL	C.F37D			; print string
 	LD	C,07H
 	CALL	C.F37D			; get key
 	CP	1BH			; ESC key ?
-	JP	Z,J.4022		; yep, start DiskBASIC
+	JP	Z,BASENT		; yep, start DiskBASIC
 	JR	J.7DB6			; retry
 I$C0AB:	DEFB	"No DOS!",13,10
 	DEFB	"Hit key (ESC=BASIC).",13,10

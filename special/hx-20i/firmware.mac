@@ -295,12 +295,12 @@ H.STKE	EQU	0FEDAH	; ----I
 H.ERRP	EQU	0FEFDH	; --SL-
 D.FFFF	EQU	0FFFFH	; --SLI
 
-I4000:	DEFB	"AB"			; extension header
-        DEFW    0			; extension INIT handler (no INIT handler)
-        DEFW    I4012			; extension STATEMENT handler
-        DEFW    I4087			; extension DEVICE handler
-        DEFW    0			; extension BASIC program (no BASIC program)
-        DEFS    6,0			; extension reserved
+I4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW    0			; ROM extension initialize			; extension INIT handler (no INIT handler)
+        DEFW    I4012			; ROM extension BASIC statement handler
+        DEFW    I4087			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 	DEFB	0,0			; left over ??
 

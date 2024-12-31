@@ -192,12 +192,12 @@ I73F7	EQU	73F7H	; file #1 buffer, 768 bytes
 I76F7	EQU	76F7H	; generic buffer, 256 bytes
 
 
-        DEFB    "AB"
-        DEFW    C4050
-        DEFW    C41E2
-        DEFW    C42C0
-        DEFW    0
-        DEFS    6,0
+        DEFB    "AB"			; ROM extension identifier
+        DEFW    C4050			; ROM extension initialize
+        DEFW    C41E2			; ROM extension BASIC statement handler
+        DEFW    C42C0			; ROM extension BASIC device handler
+        DEFW    0			; ROM extension BASIC program pointer
+        DEFS    6,0			; ROM extension reserved
 
 I4010:	DEFB	0			; ?
 	DEFB	0			; ?
@@ -1630,7 +1630,7 @@ J48E2:	PUSH	BC
 	LD	(D7037),BC		; number of bytes
 	LD	(D70B5),A		; use normal/video memory
 	CALL	C4A72			; copy filename to filename buffer
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	LD	B,3
 J48F8:	PUSH	BC
@@ -1645,7 +1645,7 @@ J48F8:	PUSH	BC
 	CALL	C5BFA			; reset quick disk controller
 	DJNZ	J48F8
 	SCF				; error
-J490F:	CALL	ENAINT
+J490F:	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	EI
 J4913:	POP	HL
 	POP	DE
@@ -1676,7 +1676,7 @@ J492F:	DEC	A
 	INC	A
 	LD	(D7064),A		; LOAD, leave files open
 J4936:	CALL	C4A72			; copy filename to filename buffer
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	LD	B,3
 J493F:	PUSH	BC
@@ -1691,7 +1691,7 @@ J493F:	PUSH	BC
 	SCF
 	JP	J490F			; quit with error
 
-J4955:	CALL	ENAINT
+J4955:	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	EI
 	LD	A,(D7064)
 	AND	A			; plain LOAD ?
@@ -1723,7 +1723,7 @@ J4966:	AND	A
 J4969:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C435A			; open file
 	JR	J498C			; quit routine
@@ -1735,7 +1735,7 @@ J4969:	PUSH	BC
 J4975:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C4727			; sequential input
 	LD	A,C
@@ -1748,10 +1748,10 @@ J4975:	PUSH	BC
 J4982:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C46F0			; sequential output
-J498C:	CALL	ENAINT
+J498C:	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	EI
 	POP	HL
 	POP	DE
@@ -1764,10 +1764,10 @@ J498C:	CALL	ENAINT
 
 J4994:	PUSH	BC
 	PUSH	DE
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C4784			; end of file
-	CALL	ENAINT
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	EI
 	POP	DE
 	POP	BC
@@ -1780,7 +1780,7 @@ J4994:	PUSH	BC
 J49A4:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C469C			; close file
 	JR	J498C			; quit routine
@@ -1792,7 +1792,7 @@ J49A4:	PUSH	BC
 J49B0:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C5A18			; copy filename to filename buffer
 	CALL	C54C2			; find file
@@ -1813,7 +1813,7 @@ J49B0:	PUSH	BC
 J49D7:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C5837			; read 1024 bytes from quick disk
 	CALL	C,C4565			; error, set Device I/O error
@@ -1828,7 +1828,7 @@ J49D7:	PUSH	BC
 J49ED:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C5BFA			; reset quick disk controller
 	AND	A			; no error
@@ -1841,7 +1841,7 @@ J49ED:	PUSH	BC
 J49FB:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C5A18			; copy filename to filename buffer
 	CALL	C461A			; write fileentry to quick disk
@@ -1858,7 +1858,7 @@ J49FB:	PUSH	BC
 J4A15:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	LD	(D70AF),A		; current blocktype
 	CALL	C575C			; write 1024 bytes to quick disk
@@ -1878,7 +1878,7 @@ J4A15:	PUSH	BC
 J4A34:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	LD	A,(D706A)		; BIOS first free 'block'
 	LD	(D7066),A		; first free 'block'
@@ -1894,7 +1894,7 @@ J4A34:	PUSH	BC
 J4A4D:	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	CALL	C5A18			; copy filename to filename buffer
 	LD	B,3
@@ -4916,7 +4916,7 @@ J5BE1:	LD	A,(HL)
 ;	     Outputs ________________________
 
 C5BE9:	PUSH	AF
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 	LD	A,05H
 	LD	(D6003),A		; register 5
@@ -4938,7 +4938,7 @@ C5BFA:	PUSH	AF
 	LD	(D6003),A		; register 5
 	XOR	A
 	LD	(D6003),A		; channel B, DTR=0, RTS=0 (motor off, mfm demodulator)
-	CALL	ENAINT
+	CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 	EI
 	POP	AF
 	RET

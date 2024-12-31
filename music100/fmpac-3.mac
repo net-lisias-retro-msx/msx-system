@@ -59,13 +59,12 @@ D.8465	EQU	8465H	; --SL-
 BDRCLR	EQU	0F3EBH	; --S--
 H.KEYI	EQU	0FD9AH	; ----I
 
-I.4000:	DEFB	"AB"
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFW	0
-
-        DEFS	6,0
+I.4000:	DEFB	"AB"			; ROM extension identifier
+        DEFW	0			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
         DEFS	8,0
 

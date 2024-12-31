@@ -399,12 +399,12 @@ RETRTN	equ	WRPRIM+6	; address with a RET instruction, allways available
 
 
 
-        defb	"AB"
-        defw	A576F
-        defw	A6576
-        defw	0
-        defw	0
-        defs	6
+        defb	"AB"			; ROM extension identifier
+        defw	A576F			; ROM extension initialize
+        defw	A6576			; ROM extension BASIC statement handler
+        defw	0			; ROM extension BASIC device handler
+        defw	0			; ROM extension BASIC program pointer
+        defs	6			; ROM extension reserved
 
 ; diskdriver entries
 

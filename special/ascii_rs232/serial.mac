@@ -110,12 +110,12 @@ IBFF9	EQU	0BFF9H
 DBFFA	EQU	0BFFAH
 
 
-        DEFB	"AB"
-        DEFW	C40B2
-        DEFW	C435A
-        DEFW	C440C
-        DEFW	0
-        DEFS	6,0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	C40B2			; ROM extension initialize
+        DEFW	C435A			; ROM extension BASIC statement handler
+        DEFW	C440C			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ;     Device information byte indicates following options are installed or not:
 ;	bits #  76543210

@@ -10,6 +10,14 @@
 ; Source code supplied for STUDY ONLY
 ; Recreation NOT permitted without authorisation of the copyright holder(s)
 
+
+WDPD0	EQU	0D0H			; WD279x
+WDPD1	EQU	WDPD0+1			; WD279x
+WDPD2	EQU	WDPD0+2			; WD279x
+WDPD3	EQU	WDPD0+3			; WD279x
+WDPD4   EQU     0D4H                    ; W drive control
+                                        ; R IRQ/DRQ status
+
 SECLEN  EQU     512
 MYSIZE	EQU	10
                                 ; +0    disk motor timer
@@ -185,13 +193,13 @@ J74B6:	POP	DE
         JR	NC,J74BE
         LD	C,0
 J74BE:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
-        OUT	(0D0H),A                ; execute FDC command
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
-        IN	A,(0D3H)                ; reset DRQ
-        IN	A,(0D0H)                ; reset IRQ
+        IN	A,(WDPD3)                ; reset DRQ
+        IN	A,(WDPD0)               ; reset IRQ
         LD	(IX+0),2*60
         LD	A,D
         AND	A
@@ -276,7 +284,7 @@ J752A:	POP	AF
         JR	Z,J754D
         LD	(IX+6),A
         XOR	A
-        OUT	(0D4H),A                ; motor off
+        OUT	(WDPD4),A                ; motor off
         LD	(IX+0),A
         PUSH	HL
         CALL	PROMPT
@@ -288,7 +296,7 @@ J754D:	POP	AF
         PUSH	HL
         PUSH	AF
         PUSH	BC
-        CALL	C79AC			; wait for FDC ready
+        CALL	C79AC			; wait for FDC command to finish ready
         BIT	1,C
         LD	C,E
         LD	B,D
@@ -298,7 +306,7 @@ J754D:	POP	AF
 J7562:	CALL	DIV16
         LD	A,L
         INC	A
-        OUT	(0D2H),A
+        OUT	(WDPD2),A
         LD	L,C
         POP	BC
         POP	AF
@@ -317,7 +325,7 @@ J7579:	LD	D,A
         OR	D
         LD	D,A
         DI	
-        OUT	(0D4H),A
+        OUT	(WDPD4),A
         LD	A,(IX+0)
         AND	A
         LD	(IX+0),0FFH
@@ -336,7 +344,7 @@ J7599:	LD	C,L
         JR	Z,J75BB
         XOR	01H	; 1 
         LD	(IX+3),A
-        IN	A,(0D1H)
+        IN	A,(WDPD1)
         JR	Z,J75B1
         LD	(IX+4),A
         LD	A,(IX+5)
@@ -344,10 +352,10 @@ J7599:	LD	C,L
 
 J75B1:	LD	(IX+5),A
         LD	A,(IX+4)
-J75B7:	OUT	(0D1H),A
+J75B7:	OUT	(WDPD1),A
         EX	(SP),HL
         EX	(SP),HL
-J75BB:	IN	A,(0D1H)
+J75BB:	IN	A,(WDPD1)
         CP	C
         CALL	NZ,C798E                ; nope, seek to cylinder
         POP	HL
@@ -359,7 +367,7 @@ C75C3:	NOP
         NOP				; ???
         LD	(D.6205),A		; enable I/O ports
         LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
-        OUT	(0D0H),A                ; execute FDC command
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	A,21H	; "!"
@@ -367,7 +375,7 @@ C75C3:	NOP
         LD	A,22H	; """
         CALL	C75E5
         XOR	A
-        OUT	(0D4H),A                ; motor off
+        OUT	(WDPD4),A                ; motor off
         LD	(D.7114),A		; disable I/O ports
         RET	
 
@@ -380,14 +388,14 @@ MTOFF:
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C75E5:	OUT	(0D4H),A
-        CALL	C79AC			; wait for FDC ready
+C75E5:	OUT	(WDPD4),A
+        CALL	C79AC			; wait for FDC command to finish ready
         LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
-        OUT	(0D0H),A                ; execute FDC command
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J75F3:	IN	A,(0D0H)
+J75F3:	IN	A,(WDPD0)
         CPL	
         RRA	
         RET	C
@@ -410,7 +418,7 @@ DRIVES:
 J760F:	LD	L,2
         LD	(IX+9),L
         XOR	A
-        OUT	(0D4H),A                ; motor off
+        OUT	(WDPD4),A               ; motor off
         POP	AF
         JR	Z,J761C
         LD	L,02H	; 2 
@@ -715,31 +723,31 @@ D$780C:	LD	A,0
 C7819:	LD	E,11
         BIT	0,(IX+8)                ; write sectors ?
 X781F:  JP	NZ,X78DD                ; yep,
-X7822:	CALL	C79AC			; wait for FDC ready
+X7822:	CALL	C79AC			; wait for FDC command to finish ready
         LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J7833
-        OR	02H
-        BIT	4,D
-        JR	Z,J7833
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J7833                 ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	4,D                     ; side 0 ?
+        JR	Z,J7833                 ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J7833:	PUSH	HL
         PUSH	DE
         PUSH	BC
-        LD	C,0D3H
+        LD	C,WDPD3
 X7838:  LD	DE,I78A8
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
-        OUT	(0D0H),A        	; execute FDC command
+        OUT	(WDPD0),A        	; execute FDC command
         LD	DE,0
         BIT	0,(IX+7)		; verify ?
         JR	NZ,J7877		; yep,
-J784B:	IN	A,(0D4H)
+J784B:	IN	A,(WDPD4)
         ADD	A,A
 X784E:  JP	P,J7873
         RET	C
-        IN	A,(0D4H)
+        IN	A,(WDPD4)
         ADD	A,A
 X7855:  JP	P,J7873
         RET	C
@@ -752,21 +760,21 @@ J7861:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 X7869:  JP	J794D                   ; quit with not ready error
 
-J786C:	IN	A,(0D4H)
+J786C:	IN	A,(WDPD4)
         ADD	A,A
         RET	C
 X7870:  JP	M,J786C
 J7873:	INI	
         JR	J786C
 
-J7877:	IN	A,(0D4H)
+J7877:	IN	A,(WDPD4)
         ADD	A,A
 X787A:  JP	P,J7896
         RET	C
-        IN	A,(0D4H)
+        IN	A,(WDPD4)
         ADD	A,A
 X7881:  JP	P,J7896
         RET	C
@@ -776,11 +784,11 @@ X7886:  JP	NZ,J7877
 X788A:  JP	NZ,J7877
         JR	J7861
 
-J788F:	IN	A,(0D4H)
+J788F:	IN	A,(WDPD4)
         ADD	A,A
         RET	C
 X7893:  JP	M,J788F
-J7896:	IN	A,(0D3H)
+J7896:	IN	A,(WDPD3)
         CPI	
         JR	Z,J788F
         POP	BC
@@ -788,7 +796,7 @@ J7896:	IN	A,(0D3H)
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         LD	A,8
         JR	J78C2
 
@@ -796,9 +804,9 @@ I78A8:	POP	BC
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
-        IN	A,(0D0H)
-        AND	9CH
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        IN	A,(WDPD0)               ; read command status
+        AND	9CH                     ; ignore write protect, record type, DRQ, busy
         JR	NZ,X78BF
         DEC	B
 X78B6:  JP	Z,J7950
@@ -821,24 +829,24 @@ X78D0:  JP	NZ,J794F
         LD	A,12
         JR	J794F
 
-X78DD:	CALL	C79AC			; wait for FDC ready
+X78DD:	CALL	C79AC			; wait for FDC command to finish ready
         LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J78EE
-        OR	02H
-        BIT	4,D
-        JR	Z,J78EE
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J78EE                 ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	4,D                     ; side 0 ?
+        JR	Z,J78EE                 ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J78EE:	PUSH	HL
         PUSH	DE
         PUSH	BC
 X78F1:  LD	DE,I7908
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
-        OUT	(0D0H),A                ; execute FDC command
-        LD	C,0D3H
-J78FD:	IN	A,(0D4H)
+        OUT	(WDPD0),A               ; execute FDC command
+        LD	C,WDPD3
+J78FD:	IN	A,(WDPD4)
         ADD	A,A
         RET	C
 X7901:  JP	M,J78FD
@@ -853,10 +861,10 @@ J790A:	EX	(SP),HL
         POP	DE
         POP	HL
         EI	
-        CALL	ENAINT
-        IN	A,(0D0H)
-        AND	0FCH
-        JR	NZ,X7924
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        IN	A,(WDPD0)               ; read command status
+        AND	0FCH                    ; ignore DRQ, busy
+        JR	NZ,X7924                ; error,
         DEC	B
         JR	Z,J7950
 X791E:  CALL	X7951                   ; prepare for next sector
@@ -894,12 +902,12 @@ J7950:	RET
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-X7951:	CALL	C79AC			; wait for FDC ready
+X7951:	CALL	C79AC			; wait for FDC command to finish ready
         INC	H
         INC	H
-        IN	A,(0D2H)
+        IN	A,(WDPD2)
         INC	A
-        OUT	(0D2H),A
+        OUT	(WDPD2),A
         BIT	7,D
         JR	NZ,J7962
         CP	9+1
@@ -907,23 +915,23 @@ X7951:	CALL	C79AC			; wait for FDC ready
 J7962:	CP	8+1
         RET	C
         LD	A,1
-        OUT	(0D2H),A
-        BIT	6,D
-        JR	Z,J7977
+        OUT	(WDPD2),A
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J7977                 ; nope, next cylinder, side 0
         BIT	4,D
         JR	NZ,J7977
         SET	4,D
         LD	A,D
-        OUT	(0D4H),A
+        OUT	(WDPD4),A
         RET	
 
 J7977:	RES	4,D
         LD	A,D
-        OUT	(0D4H),A
+        OUT	(WDPD4),A
         INC	C
-X797D:  CALL	C79AC			; wait for FDC ready
+X797D:  CALL	C79AC			; wait for FDC command to finish ready
         LD	A,50H                   ; STEP-IN, update track register, no head load, no track verify, step rate = 0
-        OUT	(0D0H),A                ; execute FDC command
+        OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         JR	X7999
@@ -941,16 +949,16 @@ X798B:  CALL	X79B2                   ; seek to cylinder 0
 ;	     Outputs ________________________
 
 C798E:	LD	A,C
-        OUT	(0D3H),A
+        OUT	(WDPD3),A
         EX	(SP),HL
         EX	(SP),HL
         LD	A,10H                   ; SEEK, no head load, no track verify, step rate = 0
 
-J7995:	OUT	(0D0H),A                ; execute FDC command
+J7995:	OUT	(WDPD0),A               ; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
 
-X7999:	CALL	C79AC			; wait for FDC ready
+X7999:	CALL	C79AC			; wait for FDC command to finish ready
         BIT	0,(IX+8)                ; write sectors ?
         RET	Z                       ; nope, quit
         PUSH	BC
@@ -962,11 +970,11 @@ J79A5:	DEC	BC
         POP	BC                      ; wait head settle time
         RET	
 
-;	  Subroutine wait for FDC ready
+;	  Subroutine wait for FDC command to finish ready
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C79AC:	IN	A,(0D0H)
+C79AC:	IN	A,(WDPD0)
         RRA	
         JR	C,C79AC
         RET	
@@ -975,7 +983,7 @@ C79AC:	IN	A,(0D0H)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-X79B2:	CALL	C79AC			; wait for FDC ready
+X79B2:	CALL	C79AC			; wait for FDC command to finish ready
         LD	A,01H
         JR	J7995
 
@@ -1041,7 +1049,7 @@ J79F8:	ADD	HL,DE
         LD	BC,00FFH
         CALL	C7510                   ; prepare for disk i/o
         RET	C
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
         LD	E,02H	; 2 
         CALL	C7C8E
@@ -1291,8 +1299,8 @@ J7BD6:	CALL	C7CA0
         CALL	C7CA3
         LD	(HL),0FEH
         INC	HL
-        CALL	C79AC			; wait for FDC ready
-        IN	A,(0D1H)
+        CALL	C79AC			; wait for FDC command to finish ready
+        IN	A,(WDPD1)
         LD	(HL),A
         INC	HL
         LD	A,(IY+7)
@@ -1336,40 +1344,40 @@ J7C14:	LD	(HL),40H	; "@"
         JR	NC,J7BD6
         LD	(HL),0FFH
         LD	(IY+8),05H	; 5 
-J7C32:	CALL	C79AC			; wait for FDC ready
+J7C32:	CALL	C79AC			; wait for FDC command to finish ready
         LD	HL,I7C68
         PUSH	HL
         LD	L,(IY+5)
         LD	H,(IY+6)
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI	
-        LD	C,0D3H
+        LD	C,WDPD3
         LD	A,0F4H                  ; WRITE TRACK, 15 ms delay
-        OUT	(0D0H),A                ; execute FDC command
+        OUT	(WDPD0),A               ; execute FDC command
 J7C49:	LD	A,(HL)
         INC	A
         JP	Z,J7C5A
-J7C4E:	IN	A,(0D4H)
+J7C4E:	IN	A,(WDPD4)
         ADD	A,A
         RET	C
         JP	M,J7C4E
         OUTI	
         JP	J7C49
 
-J7C5A:	IN	A,(0D4H)
+J7C5A:	IN	A,(WDPD4)
         ADD	A,A
         RET	C
         JP	M,J7C5A
         LD	A,4EH	; "N"
-        OUT	(0D3H),A
+        OUT	(WDPD3),A
         JP	J7C5A
 
-I7C68:	IN	A,(0D0H)
+I7C68:	IN	A,(WDPD0)
         AND	7CH	; "|"
         PUSH	AF
         JR	NZ,J7C73
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 J7C73:	POP	AF
         RET	Z
         LD	B,A
@@ -1381,9 +1389,9 @@ J7C7E:	DEC	(IY+8)
         JR	NZ,J7C32
 J7C83:	PUSH	AF
         EI	
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         XOR	A
-        OUT	(0D4H),A
+        OUT	(WDPD4),A
         POP	AF
         SCF	
         RET	
@@ -1393,7 +1401,7 @@ J7C83:	PUSH	AF
 ;	     Outputs ________________________
 
 C7C8E:	LD	BC,0FFFFH
-J7C91:	IN	A,(0D0H)
+J7C91:	IN	A,(WDPD0)
         AND	02H	; 2 
         CP	E
         RET	Z
@@ -1652,7 +1660,7 @@ A59F3:  ld      hl,A5B3A
 ; start bootloader, patched
 
 C5ADB:  LD      HL,YF323                ; disk error handler pointer
-        LD      DE,XF368                ; $DOSON
+        LD      DE,$DOSON               ; $DOSON
         CALL    C7F38                   ; patch routine
         JP      YC000+0001EH            ; start bootloader
 

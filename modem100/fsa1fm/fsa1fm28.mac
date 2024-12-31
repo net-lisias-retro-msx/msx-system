@@ -456,12 +456,12 @@ I.FFFC	EQU	0FFFCH	; ----I
 J.FFFD	EQU	0FFFDH	; J----
 X.FFFF	EQU	0FFFFH	; J-SLI
 
-?.4000:	DEFB	"AB"
-	DEFW	C.5D80			; init handler
-        DEFW	0                       ; CALL statement handler
-        DEFW	0                       ; BASIC device handler
-        DEFW	0                       ; BASIC program
-        DEFS	6,0			; reserved
+?.4000:	DEFB	"AB"			; ROM extension identifier
+	DEFW	C.5D80			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 ?.4010:	JP	0
 ?.4013:	JP	J$4062			; execute operation (retain IX,IY,BC)

@@ -320,7 +320,7 @@ C75DD:  PUSH    HL
         PUSH    IY
         CALL    C7DDD                   ; wait for command ready
         PUSH    HL
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         POP     HL
         DI
         LD      A,(D7FF4)
@@ -348,7 +348,7 @@ J760C:  LD      A,(BC)
         JP      (IY)
 
 I7617:  EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     IY
         POP     IX
         POP     BC
@@ -393,7 +393,7 @@ C7632:  PUSH    BC
         JR      NC,J7686
         PUSH    IX
         CALL    C7DDD                   ; wait for command ready
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD      A,80H                   ; READ SECTOR, single sector, no delay, no side compare
         LD      (D7FF0),A               ; execute FDC command
@@ -412,7 +412,7 @@ J766D:  LD      A,(BC)
         JP      (HL)
 
 I7675:  EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     IX
         POP     HL
         POP     DE
@@ -573,7 +573,7 @@ C7761:  PUSH    HL
         PUSH    IY
         CALL    C7DDD                   ; wait for command ready
         PUSH    HL
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         POP     HL
         DI
         LD      A,(D7FF4)
@@ -601,7 +601,7 @@ J7790:  LD      A,(BC)
         JP      (IY)
 
 I779B:  EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     IY
         POP     IX
         POP     BC
@@ -1284,7 +1284,7 @@ C7BE9:  PUSH    IX
         PUSH    HL
         EX      AF,AF'
         PUSH    AF
-        CALL    DISINT
+        CALL    DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         POP     AF
         EX      AF,AF'
@@ -1455,7 +1455,7 @@ J7CFD:  LD      A,(DE)
 I7D08:  EX      AF,AF'
         PUSH    AF
         EI
-        CALL    ENAINT
+        CALL    ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP     AF
         EX      AF,AF'
         POP     IX

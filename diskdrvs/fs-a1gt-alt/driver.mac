@@ -18,9 +18,9 @@ A1GT    EQU     1               ; FS-A1GT version
 MYSIZE	EQU	26		; size of environment
 SECLEN	EQU	512		; size of biggest supported sector
 
-ENAKRN	EQU	0F368H
+$DOSON	EQU	0F368H
 BDOS	EQU	0F37DH
-DSKBAS	EQU	04022H
+BASENT	EQU	04022H
 
 
 L73C9:	DB	0F8h
@@ -181,11 +181,11 @@ L7496:	LD	(IX+2),C
 
 L749B:	CALL	L75EB		; init dskio
         RET	C		; error, quit
-        CALL	DISINT
-        DI			; disable ints
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+        DI
         PUSH	HL
         LD	HL,ENAINT
-        EX	(SP),HL		; after this, enable ints
+        EX	(SP),HL		; after this, EXTBIO: broadcast interrupts enabled
         LD	A,H
         AND	A		; 8000-FFFF ?
         JP	M,L74DA		; direct transport
@@ -290,11 +290,11 @@ L7550:	CALL	L7556		; execute operation
 
 L7556:	CALL	L75EB		; init dskio
         RET	C
-        CALL	DISINT
-        DI			; disable ints
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+        DI
         PUSH	HL
         LD	HL,ENAINT
-        EX	(SP),HL		; ret to enable ints
+        EX	(SP),HL		        ; after this, EXTBIO: broadcast interrupts enabled
         LD	A,H
         AND	A
         JP	M,L75B0		; direct access
@@ -623,8 +623,8 @@ L7764:	INC	L
 ; Initializes workarea
 
 ; +0	not used
-; +1	diskchange down counter drive 0 (used in DOS1)
-; +2	diskchange down counter drive 1 (used in DOS1)
+; +1	disk change down counter drive 0 (used in DOS1)
+; +2	disk change down counter drive 1 (used in DOS1)
 ; +3	logical drive last diskoperation
 ; +4	not used
 ; +5	b0 write operation, b1 verify operation, b2-b7 not used
@@ -881,8 +881,8 @@ L78AE:	INC	H
 L78BE:	CP	8+1
         RET	C		; still on this cylinder, quit
         LD	(IX+14),1	; R=1
-        BIT	6,D
-        JR	Z,L78DC		; SS, next track
+        BIT	6,D                     ; double sided media ?
+        JR	Z,L78DC		        ; nope, next cylinder
         LD	A,(IX+13)
         XOR	001H
         LD	(IX+13),A	; other head
@@ -1280,10 +1280,10 @@ S_SCRD:
         PUSH	BC
         CALL	GETSLT
 R7B32:	LD	(L7B8C+1),A
-        LD	H,080H
+        LD	H,HIGH 8000H
         CALL	ENASLT
         LD	A,(RAMAD1)
-        LD	H,040H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	BC
         POP	DE
@@ -1320,11 +1320,11 @@ L7B7D:	PUSH	HL
         PUSH	BC
         PUSH	AF
         LD	A,(RAMAD2)
-        LD	H,080H
+        LD	H,HIGH 8000H
         CALL	ENASLT
-        CALL	ENAKRN
+        CALL	$DOSON
 L7B8C:	LD	A,0
-        LD	H,040H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	AF
         POP	BC
@@ -1346,10 +1346,10 @@ S_SCWR:
         PUSH	BC
         CALL	GETSLT
 R7B9E:	LD	(L7C46+1),A
-        LD	H,080H
+        LD	H,HIGH 8000H
         CALL	ENASLT
         LD	A,(RAMAD1)
-        LD	H,040H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	BC
         POP	DE
@@ -1430,11 +1430,11 @@ L7C37:	PUSH	HL
         PUSH	BC
         PUSH	AF
         LD	A,(RAMAD2)
-        LD	H,080H
+        LD	H,HIGH 8000H
         CALL	ENASLT
-        CALL	ENAKRN
+        CALL	$DOSON
 L7C46:	LD	A,0
-        LD	H,040H
+        LD	H,HIGH 4000H
         CALL	ENASLT
         POP	AF
         POP	BC
@@ -1551,12 +1551,12 @@ L7CD3:	XOR	A
         CALL	L773B		; recalibrate
         LD	A,006H
         JP	C,L7D4B		; seek error
-        CALL	DISINT
-        DI			; disable interrupts
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
+        DI
 
         ELSE
 
-	CALL	DISINT
+	CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
 	DI
 
         ENDIF
@@ -1599,7 +1599,7 @@ L7D49:	POP	BC
         POP	HL
 L7D4B:	PUSH	AF
         EI
-        CALL	ENAINT		; enable interrupts
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         CALL	L7867		; motor off
         POP	AF
         JP	L7DFD		; adjust to dskfmt errorcodes
@@ -1927,7 +1927,7 @@ LC058:	CALL	0
         JP	NZ,LC06A
 LC063:	LD	A,(LC0C4)
         AND	A
-        JP	Z,DSKBAS
+        JP	Z,BASENT
 LC06A:	LD	DE,LC079
         LD	C,009H
         CALL	BDOS

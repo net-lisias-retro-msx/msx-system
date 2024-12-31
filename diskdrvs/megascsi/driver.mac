@@ -505,7 +505,7 @@ I$7650:	CALL	C.7DC0			; transfer
         EX	AF,AF'
         BIT	5,H			; end of bank reached ?
         JR	Z,J$765F
-        LD	H,HIGH 4000H
+        LD	H,40H
         INC	A
         LD	(SEL4000),A		; yep, select next bank 4000-5FFF
 J$765F:	DJNZ	C.764C
@@ -558,7 +558,7 @@ I$769A:	CALL	C.7DC0			; transfer
         EX	AF,AF'
         BIT	5,D			; end of bank reached ?
         JR	Z,J$76A9
-        LD	D,HIGH 4000H
+        LD	D,40H
         INC	A
         LD	(SEL4000),A		; yep, select next bank 4000-5FFF
 J$76A9:	DJNZ	C.7696			; next sector
@@ -1113,10 +1113,10 @@ DSKCHG:
 ?.79E5:	EI	
         CALL	C.7417			; get partitioninfo (with FD emulation)
 J$79E9:	PUSH	HL
-        CALL	C,C$7A28		; SCSI or unassigned, update diskchange flag
+        CALL	C,C$7A28		; SCSI or unassigned, update disk change flag
         POP	DE
         LD	B,0
-        RET	C			; error, quit (diskchange unknown)
+        RET	C			; error, quit (disk change unknown)
         INC	B
         BIT	7,(IX+1)		; disk changed flag ?
         RET	NZ			; no, quit with disk unchanged status
@@ -1131,7 +1131,7 @@ J$7A00:	RRCA
         JR	NZ,J$7A16		; invalid scsi id,leave disk change flag on
 J$7A06:	CALL	C.7579			; driver bank on 4000-5FFF with lock
         DEC	B
-        RET	C			; error, quit (diskchange unknown)
+        RET	C			; error, quit (disk change unknown)
         PUSH	IX
         POP	HL
         INC	HL
@@ -1148,7 +1148,7 @@ J$7A16:	EX	AF,AF'
         CP	0AH
         RET	Z			; UNSUPPORTED MEDIA error, quit with disk changed status
         SCF	
-        INC	B			; error, quit with error and (diskchange unknown)
+        INC	B			; error, quit with error and (disk change unknown)
         RET
 
 ;	  Subroutine __________________________
@@ -1639,7 +1639,7 @@ I.7CE1:	SCF
         CALL	C.7586			; adjust for sectorsize
         JP	J$78C1
 
-;	  Subroutine MEGASCSI check diskchange
+;	  Subroutine MEGASCSI check disk change
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

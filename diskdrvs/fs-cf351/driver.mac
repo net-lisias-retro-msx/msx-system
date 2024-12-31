@@ -261,18 +261,18 @@ J$7517:	RET	C
 C.751F:	LD	E,11
 J$7521:	CALL	C.77B8
         LD	A,0A0H		        ; WRITE SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J.7532
-        OR	02H
-        BIT	2,D
-        JR	Z,J.7532
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7532                ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	2,D                     ; side 0 ?
+        JR	Z,J.7532                ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J.7532:	PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	DE,I$7552
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	(D.7FB8),A              ; execute FDC command
         LD	BC,D.7FBC
@@ -294,10 +294,10 @@ J$7554:	EX	(SP),HL
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT
-        LD	A,(D.7FB8)
-        AND	0FCH
-        RET	Z
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D.7FB8)              ; read command status
+        AND	0FCH                    ; ignore DRQ, busy
+        RET	Z                       ; no errors, quit
         JP	M,J.758B
         BIT	6,A
         JR	NZ,J$7588
@@ -391,19 +391,19 @@ J$75E7:	DEC	B                       ; update number of sectors
 C.75EE:	LD	E,11
 J$75F0:	CALL	C.77B8
         LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J.7601
-        OR	02H
-        BIT	2,D
-        JR	Z,J.7601
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7601                ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	2,D                     ; side 0 ?
+        JR	Z,J.7601                ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J.7601:	PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	BC,D.7FBC
         LD	DE,I$7646
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	(D.7FB8),A              ; execute FDC command
         LD	DE,0
@@ -422,7 +422,7 @@ J$7629:	POP	BC
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         JP	J.758B
 
 J$7634:	LD	DE,D.7FBB
@@ -443,10 +443,10 @@ I$7646:	POP	BC
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT
-        LD	A,(D.7FB8)
-        AND	9CH
-        RET	Z
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D.7FB8)              ; read command status
+        AND	9CH                     ; ignore write protect, record type, DRQ, busy
+        RET	Z                       ; no errors, quit
         JP	M,J.758B
 J$7656:	PUSH	AF
         CALL	C.7792
@@ -492,7 +492,7 @@ J$7689:	LD	A,(DE)
         POP	HL
         EI                              ; ??
         EI
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         LD	A,08H
         JR	J$7656
 
@@ -630,8 +630,8 @@ J$7768:	CP	8+1
         RET	C
         LD	A,1
         LD	(D.7FBA),A
-        BIT	6,D
-        JR	Z,J.777F
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.777F                ; nope, next cylinder, side 0
         BIT	2,D			; now on side 1 ?
         JR	NZ,J.777F		; yep, select next track and side 0
         SET	2,D			; side 1
@@ -686,9 +686,9 @@ J$77B1:	DEC	BC
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.77B8:	LD	A,(D.7FB8)
-        RRA
-        JR	C,C.77B8
+C.77B8:	LD	A,(D.7FB8)		; read command status
+        RRA                             ; busy ?
+        JR	C,C.77B8                ; yep, wait
         RET
 
 ;          Subroutine __________________________
@@ -727,9 +727,9 @@ C.77DC:	LD	(D.7FBC),A		; select drive, side, motor
         EX	(SP),HL
         EX	(SP),HL
         LD	HL,0
-J$77EC:	LD	A,(D.7FB8)
+J$77EC:	LD	A,(D.7FB8)		; read command status
         CPL
-        RRA				; command still busy
+        RRA				; busy ?
         RET	C			; nope, quit
         DEC	HL
         LD	A,L
@@ -1021,19 +1021,19 @@ X0020:  JP	M,X015D
 X0029:  JP	NZ,X00E4                ; yep,
 X002C:  CALL	X01DD
         LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J.7A05
-        OR	02H
-        BIT	2,D
-        JR	Z,J.7A05
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7A05                ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	2,D                     ; side 0 ?
+        JR	Z,J.7A05                ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J.7A05:	PUSH	HL
         PUSH	DE
         PUSH	BC
         LD	BC,D.BFBC
 X0043:  LD	DE,X00AE
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	(D.BFB8),A
         LD	DE,0
@@ -1052,7 +1052,7 @@ J$7A2D:	POP	BC
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 X006D:  JP	X015A
 
 X0070:	LD	DE,D.BFBB
@@ -1096,7 +1096,7 @@ X009D:  LD	A,(DE)
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         LD	A,8
         JR	J$7A91
 
@@ -1104,10 +1104,10 @@ X00AE:	POP	BC
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT
-        LD	A,(D.BFB8)
-        AND	9CH
-        JR	NZ,J$7A8E
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D.BFB8)              ; read command status
+        AND	9CH                     ; ignore write protect, record type, DRQ, busy
+        JR	NZ,J$7A8E               ; error,
         DEC	B
 X00BD:  JP	Z,X015D
 X00C0:  CALL	X017A
@@ -1133,18 +1133,18 @@ X00D7:  JP	NZ,X015C
 X00E4:
 J$7AAC:	CALL	X01DD
         LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
-        BIT	6,D
-        JR	Z,J.7ABD
-        OR	02H
-        BIT	2,D
-        JR	Z,J.7ABD
-        OR	08H
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7ABD                ; nope, no side compare
+        OR	02H                     ; enable side compare
+        BIT	2,D                     ; side 0 ?
+        JR	Z,J.7ABD                ; yep, compare side 0
+        OR	08H                     ; compare side 1
 J.7ABD:	PUSH	HL
         PUSH	DE
         PUSH	BC
 X00F8:  LD	DE,X0114
         PUSH	DE
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	(D.BFB8),A
         LD	BC,D.BFBC
@@ -1167,10 +1167,10 @@ J$7ADE:	EX	(SP),HL
         POP	DE
         POP	HL
         EI
-        CALL	ENAINT
-        LD	A,(D.BFB8)
-        AND	0FCH
-        JR	NZ,J$7AF9
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
+        LD	A,(D.BFB8)              ; read command status
+        AND	0FCH                    ; ignore DRQ, busy
+        JR	NZ,J$7AF9               ; error,
         DEC	B
         JR	Z,J$7B25
 X012B:  CALL	X017A
@@ -1241,8 +1241,8 @@ J$7B55:	CP	8+1
         RET	C
         LD	A,1
         LD	(D.BFBA),A
-        BIT	6,D
-        JR	Z,J.7B6C
+        BIT	6,D                     ; double sided media ?
+        JR	Z,J.7B6C                ; nope, next cylinder
         BIT	2,D
         JR	NZ,J.7B6C
         SET	2,D
@@ -1337,14 +1337,14 @@ J$7BDC:	ADD	HL,DE
         LD	BC,0*256+0FFH
         CALL	C.769C                  ; prepare for disk i/o operation
         RET	C
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
-        LD	E,2
-        CALL	C.7E67
-        RET	C
-        LD	E,0
-        CALL	C.7E67
-        RET	C
+        LD	E,2                     ; at index mark
+        CALL	C.7E67                  ; wait for index mark status
+        RET	C                       ; time out, quit
+        LD	E,0                     ; not at index mark
+        CALL	C.7E67                  ; wait for index mark status
+        RET	C                       ; time out, quit
         LD	C,(IY+2)
         LD	B,9
         LD	DE,0
@@ -1640,7 +1640,7 @@ J$7E05:	CALL	C.77B8
         PUSH	HL
         LD	L,(IY+5)
         LD	H,(IY+6)
-        CALL	DISINT
+        CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	BC,D.7FBC
         LD	DE,D.7FBB
@@ -1666,12 +1666,12 @@ J.7E32:	LD	A,(BC)
         LD	(DE),A
         JP	J.7E32
 
-I$7E3E:	LD	A,(D.7FB8)
-        AND	7CH
+I$7E3E:	LD	A,(D.7FB8)		; read command status
+        AND	7CH                     ; ignore not ready, DRQ, busy
         PUSH	AF
         JR	NZ,J$7E4A
         EI
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
 J$7E4A:	POP	AF
         RET	Z
         LD	B,A
@@ -1683,7 +1683,7 @@ J$7E55:	DEC	(IY+8)
         JR	NZ,J$7E05
 J$7E5A:	PUSH	AF
         EI
-        CALL	ENAINT
+        CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         POP	AF
         LD	HL,D.7FBC
         LD	(HL),0			; deselect drive, side 0, motor off
@@ -1696,8 +1696,8 @@ J$7E5A:	PUSH	AF
 ;             Outputs ________________________
 
 C.7E67:	LD	BC,65535
-J$7E6A:	LD	A,(D.7FB8)
-        AND	02H
+J$7E6A:	LD	A,(D.7FB8)		; read command status
+        AND	02H                     ; index mark
         CP	E
         RET	Z
         DEC	BC

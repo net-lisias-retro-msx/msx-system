@@ -27,12 +27,12 @@ D.FFFF		EQU	0FFFFH	; secundary slotreg
         ASEG
         ORG	4000H
 
-        DEFB	"AB"
-        DEFW	P_INIT
-        DEFW	0
-        DEFW	0
-        DEFW	0
-        DEFS	6,0
+        DEFB	"AB"			; ROM extension identifier
+        DEFW	P_INIT			; ROM extension initialize
+        DEFW	0			; ROM extension BASIC statement handler
+        DEFW	0			; ROM extension BASIC device handler
+        DEFW	0			; ROM extension BASIC program pointer
+        DEFS	6,0			; ROM extension reserved
 
 P_INIT:
         LD	A,8

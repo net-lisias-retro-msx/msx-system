@@ -29,7 +29,7 @@
 ; DRIVES	how many drives are connected
 ; INIENV	initialize diskdriver workarea
 ; DSKIO		diskdriver sector i/o
-; DSKCHG	diskdriver diskchange status
+; DSKCHG	diskdriver disk change status
 ; GETDPB	build Drive Parameter Block
 ; CHOICE	get format choice string
 ; DSKFMT	format disk
