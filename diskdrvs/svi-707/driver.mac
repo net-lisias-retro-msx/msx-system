@@ -246,7 +246,7 @@ I$74ED: POP     BC                      ; restore number of sectors
         RET     NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT     3,E                     ; crc error ?
         LD      A,4
-        RET     NZ                      ; yep, quit with CRC error
+        RET     NZ                      ; yep, quit with DATA (CRC) error
         LD      A,12                    ; OTHER error
         RET
 
@@ -394,7 +394,7 @@ I$75D9: POP     BC                      ; restore number of sectors
         RET     NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT     3,E                     ; crc error ?
         LD      A,4
-        RET     NZ                      ; yep, quit with CRC error
+        RET     NZ                      ; yep, quit with DATA (CRC) error
         LD      A,12                    ; OTHER error
         RET
 
@@ -1166,7 +1166,7 @@ J$7A70: BIT     5,E                     ; write fault ?
         RET     NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT     3,E                     ; crc error ?
         LD      A,4
-        RET     NZ                      ; yep, quit with CRC error
+        RET     NZ                      ; yep, quit with DATA (CRC) error
         LD      A,16                    ; OTHER error
         RET
 
@@ -1210,14 +1210,14 @@ I$7AAB: LD      A,(D7FB8)		; read command status
         RET
 
 J$7ABC: BIT     5,E                     ; write fault ?
-        LD      A,10                    ; WRITE FAULT error
-        RET     NZ                      ; yep, quit
+        LD      A,10
+        RET     NZ                      ; yep, quit with WRITE FAULT error
         BIT     4,E                     ; record not found ?
-        LD      A,8                     ; RECORD NOT FOUND error
-        RET     NZ                      ; yep, quit
+        LD      A,8
+        RET     NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT     3,E                     ; crc error ?
-        LD      A,4                     ; CRC error
-        RET     NZ                      ; yep, quit
+        LD      A,4
+        RET     NZ                      ; yep, quit with DATA (CRC) error
         LD      A,16                    ; OTHER error
         RET
 
@@ -1624,7 +1624,7 @@ X008A:  CALL    X00FF                   ; reseek to cylinder
         JR      NZ,X00A4                ; yep, quit with RECORD NOT FOUND error
         BIT     3,E                     ; crc error ?
         LD      A,4
-        JR      NZ,X00A4                ; yep, quit with CRC error
+        JR      NZ,X00A4                ; yep, quit with DATA (CRC) error
         LD      A,12
         JR      X00A4                   ; quit with OTHER error
 
@@ -1814,7 +1814,7 @@ Y0074:  CALL    Y0113                   ; reseek cylinder
         JR      NZ,Y00B8                ; yep, quit with RECORD NOT FOUND error
         BIT     3,E                     ; crc error ?
         LD      A,4
-        JR      NZ,Y00B8                ; yep, quit with CRC error
+        JR      NZ,Y00B8                ; yep, quit with DATA (CRC) error
         LD      A,12
         JR      Y00B8                   ; quit with OTHER error
 

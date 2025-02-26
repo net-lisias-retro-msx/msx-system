@@ -51,7 +51,7 @@ H.OUTD  equ     0FEE4H
 OUTDO:
 A1B45:  push    af
         call    H.OUTD
-        call    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        call    ISFLIO                  ; interpreter input/output redirected to I/O channel ?
         jr      z,A1B56                 ; nope,
         pop     af
         ld      ix,FILOUT               ; seq. output

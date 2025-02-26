@@ -359,10 +359,10 @@ GETSPA  equ     0668EH          ; allocate stringspace
 FRESTR  equ     067D0H          ; free temporary string
 FINBCK  equ     06825H          ; push temporary descriptor to temporary desciptor heap and quit
 FILEVL  equ     06A0EH          ; evaluate filespecification
-FILIDX  equ     06A6DH          ; get i/o channel pointer
-OPNFIL  equ     06AFAH          ; open i/o channel
-CLSFIL  equ     06B24H          ; close i/o channel
-CLSALL  equ     06C1CH          ; close all i/o channels
+FILIDX  equ     06A6DH          ; get I/O channel pointer
+OPNFIL  equ     06AFAH          ; open I/O channel
+CLSFIL  equ     06B24H          ; close I/O channel
+CLSALL  equ     06C1CH          ; close all I/O channels
 NOSKCR  equ     06E41H          ; resume character putback routine
 DERNMF  equ     06E6BH          ; bad filename error
 DERFAO  equ     06E6EH          ; file already open error
@@ -6438,7 +6438,7 @@ A65C4:  ret     nz
         and     a
         jp      z,J7319                 ; illegal function call error
         ld      ix,CLSALL
-        call    CALBAS                  ; close all i/o channels
+        call    CALBAS                  ; close all I/O channels
         call    TOTEXT
         call    ERAFNK
         jp      C5A11                   ; start MSXDOS

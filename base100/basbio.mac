@@ -101,24 +101,24 @@ _MSXCP	MACRO	X,Y
 
 FINLPT:
 C7304:  XOR     A
-        LD      (PRTFLG),A              ; interpreter output to screen
+        LD      (PRTFLG),A              ; BASIC interpreter output = screen
         LD      A,(LPTPOS)
-        OR      A
-        RET     Z
-        LD      A,0DH
-        CALL    C731C
-        LD      A,0AH
-        CALL    C731C
+        OR      A                       ; printer position at start of line ?
+        RET     Z                       ; yep, quit
+        LD      A,0DH                   ; CR
+        CALL    C731C                   ; byte to printer, device I/O error if error
+        LD      A,0AH                   ; LF
+        CALL    C731C                   ; byte to printer, device I/O error if error
         XOR     A
-        LD      (LPTPOS),A
+        LD      (LPTPOS),A              ; printer position = 0
         RET
 
-;       Subroutine      __________________________
+;       Subroutine      byte to printer, device I/O error if error
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C731C:  CALL    LPTOUT
-        RET     NC
+C731C:  CALL    LPTOUT                  ; byte to printer
+        RET     NC                      ; no error, quit
         JP      DIOERR                  ; device I/O error
 
 ;       Subroutine      fresh line to interpreter output
@@ -128,39 +128,39 @@ C731C:  CALL    LPTOUT
 	_MSXCP	CRDONZ,7323H
 
 C7323:  LD      A,(TTYPOS)
-        OR      A
-        RET     Z
+        OR      A                       ; screen position at start of line ?
+        RET     Z                       ; yep, quit
 
-;       Subroutine      newline to interpreter output
+;       Subroutine      new line to interpreter output
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 	_MSXCP	CRDO,7328H
 
-C7328:  CALL    H.CRDO
-        LD      A,0DH
-        _RST    OUTDO
-        LD      A,0AH
-        _RST    OUTDO
+C7328:  CALL    H.CRDO                  ; hook
+        LD      A,0DH                   ; CR
+        _RST    OUTDO                   ; byte to BASIC interpreter output
+        LD      A,0AH                   ; LF
+        _RST    OUTDO                   ; byte to BASIC interpreter output
 
 ;       Subroutine      interpreter output pos = 0
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 CRFIN:
-C7331:  CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+C7331:  CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         JR      Z,J7338                 ; nope,
         XOR     A
         RET
 
-J7338:  LD      A,(PRTFLG)
-        OR      A                       ; interpreter output to screen ?
-        JR      Z,J7343                 ; yep, ttypos = 0
+J7338:  LD      A,(PRTFLG)              ; BASIC interpreter output flag
+        OR      A                       ; to screen ?
+        JR      Z,J7343                 ; yep, update screen position
         XOR     A
-        LD      (LPTPOS),A              ; nope, lptpos = 0
+        LD      (LPTPOS),A              ; printer position = 0
         RET
 
-J7343:  LD      (TTYPOS),A
+J7343:  LD      (TTYPOS),A              ; screen position = 0
         RET
 
 ;       Subroutine      INKEY$ function
@@ -169,20 +169,20 @@ J7343:  LD      (TTYPOS),A
 
 INKEY:
 J7347:  _RST    CHRGTR                  ; get next BASIC character
-        PUSH    HL
+        PUSH    HL                      ; store BASIC pointer
         CALL    CHSNS			; keyboard input available ?
         JR      Z,J735A			; nope, return empty string
         CALL    CHGET			; get keyboard input
-        PUSH    AF
+        PUSH    AF                      ; store keyboard input
         CALL    STRIN1                  ; allocate temporary string of 1 char
-        POP     AF
-        LD      E,A			; keyboard input
+        POP     AF                      ; restore keyboard input
+        LD      E,A			; store keyboard input
         CALL    SETSTR                  ; set first character of temporary string and put on heap and quit
 J735A:  LD      HL,NULSTR
-        LD      (DAC+2),HL
+        LD      (DAC+2),HL              ; pointer to empty string
         LD      A,3
         LD      (VALTYP),A              ; empty string
-        POP     HL
+        POP     HL                      ; restore BASIC pointer
         RET
 
 ;       Subroutine      char to interpreter output, LF expanded
@@ -190,13 +190,13 @@ J735A:  LD      HL,NULSTR
 ;       Outputs         ________________________
 
 OUTCH1:
-C7367:  _RST    OUTDO
-        CP      0AH
-        RET     NZ
-        LD      A,0DH
-        _RST    OUTDO
+C7367:  _RST    OUTDO                   ; byte to BASIC interpreter output
+        CP      0AH                     ; LF ?
+        RET     NZ                      ; nope, quit
+        LD      A,0DH                   ; CR
+        _RST    OUTDO                   ; byte to BASIC interpreter output
         CALL    CRFIN                   ; interpreter output pos = 0
-        LD      A,0AH
+        LD      A,0AH                   ; restore LF
         RET
 
 ;       Subroutine      get line from interpreter input file
@@ -204,7 +204,7 @@ C7367:  _RST    OUTDO
 ;       Outputs         ________________________
 
 DSKCHI:
-C7374:  CALL    H.DSKC
+C7374:  CALL    H.DSKC                  ; hook
         LD      B,255			; number of space left in buffer
         LD      HL,BUF			; pointer in buffer = input buffer
 J737C:  CALL    INDSKC                  ; get sequential input
@@ -243,12 +243,12 @@ J7397:  INC     B                       ; empty line ?
 
 	LD      A,(NLONLY)
         AND     80H
-        LD      (NLONLY),A              ; do not close i/o channels = false
-        CALL    PRGFIN                  ; close i/o channel 0 and load HL from (TEMP)
+        LD      (NLONLY),A              ; do not close I/O channels = false
+        CALL    PRGFIN                  ; close I/O channel 0 and load HL from (TEMP)
         LD      A,(FILNAM+0)
         AND     A                       ; RUN after LOAD ?
         JP      Z,STPRDY                ; nope, ok and mainloop (+POP)
-        CALL    RUNC                    ; initialize interpreter, basic pointer at start of program
+        CALL    RUNC                    ; initialize interpreter, BASIC pointer at start of program
         JP      NEWSTT                  ; execute new statement
 
 ;       Subroutine      device I/O error

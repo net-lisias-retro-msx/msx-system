@@ -148,7 +148,7 @@ C7328:  CALL    H.CRDO
 ;       Outputs         ________________________
 
 CRFIN:
-C7331:  CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+C7331:  CALL    ISFLIO                  ; interpreter input/output redirected to I/O channel ?
         JR      Z,J7338                 ; nope,
         XOR     A
         RET
@@ -230,8 +230,8 @@ J7397:  INC     B                       ; empty line ?
 
 	LD      A,(NLONLY)
         AND     80H
-        LD      (NLONLY),A              ; do not close i/o channels = false
-        CALL    PRGFIN                  ; close i/o channel 0 and load HL from (TEMP)
+        LD      (NLONLY),A              ; do not close I/O channels = false
+        CALL    PRGFIN                  ; close I/O channel 0 and load HL from (TEMP)
         LD      A,(FILNAM+0)
         AND     A                       ; RUN after LOAD ?
         JP      Z,STPRDY                ; nope, ok and mainloop (+POP)

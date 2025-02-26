@@ -290,7 +290,7 @@ I753A:	POP	BC
         BIT	4,E		        ; RECORD NOT FOUND error ?
         LD	A,8
         RET	NZ                      ; yep, return RECORD NOT FOUND error
-        BIT	3,E		        ; CRC error ?
+        BIT	3,E		        ; crc error ?
         LD	A,4
         RET	NZ                      ; yep, return DATA (CRC) error
         LD	A,12                    ; return OTHER error

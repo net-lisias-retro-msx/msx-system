@@ -1074,14 +1074,14 @@ C.4502:	LD	A,(D.6047)
         LD	HL,MDMTMP+0
         LD	(FILTAB),HL             ; switch to temporary FILTAB
         LD	HL,MDMTMP+4
-        LD	(MDMTMP+0),HL           ; pointer to i/o channel 0
+        LD	(MDMTMP+0),HL           ; pointer to I/O channel 0
         LD	HL,MDMTMP+4+9+16
-        LD	(MDMTMP+2),HL           ; pointer to i/o channel 1
+        LD	(MDMTMP+2),HL           ; pointer to I/O channel 1
         LD	HL,MDMTMP+4+9
-        LD	(NULBUF),HL             ; pointer to i/o channel 0 buffer
+        LD	(NULBUF),HL             ; pointer to I/O channel 0 buffer
         XOR	A
-        LD	(MDMTMP+4),A            ; i/o channel 0 closed
-        LD	(MDMTMP+4+9+16),A       ; i/o channel 1 closed
+        LD	(MDMTMP+4),A            ; I/O channel 0 closed
+        LD	(MDMTMP+4+9+16),A       ; I/O channel 1 closed
         LD	HL,(FORCLR)
         PUSH	HL                      ; store fore and background color
         LD	HL,4*256+15

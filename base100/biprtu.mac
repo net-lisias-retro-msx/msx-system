@@ -84,13 +84,13 @@ J60B1:  CALL    FRMCHK                  ; skip character and evaluate expression
         JR      J60C7
 
 J60BF:  LD      A,(FLGINP)
-        OR      A
-        JR      Z,J60D2
+        OR      A                       ; READ statement ?
+        JR      Z,J60D2                 ; nope,
         POP     DE
         EX      DE,HL
 J60C7:  PUSH    HL
         XOR     A
-        LD      (FLGINP),A              ; flag
+        LD      (FLGINP),A              ; clear READ statement flag
         INC     A
         PUSH    AF
         PUSH    DE
@@ -278,7 +278,7 @@ J61CC:  POP     HL
         _RST    CHRGTR                  ; end of statement ?
         SCF
         JR      Z,J61DD			; yep,
-        LD      (FLGINP),A
+        LD      (FLGINP),A              ; update READ statement flag
         CP      ";"
         JR      Z,J61DC
         _RST    SYNCHR
@@ -316,7 +316,7 @@ J61FE:  CALL    C,CRDO                  ; newline to interpreter output
         EX      (SP),HL
         CALL    FRETM2                  ; free temporary string (descriptor in HL)
         POP     HL
-        JP      FINPRT                  ; return interpreter output to screen
+        JP      FINPRT                  ; end BASIC interpreter redirect
 
 ; handle char
 

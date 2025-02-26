@@ -57,7 +57,7 @@ STRINI  EQU     6627H                   ; allocate temporary string
 STROUT  EQU     6678H                   ; message to interpreter output
 FRESTR  EQU     67D0H                   ; free temporary string with type check
 FILEVL  EQU     6A0EH                   ; evaluate filespecification
-CLSFIL  EQU     6B24H                   ; close i/o channel
+CLSFIL  EQU     6B24H                   ; close I/O channel
 DERNMF  EQU     6E6BH                   ; bad filename error
 DERFAO  EQU     6E6EH                   ; file already open error
 DERFNF  EQU     6E74H                   ; file not found error
@@ -10573,7 +10573,7 @@ C3898:  PUSH    HL
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C38A3:  CALL    C3ACF                   ; read directory entry of i/o channel
+C38A3:  CALL    C3ACF                   ; read directory entry of I/O channel
         PUSH    HL
         POP     IY
         LD      A,(HL)                  ; file mode
@@ -10593,7 +10593,7 @@ C38B9:  LD      E,3DH
         JP      NZ,J3C05                ; nope, bad file mode error
         PUSH    HL
         POP     IY
-        CALL    C3ACF                   ; read directory entry of i/o channel
+        CALL    C3ACF                   ; read directory entry of I/O channel
         LD      L,(IY+6)                ; position in buffer
         LD      H,(IY+5)                ; relative cluster
         LD      DE,(LINWRK+14)          ; file size
@@ -10748,7 +10748,7 @@ C3973:  CALL    C3BFD                   ; check if memory disk initialized
         JR      NZ,J39D2                ; sequential input and file not found, file not found error
         OR      A                       ; file open ?
         JR      NZ,J39D6                ; yep, file already open error
-        CALL    C3BD6                   ; initialize i/o channel
+        CALL    C3BD6                   ; initialize I/O channel
 
 ;       Subroutine      flag file is open, write directory entry
 ;       Inputs          ________________________
@@ -10778,7 +10778,7 @@ J39A7:  CALL    C3AD8                   ; read directory entry
         JP      J3C05                   ; too many files error
 
 J39BC:  LD      E,2                     ; sequential output
-        CALL    C3BD6                   ; initialize i/o channel
+        CALL    C3BD6                   ; initialize I/O channel
         LD      HL,LINWRK
         LD      B,16
 J39C6:  LD      (HL),A
@@ -10794,7 +10794,7 @@ J39D1:  POP     AF
 J39D2:  JP      NZ,J055E                ; file not found, file not found error
         OR      A                       ; file open ?
 J39D6:  JP      NZ,J053A                ; yep, file already open error
-        CALL    C3BD6                   ; initialize i/o channel
+        CALL    C3BD6                   ; initialize I/O channel
         LD      HL,(LINWRK+14)          ; file size
         LD      (IY+5),H                ; relative cluster
         LD      (IY+6),L                ; position in buffer
@@ -10812,7 +10812,7 @@ J39D6:  JP      NZ,J053A                ; yep, file already open error
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C39FA:  CALL    C3ACF                   ; read directory entry of i/o channel
+C39FA:  CALL    C3ACF                   ; read directory entry of I/O channel
         XOR     A
         LD      (LINWRK+13),A           ; reset flag file open
         CALL    C3AD9                   ; write directory entry
@@ -10841,7 +10841,7 @@ C3A1E:  PUSH    HL
         JR      NZ,J3A5D                ; nope, put in buffer
         PUSH    HL
         PUSH    BC
-        CALL    C3ACF                   ; read directory entry of i/o channel
+        CALL    C3ACF                   ; read directory entry of I/O channel
         LD      BC,125*256+1            ; 125 FAT entries, start at 1
 J3A2F:  CALL    C3AEB                   ; get FAT entry content
         JR      Z,J3A3C                 ; free FAT entry, use it
@@ -10866,7 +10866,7 @@ J3A46:  LD      C,(IY+7)                ; current cluster
         POP     BC
         POP     HL
 J3A5D:  LD      DE,9
-        ADD     HL,DE                   ; i/o channel buffer
+        ADD     HL,DE                   ; I/O channel buffer
         LD      E,(IY+6)                ; position in buffer (relative)
         ADD     HL,DE
         LD      (HL),C                  ; put in buffer
@@ -10876,7 +10876,7 @@ J3A5D:  LD      DE,9
         INC     (IY+5)                  ; update relative cluster
         PUSH    IY
         POP     HL
-        CALL    C3ACF                   ; read directory entry of i/o channel
+        CALL    C3ACF                   ; read directory entry of I/O channel
         LD      HL,LINWRK+14+1
         INC     (HL)                    ; update file size
 J3A7A:  JR      C3AD9                   ; write directory entry
@@ -10888,7 +10888,7 @@ J3A7A:  JR      C3AD9                   ; write directory entry
 C3A7C:  PUSH    HL
         PUSH    HL
         POP     IY
-        CALL    C3ACF                   ; read directory entry of i/o channel
+        CALL    C3ACF                   ; read directory entry of I/O channel
         LD      L,(IY+6)                ; position in buffer
         LD      H,(IY+5)                ; relative cluster
         LD      DE,(LINWRK+14)          ; file size
@@ -10904,7 +10904,7 @@ C3A7C:  PUSH    HL
         AND     A                       ; buffer empty ?
         JR      Z,J3AAF                 ; yep, fill buffer
         LD      BC,9
-        ADD     HL,BC                   ; i/o channel buffer
+        ADD     HL,BC                   ; I/O channel buffer
         LD      C,A
         ADD     HL,BC
         LD      A,(HL)                  ; get from buffer
@@ -10935,8 +10935,8 @@ C3AC8:  PUSH    HL
         RET
 
 
-;       Subroutine      read directory entry of i/o channel
-;       Inputs          HL = i/o channel
+;       Subroutine      read directory entry of I/O channel
+;       Inputs          HL = I/O channel
 ;       Outputs         ________________________
 
 C3ACF:  INC     HL
@@ -11047,13 +11047,13 @@ J3B4B:  POP     DE
         RET
 
 ;       Subroutine      read cluster from memory disk
-;       Inputs          IY = i/o channel pointer, (IY+7) = cluster
+;       Inputs          IY = I/O channel pointer, (IY+7) = cluster
 ;       Outputs         ________________________
 
 C3B51:  DEFB    0F6H                    ; OR xx, skip next instruction
 
 ;       Subroutine      write cluster to memory disk
-;       Inputs          IY = i/o channel pointer, (IY+7) = cluster
+;       Inputs          IY = I/O channel pointer, (IY+7) = cluster
 ;       Outputs         ________________________
 
 C3B52:  SCF
@@ -11061,7 +11061,7 @@ C3B52:  SCF
         PUSH    IY
         POP     HL
         LD      BC,9
-        ADD     HL,BC                   ; i/o channel buffer
+        ADD     HL,BC                   ; I/O channel buffer
         LD      E,LOW 0300H
         LD      A,(IY+7)                ; current cluster
         ADD     A,(HIGH 0300H)-1
@@ -11158,8 +11158,8 @@ J3BB7:  RRCA
         EXX
         RET
 
-;       Subroutine      initialize i/o channel
-;       Inputs          E = file mode, HL = i/o channel pointer, IX = directory entry pointer
+;       Subroutine      initialize I/O channel
+;       Inputs          E = file mode, HL = I/O channel pointer, IX = directory entry pointer
 ;       Outputs         ________________________
 
 C3BD6:  PUSH    HL
@@ -11172,7 +11172,7 @@ C3BD6:  PUSH    HL
         LD      (IY+3),A                ; no backup character
         LD      (IY+5),A                ; relative cluster = 0
         LD      (IY+6),A                ; position in buffer = 0
-        LD      (PTRFIL),HL             ; set basic interpeter input/output device
+        LD      (PTRFIL),HL		; update BASIC interpreter I/O channel
         LD      (HL),E                  ; save file open mode
         RET
 
@@ -11198,9 +11198,9 @@ C3BFD:  LD      A,(SLTWRK+0)
         LD      E,46H                   ; ramdisk offline error
 
 J3C05:  XOR     A
-        LD      (NLONLY),A              ; not loading basic program, close i/o channels when requested
+        LD      (NLONLY),A              ; not loading basic program, close I/O channels when requested
         PUSH    DE
-        CALL    C05C0                   ; close i/o channel 0
+        CALL    C05C0                   ; close I/O channel 0
         POP     DE
         JP      J05C6                   ; BASIC error
 

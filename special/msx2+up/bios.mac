@@ -1218,7 +1218,7 @@ J0521:	PUSH	HL
         JR	NC,J0534		; nope, stop basic program
         LD	HL,TRPTBL+10*3
         DI
-        CALL	C0EF1			; flag STOP condition
+        CALL	REQTRP			; flag STOP condition
         EI
         POP	HL
         RET
@@ -2827,9 +2827,9 @@ J0BEC:	LD	C,A
 
 C0BF9:	CALL	H.ISFL
         PUSH	HL
-        LD	HL,(PTRFIL)
+        LD	HL,(PTRFIL)             ; BASIC interpreter I/O channel
         LD	A,L
-        OR	H
+        OR	H                       ; I/O channel = none (no redirect) ?
         POP	HL
         RET
 
@@ -2931,14 +2931,14 @@ J0C50:	JP	P,J0D02
         LD	(STATFL),A
         AND	20H
         LD	HL,TRPTBL+11*3
-        CALL	NZ,C0EF1		; Sprite coincidence, flag SPRITE condition
+        CALL	NZ,REQTRP		; Sprite coincidence, flag SPRITE condition
         LD	HL,(INTCNT)
         DEC	HL			; decrease interval counter
         LD	A,H
         OR	L
         JR	NZ,J0C73		; not time for interval yet, skip
         LD	HL,TRPTBL+17*3
-        CALL	C0EF1			; flag INTERVAL condition
+        CALL	REQTRP			; flag INTERVAL condition
         LD	HL,(INTVAL)
 J0C73:	LD	(INTCNT),HL
         LD	HL,(JIFFY)
@@ -2990,19 +2990,19 @@ J0C82:	RR	C
         LD	C,A
         RRCA
         LD	HL,TRPTBL+12*3
-        CALL	C,C0EF1			; space key pressed, flag TRIG(0) condition
+        CALL	C,REQTRP		; space key pressed, flag TRIG(0) condition
         RL	C
         LD	HL,TRPTBL+16*3
-        CALL	C,C0EF1			; trigger B joystick 1 pressed, flag TRIG(4) condition
+        CALL	C,REQTRP		; trigger B joystick 1 pressed, flag TRIG(4) condition
         RL	C
         LD	HL,TRPTBL+14*3
-        CALL	C,C0EF1			; trigger A joystick 1 pressed, flag TRIG(2) condition
+        CALL	C,REQTRP		; trigger A joystick 1 pressed, flag TRIG(2) condition
         RL	C
         LD	HL,TRPTBL+15*3
-        CALL	C,C0EF1			; trigger B joystick 0 pressed, flag TRIG(3) condition
+        CALL	C,REQTRP		; trigger B joystick 0 pressed, flag TRIG(3) condition
         RL	C
         LD	HL,TRPTBL+13*3
-        CALL	C,C0EF1			; trigger A joystick 0 pressed, flag TRIG(1) condition
+        CALL	C,REQTRP		; trigger A joystick 0 pressed, flag TRIG(1) condition
         XOR	A
         LD	(CLIKFL),A
         CALL	C0D12			; scan keyboard and translate to keycodes

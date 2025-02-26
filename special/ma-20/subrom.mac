@@ -10874,7 +10874,7 @@ C3BFD:	LD	A,(SLTWRK+0)
 J3C05:	XOR	A
         LD	(NLONLY),A
         PUSH	DE
-        CALL	C05C0			; close i/o channel
+        CALL	C05C0			; close I/O channel
         POP	DE
         JP	J05C6			; BASIC error
 

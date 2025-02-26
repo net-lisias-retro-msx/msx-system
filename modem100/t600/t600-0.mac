@@ -38,7 +38,7 @@ ONTRP   EQU     631BH                   ; enable trap
 OFFTRP  EQU     632BH                   ; disable trap
 STPTRP  EQU     6331H                   ; stop trap
 FRESTR  EQU     67D0H                   ; free temporary string
-CLSALL	EQU	6C1CH			; close all i/o channels
+CLSALL	EQU	6C1CH			; close all I/O channels
 
 LINLEN	EQU	0F3B0H
 FORCLR	EQU	0F3E9H
@@ -1340,7 +1340,7 @@ J$466D:	CALL	C.439D			; port open ?
 	LD	A,0FFH
 	LD	(D.62F1),A		; COMTERM with port already open
 J$4677:	PUSH	HL
-J$4678:	CALL	C.5053			; close all i/o channels
+J$4678:	CALL	C.5053			; close all I/O channels
 	XOR	A
 	LD	H,A
 	LD	L,A
@@ -2470,7 +2470,7 @@ J$4CC2:	CP	5			; valid trap ?
 ;	     Outputs ________________________
 
 C.4CC7:	PUSH	HL			; store BASIC pointer
-	CALL	C.5053			; close all i/o channels
+	CALL	C.5053			; close all I/O channels
 	POP	HL			; restore BASIC pointer
 	CALL	C.45CB			; store screen color settings
 	CALL	C.6000			; inter segment call (EI)
@@ -2971,7 +2971,7 @@ I$4FB0:	DEFW	C.4FC4			; BASIC device, open
 C.4FC4:	LD	C,80H
 	CALL	C.548E			; RS232.OPEN
 	JR	C,J$4FCF
-	LD	(PTRFIL),HL
+	LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
 	RET
 
 J$4FCF:	DEC	A
@@ -3086,7 +3086,7 @@ J.504D:	CALL	C.505B			; invoke BASIC subroutine and enable interrupts
 J$5050:	POP	IX
 	RET
 
-;	  Subroutine close all i/o channels
+;	  Subroutine close all I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

@@ -1888,7 +1888,7 @@ L79AB:	LD	E,(IX+20)               ; ST1
         RET	NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT	5,E                     ; data error ?
         LD	A,4
-        RET	NZ                      ; yep, quit with CRC error
+        RET	NZ                      ; yep, quit with DATA (CRC) error
         LD	A,12		        ; OTHER error
         RET
 

@@ -8,14 +8,16 @@
 
 BUGFIX  EQU     1
 
+WBOOT   EQU     0
+
 INITXT  EQU     006CH
 INIT32  EQU     006FH
 CHPUT   EQU     00A2H
-C0A36   EQU     0A36H
-D3FF1   EQU     3FF1H
-D3FF2   EQU     3FF2H
-D3FF3   EQU     3FF3H
-D3FF4   EQU     3FF4H
+C0A36   EQU     0A36H                   ; cursor off
+D3FF1   EQU     3FF1H                   ; primairy slot configuration current
+D3FF2   EQU     3FF2H                   ; primairy slot configuration 64 KB RAM
+D3FF3   EQU     3FF3H                   ; number of records CP/M
+D3FF4   EQU     3FF4H                   ; motor on, 
 
 D7FB8   EQU     7FB8H
 D7FB9   EQU     7FB9H
@@ -36,16 +38,16 @@ DFFD0   EQU     0FFD0H  ; transfer address
 DFFD2   EQU     0FFD2H  ; 00 = CP/M loaded from disk succesfull, 01 = CP/M loaded from disk failed
 DFFD3   EQU     0FFD3H  ; retry counter
 IFFEE   EQU     0FFEEH  ; temporary stack
-DFFEF   EQU     0FFEFH  ; flag ?
+DFFEF   EQU     0FFEFH  ; CP/M capable flag
 DFFF0   EQU     0FFF0H  ; IOBY feature flag
-DFFF1   EQU     0FFF1H  ; track
+DFFF1   EQU     0FFF1H  ; cylinder
 DFFF2   EQU     0FFF2H  ; record
-DFFF5   EQU     0FFF5H  ; CP/M primairy slot configuration
-DFFFA   EQU     0FFFAH  ; diskdrive slot
-DFFFB   EQU     0FFFBH  ; motor on/off
-DFFFC   EQU     0FFFCH  ; motor timer
-DFFFD   EQU     0FFFDH  ; ram slot
-DFFFE   EQU     0FFFEH  ; 80 column slot
+DFFF5   EQU     0FFF5H  ; primairy slot configuration current
+DFFFA   EQU     0FFFAH  ; primairy slot configuration disk controller
+DFFFB   EQU     0FFFBH  ; motor on flag
+DFFFC   EQU     0FFFCH  ; motor off timer
+DFFFD   EQU     0FFFDH  ; primairy slot configuration 64 KB RAM
+DFFFE   EQU     0FFFEH  ; primairy slot configuration 80 columns card
 
 I4000:  DEFB    "AB"			; ROM extension identifier
         DEFW    I4013			; ROM extension initialize
@@ -60,27 +62,27 @@ I4013:  DI
         LD      HL,0C000H
         LD      (DFFD0),HL              ; set transfer address
         IN      A,(0A8H)
-        LD      (DFFF5),A               ; save current primary slot register
-        LD      (DFFFA),A               ; diskdrive slot (page 1)
-        AND     0FCH
-        LD      (DFFFD),A               ; start with primary slot 0 on page 0
-J4027:  LD      HL,0                    ; page 0
+        LD      (DFFF5),A               ; update primairy slot configuration current
+        LD      (DFFFA),A               ; update primairy slot configuration disk controller
+        AND     0FCH                    ; page 0 = slot 0
+        LD      (DFFFD),A               ; update primairy slot configuration 64 KB RAM
+J4027:  LD      HL,0                    ; address in page 0
         OUT     (0A8H),A
         CALL    C4275                   ; test RAM
         JR      C,J4045                 ; found RAM,
         LD      A,(DFFFD)
         AND     03H
-        CP      03H                     ; all primary slots done ?
+        CP      03H                     ; finished all primairy slots ?
         JP      Z,J42AF                 ; yep, boot DiskBasic/MSX-DOS
         LD      A,(DFFFD)
-        ADD     A,01H
-        LD      (DFFFD),A
+        ADD     A,1
+        LD      (DFFFD),A               ; update slot page 0
         JR      J4027                   ; next primary slot
 
 J4045:  LD      A,(DFFFD)
-        AND     0CFH
-        LD      (DFFFD),A               ; start with primary slot 0 on page 2
-J404D:  LD      HL,08000H               ; page 2
+        AND     0CFH                    ; page 2 = slot 0
+        LD      (DFFFD),A               ; update primairy slot register configiuration 64 KB RAM
+J404D:  LD      HL,08000H               ; address in page 2
         OUT     (0A8H),A
         CALL    C4275                   ; test RAM
         JR      C,J406B                 ; found RAM,
@@ -90,54 +92,54 @@ J404D:  LD      HL,08000H               ; page 2
         JP      Z,J42AF                 ; yep, boot DiskBasic/MSX-DOS
         LD      A,(DFFFD)
         ADD     A,10H
-        LD      (DFFFD),A
+        LD      (DFFFD),A               ; update slot page 2
         JR      J404D                   ; next primary slot
 
-J406B : LD      A,(DFFF5)
-        AND     0FCH
+J406B : LD      A,(DFFF5)               ; primairy slot configuration current
+        AND     0FCH                    ; clear page 0
         LD      (DFFF5),A
-        LD      A,(DFFFD)
+        LD      A,(DFFFD)               ; primairy slot configuration 64 KB RAM
         AND     03H                     ; primary slot with RAM on page 0
         LD      HL,DFFF5
         OR      (HL)
-        LD      (DFFF5),A
-        OUT     (0A8H),A
+        LD      (DFFF5),A               ; update primairy slot configuration
+        OUT     (0A8H),A                ; select 64 KB RAM
         LD      SP,03FF0H               ; stack on page 0
-        LD      A,(DFFF5)
-        LD      (D3FF1),A
-        LD      A,(DFFFD)
-        LD      (D3FF2),A
-        LD      A,(D3FF2)
-        AND     3FH
-        LD      (D3FF2),A
+        LD      A,(DFFF5)               ; primairy slot configuration current
+        LD      (D3FF1),A               ; update primairy slot configuration current
+        LD      A,(DFFFD)               ; primairy slot configuration 64 KB RAM
+        LD      (D3FF2),A               ; ??
+        LD      A,(D3FF2)               ; ??
+        AND     3FH                     ; page 3 = slot 0
+        LD      (D3FF2),A               ; update primairy slot configuration 64 KB RAM
 J4098:  LD      HL,0C000H               ; page 3
         OUT     (0A8H),A
         CALL    C4275                   ; test RAM
-        JR      C,J40B6                 ; found RAM,
+        JR      C,J40B6                 ; found RAM, continue with CP/M boot
         LD      A,(D3FF2)
         AND     0C0H
-        CP      0C0H                    ; all primary slots done ?
+        CP      0C0H                    ; finished all slots ?
         JP      Z,J42AF                 ; yep, boot DiskBasic/MSX-DOS
         LD      A,(D3FF2)
         ADD     A,40H
-        LD      (D3FF2),A
+        LD      (D3FF2),A               ; update slot page 3
         JR      J4098                   ; next primary slot
 
-J40B6:  LD      A,(D3FF2)
-        LD      (D3FF1),A
-        LD      HL,I4230
+J40B6:  LD      A,(D3FF2)               ; primairy slot configuration 64 KB RAM
+        LD      (D3FF1),A               ; update primairy slot configuration current
+        LD      HL,I4230                ; test RAM in page 1 subroutine
         LD      DE,0
         LD      BC,000FAH
-        LDIR                            ; helper routine search RAM on page 1
+        LDIR                            ; copy subroutine to page 0
         CALL    0                       ; search RAM on page 1
         JP      NC,J42AF                ; not found, boot DiskBasic/MSX-DOS
-        LD      A,(D3FF1)
-        LD      (DFFF5),A
-        LD      A,(D3FF2)
-        LD      (DFFFD),A
+        LD      A,(D3FF1)               ; primairy slot configuration current
+        LD      (DFFF5),A               ; update primairy slot configuration current
+        LD      A,(D3FF2)               ; primairy slot configuration 64 KB RAM
+        LD      (DFFFD),A               ; update primairy slot configuration 64 KB RAM
         XOR     A
-        LD      (DFFEF),A
-        LD      SP,IFFEE
+        LD      (DFFEF),A               ; CP/M capable
+        LD      SP,IFFEE                ; temporary stack in page 3
 
         LD      A,0EH
         OUT     (78H),A                 ; select 6845 register 14 (cursor address high)
@@ -159,8 +161,8 @@ J40B6:  LD      A,(D3FF2)
         CP      0A2H                    ; register still holds value written ?
         JP      NZ,J457A                ; nope, no SVI727, boot CP/M without 80 column card
         IN      A,(0A8H)
-        LD      (DFFF5),A
-        AND     0CFH
+        LD      (DFFF5),A               ; update CP/M primairy slot register
+        AND     0CFH                    ; clear page 2
         LD      (DFFFE),A               ; 80 column slot
 J4112:  LD      A,(DFFFE)
         OUT     (0A8H),A
@@ -171,9 +173,9 @@ J4112:  LD      A,(DFFFE)
         JR      C,J4133                 ; found RAM at 0B800H, found the SVI727 slot
 J4124:  LD      A,(DFFFE)
         ADD     A,10H
-        LD      (DFFFE),A               ; next slot
-        AND     30H
-        JR      NZ,J4112
+        LD      (DFFFE),A               ; next primairy slot
+        AND     30H                     ; finished all slots ?
+        JR      NZ,J4112                ; nope, next
         JP      J457A                   ; no SVI727, boot CP/M without 80 column card
 
 ; Boot CP/M with 80 column card
@@ -193,9 +195,9 @@ J4146:  LD      (HL),D
         JR      NZ,J4146                ; clear 80 column display
         CALL    C430D                   ; restore slot config
         LD      A,(DFFEF)
-        AND     A
-        LD      HL,I4455                ; no 64KB
-        JR      NZ,J415C
+        AND     A                       ; CP/M capable ?
+        LD      HL,I4455                ; no 64 KB RAM
+        JR      NZ,J415C                ; nope,
         LD      HL,I4339                ; loading
 J415C:  LD      DE,IB800+10*80
         LD      A,(HL)
@@ -205,7 +207,7 @@ J415C:  LD      DE,IB800+10*80
         CALL    C42F8                   ; save slot config and enable 80 column card on page 2
         LDIR                            ; display message on 80 column display
         CALL    C430D                   ; restore slot config
-        LD      HL,I4315
+        LD      HL,I4315                ; 6845 initial register values table
         LD      B,16
 J4171:  LD      A,(HL)
         OUT     (78H),A
@@ -215,15 +217,15 @@ J4171:  LD      A,(HL)
         INC     HL
         DJNZ    J4171                   ; initialize 6845
         LD      A,(DFFEF)
-        AND     A                       ;
-        RET     NZ
-        CALL    C45A6                   ; CP/M functionkey definition
+        AND     A                       ; CP/M capable ?
+        RET     NZ                      ; nope, quit
+        CALL    C45A6                   ; function key definition for CP/M
         XOR     A
         LD      (CNSDFG),A              ; functionkey display off
         LD      A,83H                   ; LIST = LPT:, PUNCH = TTY:, READER = TTY:, CONSOLE = UC1:
         LD      (DFFF0),A               ; IOBY
         IN      A,(0A8H)
-        LD      (DFFF5),A
+        LD      (DFFF5),A               ; update CP/M primairy slot register
         AND     0FCH
         OUT     (0A8H),A
         CALL    C0A36                   ; illegal call to non-documented routine: cursor off
@@ -231,20 +233,20 @@ J4171:  LD      A,(HL)
         LD      HL,I4487-1              ; CP/M message
 J419E:  INC     HL
         LD      A,(HL)
-        CP      0FFH
-        JR      Z,J41A9
+        CP      0FFH                    ; end of string ?
+        JR      Z,J41A9                 ; yep, boot CP/M
         CALL    CHPUT
         JR      J419E
 
 J41A9:  DI
-        CALL    C46CD                   ; select diskdrive slot in page 1
+        CALL    C46CD                   ; select disk controller in page 1
         CALL    C4666                   ; select drive 0, motor on
-        LD      B,03H
+        LD      B,3
         CALL    C467E                   ; ?? delay
-        CALL    C465A                   ; select track 0
+        CALL    C465A                   ; select cylinder 0
         LD      A,0
-        LD      (D3FF4),A
-        LD      (DFFF1),A               ; track 0
+        LD      (D3FF4),A               ; motor off, side 0, unselect drive
+        LD      (DFFF1),A               ; cylinder 0
         LD      (DFFF2),A               ; record 0
         CALL    C45B9                   ; read record from disk
         LD      HL,(DFFD0)              ; transfer address
@@ -257,36 +259,36 @@ J41A9:  DI
         INC     HL
         LD      D,(HL)                  ; start of CP/M
         LD      A,0C3H
-        LD      (0),A
-        PUSH    DE
-        POP     HL
-        LD      (1),HL                  ; create WBOOT entry
+        LD      (WBOOT+0),A
+        PUSH    DE                      ; store start of CP/M
+        POP     HL                      ; restore start of CP/M
+        LD      (WBOOT+1),HL            ; create WBOOT entry
         XOR     A
-        LD      B,A                     ; track 0
+        LD      B,A                     ; cylinder = 0
         LD      A,0
-        LD      C,A                     ; record 0
-J41E4:  PUSH    BC
+        LD      C,A                     ; record = 0
+J41E4:  PUSH    BC                      ; store cylinder, record
         LD      A,B
-        LD      (DFFF1),A               ; track
+        LD      (DFFF1),A               ; update cylinder
         LD      A,C
-        LD      (DFFF2),A               ; record
-        PUSH    DE
+        LD      (DFFF2),A               ; update record
+        PUSH    DE                      ; store transfer address
         CALL    C45B9                   ; read record from disk
-        POP     DE
+        POP     DE                      ; restore transfer address
         LD      HL,(DFFD0)              ; transfer address
-        LD      BC,256
+        LD      BC,256                  ; record size = 256 bytes
         LDIR
-        POP     BC
+        POP     BC                      ; restore cylinder, record
         INC     C                       ; next record
         LD      A,C
-        CP      17
-        JR      NZ,J4204
+        CP      17                      ; finished all records on cylinder ?
+        JR      NZ,J4204                ; nope, next
         LD      C,0                     ; record 0
-        INC     B                       ; next track
+        INC     B                       ; next cylinder
 J4204:  LD      A,(D3FF3)
         DEC     A
-        LD      (D3FF3),A
-        JR      NZ,J41E4
+        LD      (D3FF3),A               ; finished all records ?
+        JR      NZ,J41E4                ; nope, next
         LD      HL,H.KEYI
         LD      DE,H.KEYI+1
         LD      (HL),0C9H
@@ -298,17 +300,21 @@ J4204:  LD      A,(D3FF3)
         LDIR                            ; helper routine
         JP      0C000H                  ; enable RAM and start CP/M
 
-I4228:  LD      A,(DFFFD)
+I4228:  LD      A,(DFFFD)               ; RAM slot
         OUT     (0A8H),A                ; RAM on all pages
-        JP      0                       ; start CP/M
+        JP      WBOOT                   ; start CP/M
+
+;        Subroutine Test RAM in page 1
+;           Inputs  ________________________
+;           Outputs ________________________
 
 I4230:  LD      A,(D3FF2)
-        AND     0F3H
+        AND     0F3H                    ; clear page 1
         LD      (D3FF2),A
-J4238:  LD      HL,04000H
+J4238:  LD      HL,04000H               ; address in page 1
         PUSH    HL
         OUT     (0A8H),A
-        LD      B,40H
+        LD      B,64
         LD      C,A
 J4241:  LD      (HL),A
         INC     A
@@ -317,31 +323,31 @@ J4241:  LD      (HL),A
         JR      NZ,J4241
         POP     HL
         LD      A,C
-        LD      B,40H
-J424B:  CP      (HL)
-        JR      NZ,J425A
+        LD      B,64
+J424B:  CP      (HL)                    ; RAM ?
+        JR      NZ,J425A                ; nope,
         INC     A
         INC     H
         DEC     B
         JR      NZ,J424B
-        LD      A,(D3FF1)
-        OUT     (0A8H),A
-        SCF
+        LD      A,(D3FF1)               ; primairy slot configuration current
+        OUT     (0A8H),A                ; restore primairy slot register
+        SCF                             ; found RAM
         RET
 
 J425A:  LD      A,(D3FF2)
         AND     0CH
-        CP      0CH
-        JR      Z,J426D
+        CP      0CH                     ; finished all slots ?
+        JR      Z,J426D                 ; yep,
         LD      A,(D3FF2)
         ADD     A,04H
-        LD      (D3FF2),A
-        JR      J4238
+        LD      (D3FF2),A               ; update slot page 1
+        JR      J4238                   ; next primairy slot
 
-J426D:  LD      A,(D3FF1)
-        OUT     (0A8H),A
+J426D:  LD      A,(D3FF1)               ; primairy slot configuration current
+        OUT     (0A8H),A                ; restore primairy slot register
         SCF
-        CCF
+        CCF                             ; found no RAM
         RET
 
 ;        Subroutine Test RAM
@@ -411,7 +417,7 @@ J42AF:  LD      HL,I42BD
 I42BD:  LD      A,(D7FBF)               ; select MSX Disk Kernel ROM
         IN      A,(0A8H)
         IFDEF   BUGFIX
-        AND     0F0H
+        AND     0F0H                    ; clear page 1 and 0
         ELSE
         AND     30H                     ; BUG: should be AND F0H !!!
         ENDIF
@@ -430,15 +436,15 @@ I42BD:  LD      A,(D7FBF)               ; select MSX Disk Kernel ROM
         CALL    C42F8                   ; save slot config and enable 80 column card on page 2
         LDIR                            ; disk error on 80 column screen
         CALL    C430D                   ; restore slot config
-        IN      A,(0A8H)
-        AND     0FCH
+        IN      A,(0A8H)                ; ??
+        AND     0FCH                    ; ??
         LD      A,0CH
         CALL    CHPUT                   ; clear screen
         LD      HL,J4354-1              ; disk error
 J42EB:  INC     HL
         LD      A,(HL)
         CP      0FFH
-        JR      Z,J42F6
+        JR      Z,J42F6                 ; halt
         CALL    CHPUT
         JR      J42EB
 
@@ -451,13 +457,13 @@ J42F6:  JR      J42F6                   ; halt
 C42F8:  PUSH    AF
         PUSH    HL
         LD      A,(DFFFE)
-        AND     30H
+        AND     30H                     ; primairy slot 80 columns card
         LD      H,A
         IN      A,(0A8H)
-        LD      (DFFF5),A
-        AND     0CFH
+        LD      (DFFF5),A               ; update CP/M primairy slot register
+        AND     0CFH                    ; clear page 2
         OR      H
-        OUT     (0A8H),A
+        OUT     (0A8H),A                ; select 80 column card
         POP     HL
         POP     AF
         RET
@@ -467,7 +473,7 @@ C42F8:  PUSH    AF
 ;           Outputs ________________________
 
 C430D:  PUSH    AF
-        LD      A,(DFFF5)
+        LD      A,(DFFF5)               ; CP/M primairy slot register
         OUT     (0A8H),A
         POP     AF
         RET
@@ -489,13 +495,13 @@ I4315:  DEFB    000H,070H
         DEFB    00EH,007H
         DEFB    00FH,081H
 
-I4335:  DEFB    01BH,059H
-        DEFB    02CH,020H
+I4335:  DEFB    01BH,'Y'
+        DEFB    32+12,32+0
 I4339:  DEFB    019H
         DEFB    "loading CP/M system . . ."
         DEFB    0FFH
 
-J4354:  DEFB    01BH,"Y",02BH,020H
+J4354:  DEFB    01BH,"Y",32+11,32+0
         DEFB    "DISK ERROR  ! ! !"
         DEFB    10,10,13
         DEFB    "reboot with SV-707 disk"
@@ -507,13 +513,13 @@ J4384:  DEFB    0C8H
 I4455:  DEFB    032H
         DEFB    "can't find 64K continuous RAM--back to MSX system"
 
-I4487:  DEFB    01BH,"Y",029H,029H
+I4487:  DEFB    01BH,"Y",32+9,32+9
         DEFB    "SPECTRAVIDEO"
-        DEFB    01BH,"Y",02BH,024H
+        DEFB    01BH,"Y",32+11,32+4
         DEFB    "CP/M-80  Revision 2.22"
-        DEFB    01BH,"Y",02FH,029H
+        DEFB    01BH,"Y",32+15,32+9
         DEFB    "Copyright (C)"
-        DEFB    01BH,"Y",030H,026H
+        DEFB    01BH,"Y",32+16,32+6
         DEFB    "by Digital Research"
         DEFB    0FFH
 
@@ -541,27 +547,27 @@ I44DA:  DEFB    "DIR",13
 ; Boot CP/M without 80 column card
 
 J457A:  LD      A,(DFFEF)
-        AND     A
-        RET     NZ
-        CALL    C45A6                   ; CP/M functionkey definition
+        AND     A                       ; CP/M capable ?
+        RET     NZ                      ; nope, quit
+        CALL    C45A6                   ; function key definition for CP/M
         XOR     A
         LD      (CNSDFG),A              ; functionkey display off
         LD      A,81H                   ; LIST = LPT:, PUNCH = TTY:, READER = TTY:, CONSOLE = CRT:
         LD      (DFFF0),A               ; IOBY
         IN      A,(0A8H)
-        LD      (DFFF5),A
-        AND     0FCH
+        LD      (DFFF5),A               ; update CP/M primairy slot register
+        AND     0FCH                    ; clear page 0
         OUT     (0A8H),A
         CALL    INITXT
         LD      HL,I4335-1              ; loading message
 J459A:  INC     HL
         LD      A,(HL)
-        CP      0FFH
-        JP      Z,J41A9
-        CALL    CHPUT
-        JR      J459A
+        CP      0FFH                    ; end of string ?
+        JP      Z,J41A9                 ; yep, boot CP/M
+        CALL    CHPUT                   ; character to screen
+        JR      J459A                   ; next
 
-;        Subroutine __________________________
+;        Subroutine function key definition for CP/M
 ;           Inputs  ________________________
 ;           Outputs ________________________
 
@@ -573,95 +579,95 @@ C45A6:  LD      HL,I44DA
 
 J45B2:  DEC     A
         LD      (DFFEF),A
-        JP      J40B6
+        JP      J40B6                   ; continue with CP/M boot
 
 ;        Subroutine read record from disk
 ;           Inputs  ________________________
 ;           Outputs ________________________
 
-C45B9:  CALL    C46CD                   ; select diskdrive slot in page 1
+C45B9:  CALL    C46CD                   ; select disk controller in page 1
         LD      A,(DFFFC)
         OR      A                       ; motor still spinning ?
-        LD      A,01H
-        LD      (DFFFB),A
+        LD      A,1
+        LD      (DFFFB),A               ; motor = on
         JR      NZ,J45D6                ; yep, no spin-up delay
         CALL    C4666                   ; select drive 0, motor on
-        LD      A,01H
-        LD      (DFFFB),A
-        LD      B,14H
+        LD      A,1
+        LD      (DFFFB),A               ; motor = on
+        LD      B,20
         CALL    C467E                   ; ?? delay (motor spin-up delay)
-        JR      J45DE
+        JR      J45DE                   ; continue
 
 J45D6:  CALL    C4666                   ; select drive 0, motor on
-        LD      A,01H
-        LD      (DFFFB),A
+        LD      A,1
+        LD      (DFFFB),A               ; motor = on
 J45DE:  LD      A,10
         LD      (DFFD3),A               ; max 10 retries
         DI
-        LD      A,(DFFF1)
-        CALL    C4695                   ; select track
+        LD      A,(DFFF1)               ; cylinder
+        CALL    C4695                   ; select cylinder
         LD      HL,0C000H
         LD      (DFFD0),HL              ; transfer address
-J45F0:  LD      A,(DFFF2)
-        INC     A
-        LD      (D7FBA),A               ; set record
-        LD      A,80H                   ; read sector data
-        LD      (D7FB8),A
-        LD      BC,D7FBC
+J45F0:  LD      A,(DFFF2)               ; record
+        INC     A                       ; 1 based
+        LD      (D7FBA),A               ; update FDC record register
+        LD      A,80H                   ; READ SECTOR, single sector, no delay, no side compare
+        LD      (D7FB8),A               ; execute FDC command
+        LD      BC,D7FBC                ; IRQ/DRQ status register
         LD      HL,(DFFD0)              ; transfer address
-        LD      DE,0
+        LD      DE,0                    ; timer = 66536
 J4605:  LD      A,(BC)
-        ADD     A,A
-        JP      P,J4618
-        DEC     E
-        JP      NZ,J4605
-        DEC     D
-        JP      NZ,J4605
+        ADD     A,A                     ; DRQ ?
+        JP      P,J4618                 ; yep, go
+        DEC     E                       ; timer finished ?
+        JP      NZ,J4605                ; nope, wait
+        DEC     D                       ; timer finished ?
+        JP      NZ,J4605                ; nope, wait
         CALL    C4672                   ; select no drive, motor off
-        JP      J463F
+        JP      J463F                   ;
 
-J4618:  LD      DE,D7FBB
+J4618:  LD      DE,D7FBB                ; FDC data register
         JP      J4625
 
 J461E:  LD      A,(BC)
-        ADD     A,A
-        JR      C,J462B
-        JP      M,J461E
-J4625:  LD      A,(DE)
-        LD      (HL),A
+        ADD     A,A                     ; IRQ ?
+        JR      C,J462B                 ; yep,
+        JP      M,J461E                 ; no DRQ, wait
+J4625:  LD      A,(DE)                  ; read data from FDC
+        LD      (HL),A                  ; write data to transfer address
         INC     HL
-        JP      J461E
+        JP      J461E                   ; next byte
 
-J462B:  LD      A,(D7FB8)
-        BIT     0,A
-        JR      NZ,J462B                ; wait for FDC
+J462B:  LD      A,(D7FB8)               ; read FDC status register
+        BIT     0,A                     ; FDC command finished ?
+        JR      NZ,J462B                ; nope, wait
         AND     1CH                     ; errors ?
         JR      Z,J4647                 ; nope,
         LD      A,(DFFD3)
         DEC     A
-        LD      (DFFD3),A
-        JR      NZ,J45F0
+        LD      (DFFD3),A               ; finished all retries ?
+        JR      NZ,J45F0                ; nope, next retry
 J463F:  LD      A,1
-        LD      (DFFD2),A
+        LD      (DFFD2),A               ; result = failed
         JP      J42AF                   ; boot DiskBasic/MSX-DOS
 
 J4647:  LD      A,0
-        LD      (DFFD2),A
+        LD      (DFFD2),A               ; result = ok
         LD      A,250
-        LD      (DFFFC),A
+        LD      (DFFFC),A               ; motor off timer = 250
         LD      A,0
-        LD      (DFFFB),A
-        LD      A,(DFFD2)
+        LD      (DFFFB),A               ; motor = off
+        LD      A,(DFFD2)               ; result
         RET
 
-;        Subroutine Select track 0
+;        Subroutine select cylinder 0
 ;           Inputs  ________________________
 ;           Outputs ________________________
 
-C465A:  LD      A,02H                   ; select track 0
-        LD      (D7FB8),A
-        CALL    C46BB                   ; wait
-        CALL    C46C2                   ; wait for FDC
+C465A:  LD      A,02H                   ; RESTORE, no head load, no verify, step rate = 2
+        LD      (D7FB8),A               ; execute FDC command
+        CALL    C46BB                   ; wait for status register update
+        CALL    C46C2                   ; wait for FDC command to finish
         RET
 
 ;        Subroutine Select drive 0, motor on
@@ -669,7 +675,7 @@ C465A:  LD      A,02H                   ; select track 0
 ;           Outputs ________________________
 
 C4666:  LD      A,(D3FF4)
-        OR      09H
+        OR      09H                     ; motor on, side 0, drive 0
         LD      (D7FBC),A
         LD      (D3FF4),A
         RET
@@ -679,7 +685,7 @@ C4666:  LD      A,(D3FF4)
 ;           Outputs ________________________
 
 C4672:  LD      A,(D3FF4)
-        AND     0F4H
+        AND     0F4H                     ; motor off, unselect drive
         LD      (D7FBC),A
         LD      (D3FF4),A
         RET
@@ -703,29 +709,29 @@ J4684:  DEC     HL
         POP     AF
         RET
 
-?4690:  CALL    C465A                   ; select track 0
+?4690:  CALL    C465A                   ; select cylinder 0
         JR      J469B
 
-;        Subroutine Select track
+;        Subroutine select cylinder
 ;           Inputs  ________________________
 ;           Outputs ________________________
 
 C4695:  LD      B,A
-        LD      A,(D7FB9)
-        CP      B                       ; already on track ?
+        LD      A,(D7FB9)               ; read FDC cylinder register
+        CP      B                       ; already on cylinder ?
         RET     Z
 J469B:  LD      A,B
-        LD      (D7FBB),A               ; set track
-        LD      A,12H                   ; select track
-        LD      (D7FB8),A
-        CALL    C46BB                   ; wait
-        CALL    C46C2                   ; wait for FDC
-J46AA:  LD      A,(D7FB8)
-        BIT     0,A
-        JR      NZ,J46AA
-        BIT     4,A
-        JR      NZ,C4695
-        LD      B,0AH
+        LD      (D7FBB),A               ; update FDC data register
+        LD      A,12H                   ; SEEK, no head load, no verify, step rate = 2
+        LD      (D7FB8),A               ; execute FDC command
+        CALL    C46BB                   ; wait for status register update
+        CALL    C46C2                   ; wait for FDC command to finish
+J46AA:  LD      A,(D7FB8)               ; read FDC status register
+        BIT     0,A                     ; FDC command finished ?
+        JR      NZ,J46AA                ; nope, wait
+        BIT     4,A                     ; seek error ?
+        JR      NZ,C4695                ; yep, retry
+        LD      B,10
         CALL    C467E                   ; ?? delay
         RET
 
@@ -737,30 +743,30 @@ C46BB:  NOP
         NOP
         RET
 
-;        Subroutine Wait for FDC
+;        Subroutine wait for FDC command to finish
 ;           Inputs  ________________________
 ;           Outputs ________________________
 
-C46C2:  CALL    C46BB                   ; wait
-J46C5:  LD      A,(D7FB8)
-        BIT     0,A
-        JR      NZ,J46C5
+C46C2:  CALL    C46BB                   ; wait for status register update
+J46C5:  LD      A,(D7FB8)               ; read FDC status register
+        BIT     0,A                     ; FDC command finished ?
+        JR      NZ,J46C5                ; nope, wait
         RET
 
-;        Subroutine Select diskdrive slot in page 1
+;        Subroutine select disk controller in page 1
 ;           Inputs  ________________________
 ;           Outputs ________________________
 
 C46CD:  LD      A,(DFFFA)
-        AND     0CH
+        AND     0CH                     ; primairy slot disk controller
         LD      B,A
-        LD      A,(DFFFD)
-        AND     0F3H
+        LD      A,(DFFFD)               ; RAM slot
+        AND     0F3H                    ; clear page 1
         OR      B
         OUT     (0A8H),A
         RET
 
-?.46DC: LD      A,(DFFFD)
+?.46DC: LD      A,(DFFFD)               ; RAM slot
         OUT     (0A8H),A
         RET
 

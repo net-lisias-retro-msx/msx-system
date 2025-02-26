@@ -11216,7 +11216,7 @@ C3B59:	PUSH	HL
         LD	(IY+3),A
         LD	(IY+5),A
         LD	(IY+6),A
-        LD	(PTRFIL),HL
+        LD	(PTRFIL),HL             ; update BASIC interpreter I/O channel
         LD	(HL),E
         RET
 

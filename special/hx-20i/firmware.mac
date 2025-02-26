@@ -12,7 +12,7 @@
 ; RAMDISK layout:
 ; 0000H-002FH ?
 ; 0030H-012FH 64 file entries
-; 	+0 i/o channel pointer
+; 	+0 I/O channel pointer
 ; 	+2 directory entry pointer
 ; 0130H-017FH ?
 ; 0180H-01FFH FAT
@@ -97,7 +97,7 @@ C65A4	EQU	65A4H	; -C---
 C6686	EQU	6686H	; -C---
 FILEVL	EQU	6A0EH			; evaluate filespecification
 C6A1C	EQU	6A1CH	; -C---
-CLSFIL	EQU	6B24H			; close i/o channel
+CLSFIL	EQU	6B24H			; close I/O channel
 C6D91	EQU	6D91H	; -C---
 C6D98	EQU	6D98H	; -C---
 C6DA1	EQU	6DA1H	; -C---
@@ -748,7 +748,7 @@ J4304:	CALL	C46DA			; restore page 0
 	RET
 
 ;	  Subroutine MEM DEVICE CLOSE
-;	     Inputs  HL = i/o channel pointer
+;	     Inputs  HL = I/O channel pointer
 ;	     Outputs ________________________
 
 I4308:	CALL	C4650			; check RAMDISK initialized, select internal RAM on page 0
@@ -777,7 +777,7 @@ J432E:	LD	(HL),A
 	JR	NZ,J432E		; fill remainer of buffer with CTRL-Z (eof)
 	POP	HL
 	LD	BC,9
-	ADD	HL,BC			; start of i/o channel buffer
+	ADD	HL,BC			; start of I/O channel buffer
 	PUSH	HL
 	LD	A,(IX+14)		; current cluster
 	DEC	A			; zero based
@@ -786,7 +786,7 @@ J432E:	LD	(HL),A
 	ADD	HL,DE
 	EX	DE,HL			; address of data sector
 	POP	HL
-	CALL	C4715			; write 'sector' to lower 32KB RAM (buffer of i/o channel)
+	CALL	C4715			; write 'sector' to lower 32KB RAM (buffer of I/O channel)
 	POP	BC
 	LD	L,(IX+17)
 	LD	H,(IX+18)		; length of file
@@ -841,7 +841,7 @@ I4376:	PUSH	HL
 	ADD	HL,DE
 	EX	DE,HL
 	POP	HL
-	CALL	C4715			; write 'sector' to lower 32KB RAM (i/o channel buffer)
+	CALL	C4715			; write 'sector' to lower 32KB RAM (I/O channel buffer)
 	INC	(IY+5)
 	INC	(IX+18)
 	LD	(IX+17),0		; update length of file to the next 256 byte size
@@ -909,7 +909,7 @@ J4433:	SCF
 	JR	J440F
 
 ;	  Subroutine MEM DEVICE LOC Function
-;	     Inputs  HL = i/o channel pointer
+;	     Inputs  HL = I/O channel pointer
 ;	     Outputs ________________________
 
 I4436:	PUSH	HL
@@ -940,7 +940,7 @@ J445B:	EX	DE,HL
 	JP	J4494
 
 ;	  Subroutine MEM DEVICE LOF Function
-;	     Inputs  HL = i/o channel pointer
+;	     Inputs  HL = I/O channel pointer
 ;	     Outputs ________________________
 
 I445F:	CALL	C4650			; check RAMDISK initialized, select internal RAM on page 0
@@ -952,7 +952,7 @@ I445F:	CALL	C4650			; check RAMDISK initialized, select internal RAM on page 0
 	JP	J4494
 
 ;	  Subroutine MEM DEVICE EOF Function
-;	     Inputs  HL = i/o channel pointer
+;	     Inputs  HL = I/O channel pointer
 ;	     Outputs ________________________
 
 I4474:	CALL	C4650			; check RAMDISK initialized, select internal RAM on page 0
@@ -978,7 +978,7 @@ J449D:	LD	HL,D.FFFF
 	JR	J4491
 
 ;	  Subroutine MEM DEVICE Backup character
-;	     Inputs  HL = i/o channel pointer, C = character
+;	     Inputs  HL = I/O channel pointer, C = character
 ;	     Outputs ________________________
 
 C44A2:	PUSH	HL
@@ -997,8 +997,8 @@ J44A9:	POP	AF
 	JP	NZ,J4962		; yep, File already open
 	CALL	C4636			; find free file entry
 	JP	C,J495C			; not found, bad file number error
-	CALL	C4766			; register i/o channel pointer and directory entry pointer
-	CALL	C473B			; initialize i/o channel
+	CALL	C4766			; register I/O channel pointer and directory entry pointer
+	CALL	C473B			; initialize I/O channel
 	LD	(IX+13),0FFH		; flag file is open
 	LD	A,(IX+15)
 	LD	(IX+14),A
@@ -1011,7 +1011,7 @@ J44A9:	POP	AF
 
 J44D4:	PUSH	HL
 	PUSH	DE
-	CALL	C4798			; read cluster in i/o channel buffer
+	CALL	C4798			; read cluster in I/O channel buffer
 	LD	A,(IY+9)
 J44DC:	LD	(IY+3),A
 	LD	(IY+6),00H
@@ -1044,8 +1044,8 @@ J44FD:	CALL	C45ED			; find free directory entry
 	LD	(IX+14),A		; current cluster
 	LD	(IX+15),A		; first cluster
 	LD	(IX+16),A		; last cluster
-	CALL	C4766			; register i/o channel pointer and directory entry pointer
-	CALL	C473B			; initialize i/o channel
+	CALL	C4766			; register I/O channel pointer and directory entry pointer
+	CALL	C473B			; initialize I/O channel
 	JP	J4304			; restore page 0
 
 ;	  Subroutine MEM DEVICE OPEN append
@@ -1059,20 +1059,20 @@ J4526:	POP	AF
 	JP	Z,J495F			; file not found error
 	CALL	C4636			; find free file entry
 	JP	C,J495C			; not found, bad file number error
-	CALL	C4766			; register i/o channel pointer and directory entry pointer
-	CALL	C473B			; initialize i/o channel
+	CALL	C4766			; register I/O channel pointer and directory entry pointer
+	CALL	C473B			; initialize I/O channel
 	LD	A,(IX+16)		; last cluster
 	LD	(IX+14),A		; current cluster
 	PUSH	HL
 	LD	BC,9
-	ADD	HL,BC			; i/o channel buffer
+	ADD	HL,BC			; I/O channel buffer
 	PUSH	HL
 	DEC	A			; zero based
 	CALL	C48D9			; calculate address offset cluster
 	LD	HL,I.0600
 	ADD	HL,DE
 	POP	DE
-	CALL	C46F1			; read 'sector' from lower 32KB RAM in i/o channel buffer
+	CALL	C46F1			; read 'sector' from lower 32KB RAM in I/O channel buffer
 	POP	HL
 	PUSH	HL
 	POP	IY
@@ -1196,7 +1196,7 @@ J4607:	POP	BC
 	RET
 
 ;	  Subroutine find file entry
-;	     Inputs  HL = i/o channel pointer
+;	     Inputs  HL = I/O channel pointer
 ;	     Outputs IX = directory entry pointer
 
 C460B:	PUSH	DE
@@ -1454,11 +1454,11 @@ J4735:	LD	BC,256
 	LDIR
 	RET
 
-;	  Subroutine initialize i/o channel
-;	     Inputs  HL = i/o channel pointer, IX = directory entry pointer
+;	  Subroutine initialize I/O channel
+;	     Inputs  HL = I/O channel pointer, IX = directory entry pointer
 ;	     Outputs ________________________
 
-C473B:	LD	(PTRFIL),HL		; set basic interpeter input/output device
+C473B:	LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
 	LD	(HL),E			; save file open mode
 	PUSH	HL
 	PUSH	DE
@@ -1482,8 +1482,8 @@ J474C:	LD	A,(DE)
 
 I475D:	DEFB	0,0,0,0,0,0,0,0,0FFH
 
-;	  Subroutine register i/o channel pointer and directory entry pointer
-;	     Inputs  HL = i/o channel pointer, IX = directory entry pointer, IY = file entry
+;	  Subroutine register I/O channel pointer and directory entry pointer
+;	     Inputs  HL = I/O channel pointer, IX = directory entry pointer, IY = file entry
 ;	     Outputs ________________________
 
 C4766:	LD	(IY+0),L
@@ -1514,14 +1514,14 @@ C4776:	LD	A,(IX+14)		; current cluster
 	LD	(IX+14),A		; update current cluster
 	PUSH	HL
 	PUSH	DE
-	CALL	C4798			; read cluster in i/o channel buffer
+	CALL	C4798			; read cluster in I/O channel buffer
 	OR	0FFH
 	POP	DE
 	POP	HL
 	RET
 
-;	  Subroutine read cluster in i/o channel buffer
-;	     Inputs  HL = i/o channel, A = cluster
+;	  Subroutine read cluster in I/O channel buffer
+;	     Inputs  HL = I/O channel, A = cluster
 ;	     Outputs ________________________
 
 C4798:	LD	BC,9
@@ -1883,7 +1883,7 @@ J497C:	XOR	A
 J498F:	XOR	A
 	PUSH	DE
 	LD	IX,CLSFIL
-	CALL	CALBAS			; close i/o channel
+	CALL	CALBAS			; close I/O channel
 	POP	DE
 	LD	IX,ERROR
 	JP	CALBAS			; BASIC error

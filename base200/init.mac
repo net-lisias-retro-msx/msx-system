@@ -154,7 +154,7 @@ C7C76:  LD      SP,VARWRK-10            ; temporary stack
         CALL    INIFNK                  ; initialize functionkeys
         XOR     A
         LD      (ENDBUF),A              ; endmarker for BUF
-        LD      (NLONLY),A              ; not loading basic program, close i/o channels when requested
+        LD      (NLONLY),A              ; not loading basic program, close I/O channels when requested
         LD      A,","
         LD      (BUFMIN),A              ; dummy prefix for BUF
         LD      A,":"
@@ -169,7 +169,7 @@ C7C76:  LD      SP,VARWRK-10            ; temporary stack
         LD      (MEMSIZ),HL             ; a fake string heap of 200 bytes
         LD      A,HIGH 0100H
         LD      (VARTAB+1),A            ; a fake simple variable start at 0100H
-        CALL    ALCFIL                  ; allocate 1 i/o channel (also reinitialize STKTOP, MEMSIZ)
+        CALL    ALCFIL                  ; allocate 1 I/O channel (also reinitialize STKTOP, MEMSIZ)
         CALL    STKINI                  ; initialize stack
         LD      HL,(BOTTOM)
         XOR     A
@@ -425,18 +425,18 @@ C7E4B:  _RST    SYNCHR
         DEFB    0EFH                    ; check for FILES=
         CALL    GETBYT                  ; evaluate byte operand
         JP      NZ,SNERR                ; not end of statement, syntax error
-        CP      15+1                    ; number of i/o channels <16 ?
+        CP      15+1                    ; number of I/O channels <16 ?
         JP      NC,FCERR                ; nope, illegal function call
         LD      (TEMP),HL               ; save BASIC pointer in TEMP
         PUSH    AF
-        CALL    CLSALL                  ; close all i/o channels
+        CALL    CLSALL                  ; close all I/O channels
         POP     AF
-        CALL    ALCFIL                  ; allocate i/o channels
+        CALL    ALCFIL                  ; allocate I/O channels
         CALL    CLEAR2                  ; initialize interpreter, BASIC pointer from TEMP
         JP      NEWSTT                  ; execute new statement
 
-;       Subroutine      allocate i/o channels
-;       Inputs          A = number of user i/o channels
+;       Subroutine      allocate I/O channels
+;       Inputs          A = number of user I/O channels
 ;       Outputs         ________________________
 
 ALCFIL:
@@ -469,10 +469,10 @@ J7E72:  ADD     HL,DE
         _RST    DCOMPR                  ; does this fit ?
         JP      NC,OMERR                ; nope, out of memory
         POP     AF
-        LD      (MAXFIL),A              ; set number of i/o channels (excluding i/o channel 0)
+        LD      (MAXFIL),A              ; set number of I/O channels (excluding I/O channel 0)
         LD      L,E
         LD      H,D
-        LD      (FILTAB),HL             ; start of i/o channel pointers
+        LD      (FILTAB),HL             ; start of I/O channel pointers
         DEC     HL
         DEC     HL                      ; ?? why need a extra byte ??
         LD      (MEMSIZ),HL             ; start of the string heap
@@ -491,27 +491,27 @@ J7E72:  ADD     HL,DE
         PUSH    BC                      ; return address on stack
         LD      A,(MAXFIL)
         LD      L,A
-        INC     L                       ; number of i/o channels
+        INC     L                       ; number of I/O channels
         LD      H,0
         ADD     HL,HL                   ; *2
         ADD     HL,DE
         EX      DE,HL
-        PUSH    DE                      ; start of i/o channel buffers
+        PUSH    DE                      ; start of I/O channel buffers
         LD      BC,-2+256+9+2
 J7EC2:  LD      (HL),E
         INC     HL
         LD      (HL),D
-        INC     HL                      ; pointer to i/o channel buffer
+        INC     HL                      ; pointer to I/O channel buffer
         EX      DE,HL
-        LD      (HL),0                  ; i/o channel closed
-        ADD     HL,BC                   ; to the next i/o channel buffer
+        LD      (HL),0                  ; I/O channel closed
+        ADD     HL,BC                   ; to the next I/O channel buffer
         EX      DE,HL
         DEC     A
-        JP      P,J7EC2                 ; next i/o channel
-        POP     HL                      ; start of i/o channel buffer
+        JP      P,J7EC2                 ; next I/O channel
+        POP     HL                      ; start of I/O channel buffer
         LD      BC,9
         ADD     HL,BC
-        LD      (NULBUF),HL             ; pointer to the i/o channel 0 buffer
+        LD      (NULBUF),HL             ; pointer to the I/O channel 0 buffer
         RET
 
 T7ED8:  DEFB    "MSX  system"

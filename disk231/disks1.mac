@@ -2293,7 +2293,7 @@ C4BBE:	LD	A,L
         ADD	HL,BC
         JR	J4C3B
 
-;	  Subroutine setup i/o channels
+;	  Subroutine setup I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;	Remark		NOT USED

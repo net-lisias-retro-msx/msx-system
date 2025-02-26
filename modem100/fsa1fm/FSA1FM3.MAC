@@ -1723,10 +1723,10 @@ C$4A16:	CALL	C.483F                  ; check if diskdrive or console device
 ;	     Outputs ________________________
 
 C.4A1E:	LD	A,(TMPFCB+0)
-        LD	D,A                     ; BASIC device code
+        LD	D,A                     ; BASIC device id
         LD	A,1                     ; I/O channel = 1
         LD	HL,TMPFCB+13
-        LD	IX,OPNFIL               ; open i/o channel
+        LD	IX,OPNFIL               ; open I/O channel
         CALL	C.4E24                  ; wait ? ms when RS232 port is open, execute main bios
         XOR	A
         RET
@@ -1798,7 +1798,7 @@ J.4A85:	LD	(HL),1AH
 ;	     Outputs ________________________
 
 C$4A8F:	LD	A,1                     ; I/O channel = 1
-        LD	IX,CLSFIL               ; close i/o channel
+        LD	IX,CLSFIL               ; close I/O channel
         CALL	C.4E24                  ; wait ? ms when RS232 port is open, execute main bios
         XOR	A
         RET
@@ -2016,7 +2016,7 @@ C$4BBB:	LD	(HL),"""
 ;	     Outputs ________________________
 
 C$4BD3:	LD	HL,TMPFCB
-        LD	(HL),D                  ; device code
+        LD	(HL),D                  ; device id
         INC	HL
         LD	DE,FILNAM
         LD	B,8

@@ -44,7 +44,7 @@ TMERR   EQU     406DH                   ; type mismatch error
 DIOERR  EQU     73B2H                   ; device I/O error
 ONTRP   EQU     631BH                   ; enable trap
 OFFTRP  EQU     632BH                   ; disable trap
-TRPSTP  EQU     6331H                   ; stop trap
+STPTRP  EQU     6331H                   ; stop trap
 DERFAO  EQU     6E6EH                   ; file already open error
 DERFNO  EQU     6E77H                   ; file not open error
 DERIER  EQU     6E80H                   ; internal error
@@ -902,7 +902,7 @@ A4488:	push	hl
         call	A44B9		        ; RS232.OPEN
         jr	c,A44B2                 ; error,
         ld	(hl),e                  ; store mode
-        ld	(PTRFIL),hl
+        ld	(PTRFIL),hl		; update BASIC interpreter I/O channel
         ret
 
 A44B2:	dec	a
@@ -2637,7 +2637,7 @@ A5082:	ei
         jr	z,A5096                 ; end of line or statement ?
         call	A48E8                   ; check for BASIC character
         defb	")"
-A5096:	ld	ix,TRPSTP
+A5096:	ld	ix,STPTRP
 A509A:	push	hl
         di
         ld	a,(Y6687)	        ; current channel

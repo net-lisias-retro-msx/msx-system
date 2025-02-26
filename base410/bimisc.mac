@@ -298,7 +298,7 @@ C62A1:  CALL    H.CLEA
 ;       Remark          CLEAR2 is not the offical name
 
 CLEAR2:
-C62A7:  CALL    C636E                   ; clear trap variables
+C62A7:  CALL    INITRP                  ; clear trap variables
         LD      B,26
         LD      HL,DEFTBL
         CALL    H.LOPD
@@ -318,11 +318,11 @@ J62B2:  LD      (HL),8
         LD      HL,(VARTAB)
         LD      (ARYTAB),HL             ; begin of arrayvariables space = begin of variable space (no variables) 
         LD      (STREND),HL             ; end of basicprogram workarea = begin of variable space (no array variables)
-        CALL    CLSALL                  ; close all i/o channels
+        CALL    CLSALL                  ; close all I/O channels
         LD      A,(NLONLY)
         AND     01H                     ; loading BASIC program ?
         JR      NZ,STKINI		; yep,
-        LD      (NLONLY),A              ; nope, do not close i/o channels = false
+        LD      (NLONLY),A              ; nope, do not close I/O channels = false
 
 ;       Subroutine      initialize stack
 ;       Inputs          ________________________
@@ -594,7 +594,7 @@ C63EA:  RET     NZ                      ; not end of statement, quit (which gene
         XOR     A
         LD      (ONEFLG),A              ; not in ERROR handler routine
         PUSH    AF
-        CALL    Z,CLSALL                ; close all i/o channels (?? should be CALL CLSALL ??)
+        CALL    Z,CLSALL                ; close all I/O channels (?? should be CALL CLSALL ??)
         POP     AF			; reset STOP flag (indicate END statement)
 
 CONSTP:
@@ -805,7 +805,7 @@ C64AF:  JP      Z,CLEARC                ; end of statement, initialize interpret
         LD      A,(MAXFIL)
 J64E5:  ADD     HL,BC
         DEC     A
-        JP      J7A1F                 	; patch: next i/o channel
+        JP      J7A1F                 	; patch: next I/O channel
 J64EA:  POP     BC                      ; new top address
         DEC     HL                      ; new top of string heap
 J64EC:  LD      A,L
@@ -832,8 +832,8 @@ J64EC:  LD      A,L
         LD      (MEMSIZ),HL             ; new top of string heap
         POP     HL                      ; restore BASIC pointer
         CALL    CLEARC                  ; initialize interpreter
-        LD      A,(MAXFIL)              ; number of i/o channels
-        CALL    ALCFIL                  ; allocate i/o channels
+        LD      A,(MAXFIL)              ; number of I/O channels
+        CALL    ALCFIL                  ; allocate I/O channels
         LD      HL,(TEMP)               ; restore BASIC pointer
         JP      NEWSTT                  ; execute new statement
 

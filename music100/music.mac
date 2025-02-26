@@ -33,7 +33,7 @@ GETUIN  EQU     0542FH                  ; evaluate address operand
 PTRGET  EQU     05EA4H                  ; locate variable
 FRESTR  EQU     067D0H                  ; free temporary string with type check
 FILEVL  EQU     06A0EH                  ; evaluate filespecification
-CLSALL  EQU     06C1CH                  ; close all i/o channels
+CLSALL  EQU     06C1CH                  ; close all I/O channels
 PLAYS   EQU     073E5H                  ; PLAY statement
 
 I$8010  EQU     08010H
@@ -1992,7 +1992,7 @@ J5385:	ADD	A,(HL)
 J5389:	ADD	A,D
         CP	9+1                     ; number of channels valid ?
         JR	NC,J5355                ; nope, illegal function call
-        CALL	C67CD                   ; close all i/o channels
+        CALL	C67CD                   ; close all I/O channels
         LD	HL,(HIMEM)
         CALL	C50C6                   ; MSX-MUSIC BASIC initialized ?
         JR	NZ,J53AF                ; yep, skip BASIC memory allocation
@@ -5813,7 +5813,7 @@ C67C1:	LD	IX,GETBYT
 J67C7:	LD	IX,NEWSTT
         JR	J67D7
 
-;	  Subroutine close all i/o channels
+;	  Subroutine close all I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

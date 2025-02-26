@@ -240,10 +240,10 @@ STRINI  equ     06627H          	; allocate temp string
 GETSPA  equ     0668EH          	; allocate stringspace
 FRESTR  equ     067D0H          	; free temporary string
 FILEVL  equ     06A0EH          	; evaluate filespecification
-FILIDX  equ     06A6DH          	; get i/o channel pointer
-OPNFIL  equ     06AFAH          	; open i/o channel
-CLSFIL  equ     06B24H          	; close i/o channel
-CLSALL  equ     06C1CH          	; close all i/o channels
+FILIDX  equ     06A6DH          	; get I/O channel pointer
+OPNFIL  equ     06AFAH          	; open I/O channel
+CLSFIL  equ     06B24H          	; close I/O channel
+CLSALL  equ     06C1CH          	; close all I/O channels
 NOSKCR  equ     06E41H          	; resume character putback routine
 BSAVE   equ     06E92H          	; start of BSAVE routine
 BLOAD   equ     06EC6H          	; start of BLOAD routine
@@ -1516,7 +1516,7 @@ C4C10:	LD	HL,(HIMSAV)
 	LD	BC,S4C4A		; size BLOAD/BSAVE code
 	CALL	C4C68			; allocate memory (HIMEM only)
 	CALL	C4C4A			; setup BLOAD/BSAVE code
-	CALL	C565C			; intialize BASIC stack and i/o channels
+	CALL	C565C			; intialize BASIC stack and I/O channels
 
 ;	  Subroutine disable MSXDOS page 1 support
 ;	     Inputs  ________________________
@@ -2482,7 +2482,7 @@ J51AF:
 	LD	DE,21
 	ADD	HL,DE
 	LD	(HIMEM),HL		; deallocate RAMDISK DPB
-	CALL	C565C			; intialize BASIC stack and i/o channels
+	CALL	C565C			; intialize BASIC stack and I/O channels
 	LD	SP,(STKTOP)		; initialize stack
 	XOR	A
 
@@ -2930,7 +2930,7 @@ C5604:	LD	A,L
 	LD	HL,(HIMEM)
 	ADD	HL,BC
 	LD	(HIMEM),HL		; update HIMEM
-	LD	DE,-(2*256 + 2*9 + 2*2)	; size of 2 i/o channels (1 system, 1 user)
+	LD	DE,-(2*256 + 2*9 + 2*2)	; size of 2 I/O channels (1 system, 1 user)
 	ADD	HL,DE
 	LD	(FILTAB),HL		; update FILTAB
 	EX	DE,HL
@@ -2942,14 +2942,14 @@ C5604:	LD	A,L
 	LD	(NULBUF),HL		; update NULBUF
 	LD	HL,(STKTOP)
 	ADD	HL,BC
-	JR	J5681			; update STKTOP, initialize i/o channels
+	JR	J5681			; update STKTOP, initialize I/O channels
 
-;	  Subroutine intialize BASIC stack and i/o channels
+;	  Subroutine intialize BASIC stack and I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C565C:	LD	A,1
-	LD	(MAXFIL),A		; number of user i/o channels = 1
+	LD	(MAXFIL),A		; number of user I/O channels = 1
 	LD	HL,(HIMEM)
 	LD	DE,-(2*256 + 2*9 + 2*2)
 	ADD	HL,DE
@@ -2965,7 +2965,7 @@ C565C:	LD	A,1
 	PUSH	HL			; store start of string heap
 	LD	HL,9+4
 	ADD	HL,DE
-	LD	(NULBUF),HL		; update pointer to buffer of the system i/o channel
+	LD	(NULBUF),HL		; update pointer to buffer of the system I/O channel
 	POP	HL			; restore start of string heap
 J5681:	LD	(STKTOP),HL		; update top of BASIC stack
 	DEC	HL
@@ -2976,22 +2976,22 @@ J5681:	LD	(STKTOP),HL		; update top of BASIC stack
 	INC	HL
 	INC	HL
 	INC	HL
-	INC	HL			; pointer to i/o channel 0 (system)
-	LD	A,1+1			; number of i/o channels = 2 (system + user)
+	INC	HL			; pointer to I/O channel 0 (system)
+	LD	A,1+1			; number of I/O channels = 2 (system + user)
 J5691:	EX	DE,HL
 	LD	(HL),E
 	INC	HL
 	LD	(HL),D
 	INC	HL
-	EX	DE,HL			; update pointer to i/o channel
+	EX	DE,HL			; update pointer to I/O channel
 	LD	BC,7
-	LD	(HL),B			; i/o channel closed
+	LD	(HL),B			; I/O channel closed
 	ADD	HL,BC
-	LD	(HL),B			; clear i/o channel flags
+	LD	(HL),B			; clear I/O channel flags
 	LD	BC,256+9-7
-	ADD	HL,BC			; update pointer to next i/o channel
+	ADD	HL,BC			; update pointer to next I/O channel
 	DEC	A
-	JR	NZ,J5691		; next i/o channel
+	JR	NZ,J5691		; next I/O channel
 	RET
 
 ;	  Subroutine setup hooks for disk system handlers
@@ -3178,7 +3178,7 @@ J57FF:	POP	HL
 J5805:	XOR	A
 	LD	(DE),A
 	LD	IX,CLSALL
-	CALL	C664F			; close all i/o channels
+	CALL	C664F			; close all I/O channels
 	CALL	TOTEXT			; force textmode
 	CALL	ERAFNK			; display functionkey display
 	LD	HL,TMPBUF
@@ -3385,7 +3385,7 @@ J593E:	LD	B,0
 	LDIR
 	RET
 
-;	  Subroutine check if file is open in i/o channel
+;	  Subroutine check if file is open in I/O channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3404,7 +3404,7 @@ J5951:	PUSH	AF
 	PUSH	HL
 	EX	DE,HL
 	LD	A,(HL)
-	AND	A			; i/o channel open ?
+	AND	A			; I/O channel open ?
 	JR	Z,J598F			; nope, check next
 	INC	HL
 	INC	HL
@@ -3436,8 +3436,8 @@ J597E:	DEC	HL
 	JP	NZ,J663C		; yep, file already open error
 J598F:	POP	HL
 	POP	AF
-	DEC	A			; done all i/o channels ?
-	JP	P,J5951			; nope, next i/o channel
+	DEC	A			; done all I/O channels ?
+	JP	P,J5951			; nope, next I/O channel
 	JP	J5A26			; restore and quit
 
 J5998:	POP	HL
@@ -3574,16 +3574,16 @@ J5A26:	POP	BC			; restore BC
 	POP	HL			; restore HL
 	RET
 
-;	  Subroutine H.GETP handler (get i/o channel control block if device is disk device)
+;	  Subroutine H.GETP handler (get I/O channel control block if device is disk device)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5A2A:	LD	IX,RETRTN		; subroutine = empty subroutine
 	LD	IY,2*256		; parameter block offset = 2
 	CALL	C59E9			; take control from hook caller (move parameters on stack)
-	POP	HL			; restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
 	LD	A,(HL)			; file mode
-	AND	A			; i/o channel open ?
+	AND	A			; I/O channel open ?
 	RET
 
 ;	  Subroutine H.NOFO handler (OPEN statement)
@@ -3594,9 +3594,9 @@ C5A39:	EI
 	LD	BC,256
 	LD	(RECSIZE),BC		; assume random record size = 256 bytes
 	CALL	C665E			; end of BASIC statement ?
-	LD	A,E			; i/o channel number
+	LD	A,E			; I/O channel number
 	RET	Z			; yep, quit
-	PUSH	AF			; store i/o channel number
+	PUSH	AF			; store I/O channel number
 	PUSH	HL			; store BASIC pointer
 	LD	A,(MASTER)
 	ADD	A,A			; DOS kernel ROM in expanded slot ?
@@ -3626,11 +3626,11 @@ J5A53:	ADD	HL,SP
 	JP	NZ,J662D		; yep, illegal function call error
 	INC	DE			; record size
 	LD	(RECSIZE),DE		; store random record size
-	POP	AF			; restore i/o channel number
+	POP	AF			; restore I/O channel number
 	RET
 
-;	  Subroutine H.NULO handler (open i/o channel)
-;	     Inputs  HL = pointer to i/o channel, D = device code, E = file mode
+;	  Subroutine H.NULO handler (open I/O channel)
+;	     Inputs  HL = pointer to I/O channel, D = device id, E = file mode
 ;	     Outputs ________________________
 
 C5A82:	EI
@@ -3638,8 +3638,8 @@ C5A82:	EI
 	LD	IX,RETRTN		; subroutine = empty subroutine
 	LD	IY,4*256		; parameter block offset = 4
 	CALL	C59E9			; take control from hook caller (move parameters on stack)
-	CALL	C5944			; check if file is open in i/o channel (generate error)
-	LD	(PTRFIL),HL		; interpreter input/output device = i/o channel pointer
+	CALL	C5944			; check if file is open in I/O channel (generate error)
+	LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
 	INC	HL
 	INC	HL			; +2
 	XOR	A
@@ -3647,7 +3647,7 @@ C5A82:	EI
 	INC	HL			; +3
 	LD	(HL),A			; clear backup character
 	INC	HL			; +4
-	LD	(HL),D			; device code
+	LD	(HL),D			; device id
 	INC	HL
 	INC	HL			; +6
 	LD	(HL),A			; position in buffer = 0
@@ -3663,8 +3663,8 @@ J5AA6:	XOR	A
 	LD	C,44H			; Create file handle
 	CALL	C6559			; DiskBASIC BDOS call BASIC path buffer with error
 J5AAD:	POP	AF			; restore file mode
-	LD	HL,(PTRFIL)		; pointer to current i/o channel
-	LD	(HL),A			; update file mode, i/o channel open
+	LD	HL,(PTRFIL)		; BASIC interpreter I/O channel
+	LD	(HL),A			; update file mode, I/O channel open
 	INC	HL			; +1
 	LD	(HL),B			; update file handle
 	POP	AF			; restore file mode
@@ -3677,7 +3677,7 @@ J5AB7:	LD	A,E			; file mode
 
 ; random i/o
 
-	LD	HL,(PTRFIL)		; pointer to current i/o channel
+	LD	HL,(PTRFIL)		; BASIC interpreter I/O channel
 	INC	HL
 	INC	HL			; +2
 	LD	A,(RECSIZE+0)
@@ -3688,7 +3688,7 @@ J5AB7:	LD	A,E			; file mode
 	LD	C,43H			; Open file handle
 	CALL	C59DE			; DiskBASIC BDOS call with error handling
 	JR	C,J5AA6			; file not found, create file and quit
-	JR	J5AAD			; update i/o channel file handle and mode and quit
+	JR	J5AAD			; update I/O channel file handle and mode and quit
 
 J5AD4:	CP	1			; sequential input ?
 	JR	NZ,J5B0B		; nope, must be append
@@ -3702,10 +3702,10 @@ J5AD4:	CP	1			; sequential input ?
 	XOR	A
 	CP	(HL)			; load binairy file ?
 	LD	(HL),A			; end load binairy file
-	JR	NZ,J5AAD		; yep, update i/o channel file handle and mode and quit
+	JR	NZ,J5AAD		; yep, update I/O channel file handle and mode and quit
 	POP	AF			; file mode
-	LD	HL,(PTRFIL)		; pointer to current i/o channel
-	LD	(HL),A			; update file mode, i/o channel open
+	LD	HL,(PTRFIL)		; BASIC interpreter I/O channel
+	LD	(HL),A			; update file mode, I/O channel open
 	INC	HL			; +1
 	LD	(HL),B			; update file handle
 	DEC	HL
@@ -3713,10 +3713,10 @@ J5AD4:	CP	1			; sequential input ?
 	LD	HL,6
 	ADD	HL,DE			; +6
 	LD	(HL),0FFH		; position in buffer = 255 (force fill of buffer)
-	PUSH	HL			; store pointer to i/o channel +6
-	EX	DE,HL			; pointer to i/o channel
-	CALL	C5B60			; read character from i/o channel
-	POP	HL			; restore pointer to i/o channel +6
+	PUSH	HL			; store pointer to I/O channel +6
+	EX	DE,HL			; pointer to I/O channel
+	CALL	C5B60			; read character from I/O channel
+	POP	HL			; restore pointer to I/O channel +6
 	DEC	HL
 	DEC	HL
 	DEC	HL			; +3
@@ -3738,8 +3738,8 @@ J5B0B:	XOR	A			; read + write
 	LD	C,43H			; Open file handle
 	CALL	C6559			; DiskBASIC BDOS call BASIC path buffer with error
 	POP	AF			; file mode
-	LD	HL,(PTRFIL)		; pointer to current i/o channel
-	LD	(HL),1			; file mode = sequential input, i/o channel is open
+	LD	HL,(PTRFIL)		; BASIC interpreter I/O channel
+	LD	(HL),1			; file mode = sequential input, I/O channel is open
 	INC	HL			; +1
 	LD	(HL),B			; file handle
 	DEC	HL
@@ -3747,14 +3747,14 @@ J5B0B:	XOR	A			; read + write
 	LD	HL,6
 	ADD	HL,DE			; +6
 	LD	(HL),0FFH		; position in buffer = 255 (force fill of buffer)
-	EX	DE,HL			; pointer to i/o channel
+	EX	DE,HL			; pointer to I/O channel
 	LD	BC,0
 	LD	E,C
 	LD	D,B			; file pointer offset = 0
-J5B27:	PUSH	HL			; store pointer to i/o channel
+J5B27:	PUSH	HL			; store pointer to I/O channel
 	PUSH	DE
 	PUSH	BC			; store file pointer offset
-	CALL	C5B60			; read character from i/o channel
+	CALL	C5B60			; read character from I/O channel
 	POP	BC
 	POP	DE
 	POP	HL
@@ -3767,7 +3767,7 @@ J5B27:	PUSH	HL			; store pointer to i/o channel
 	JR	J5B27			; next
 
 J5B3A:	PUSH	BC			; store low word file pointer offset
-	LD	(HL),2			; file mode = sequential output, i/o channel is open
+	LD	(HL),2			; file mode = sequential output, I/O channel is open
 	INC	HL			; +1
 	LD	B,(HL)			; file handle
 	INC	HL
@@ -3792,14 +3792,14 @@ J5B3A:	PUSH	BC			; store low word file pointer offset
 C5B4F:	LD	IX,RETRTN		; subroutine = empty subroutine
 	LD	IY,6*256		; parameter block offset = 6
 	CALL	C59E9			; take control from hook caller (move parameters on stack)
-	CALL	C5B60			; read character from i/o channel
+	CALL	C5B60			; read character from I/O channel
 	JP	J5A26			; restore and quit
 
-;	  Subroutine read character from i/o channel
+;	  Subroutine read character from I/O channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5B60:	PUSH	HL			; store pointer to i/o channel
+C5B60:	PUSH	HL			; store pointer to I/O channel
 	LD	A,(HL)
 	CP	1			; filemode sequential input ?
 	JP	NZ,J65EA		; nope, quit with bad file mode error
@@ -3820,7 +3820,7 @@ C5B60:	PUSH	HL			; store pointer to i/o channel
 	INC	HL
 	INC	HL			; +9
 	JR	NZ,J5BAA		; no need to fill the buffer, continue
-	PUSH	HL			; store pointer to i/o channel buffer
+	PUSH	HL			; store pointer to I/O channel buffer
 	EX	DE,HL
 	INC	HL			; +1
 	LD	B,(HL)			; file handle
@@ -3830,7 +3830,7 @@ C5B60:	PUSH	HL			; store pointer to i/o channel
 	JR	Z,J5B92			; no error, continue
 	CP	0C7H			; End of file ?
 	JP	NZ,J65C3		; nope, generate appropriate error
-	POP	HL			; restore pointer to i/o channel buffer
+	POP	HL			; restore pointer to I/O channel buffer
 	LD	(HL),1AH		; put EOF in buffer
 	JR	J5BAE			; continue
 
@@ -3839,30 +3839,30 @@ J5B92:	LD	C,L
 	DEC	H
 	LD	A,L
 	OR	H			; 256 bytes read ?
-	POP	HL			; restore pointer to i/o channel buffer
+	POP	HL			; restore pointer to I/O channel buffer
 	JR	Z,J5BAA			; yep, read from position 0
-	PUSH	HL			; store pointer to i/o channel buffer
+	PUSH	HL			; store pointer to I/O channel buffer
 	LD	E,L
 	LD	D,H
 	INC	D
-	DEC	DE			; pointer to end of i/o channel buffer
+	DEC	DE			; pointer to end of I/O channel buffer
 	ADD	HL,BC
 	LD	A,C			; low byte bytes read
-	DEC	HL			; pointer to end of bytes read in i/o channel buffer
-	LDDR				; move to end of i/o channel buffer
+	DEC	HL			; pointer to end of bytes read in I/O channel buffer
+	LDDR				; move to end of I/O channel buffer
 	DEC	HL
 	DEC	HL			; +6
 	NEG
 	LD	(HL),A			; update position in buffer
-	POP	HL			; restore pointer to i/o channel buffer
+	POP	HL			; restore pointer to I/O channel buffer
 J5BAA:	LD	C,A
 	LD	B,0
-	ADD	HL,BC			; pointer to start of bytes read in i/o channel buffer
-J5BAE:	LD	A,(HL)			; character from i/o channel buffer
+	ADD	HL,BC			; pointer to start of bytes read in I/O channel buffer
+J5BAE:	LD	A,(HL)			; character from I/O channel buffer
 J5BAF:	SUB	1AH
 	SUB	01H			; EOF character ?
-	LD	A,(HL)			; get character from i/o channel buffer
-	POP	HL			; restore pointer to i/o channel
+	LD	A,(HL)			; get character from I/O channel buffer
+	POP	HL			; restore pointer to I/O channel
 	INC	HL
 	INC	HL
 	INC	HL			; +3
@@ -3876,7 +3876,7 @@ J5BAF:	SUB	1AH
 ;	     Outputs ________________________
 
 C5BBD:	EI
-	PUSH	HL			; store pointer to i/o channel
+	PUSH	HL			; store pointer to I/O channel
 	LD	A,(MASTER)
 	ADD	A,A			; DOS kernel ROM in expanded slot ?
 	LD	HL,8
@@ -3886,7 +3886,7 @@ J5BCA:	ADD	HL,SP
 	LD	(HL),LOW NOSKCR
 	INC	HL
 	LD	(HL),HIGH NOSKCR	; resume point character putback routine
-	POP	HL			; restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
 	INC	HL
 	INC	HL
 	INC	HL			; +3
@@ -3905,33 +3905,33 @@ C5BD6:	LD	IX,RETRTN		; subroutine = empty subroutine
 	JP	NZ,J65EA		; nope, bad file mode error
 	POP	AF			; restore character
 	PUSH	AF			; store character
-	CALL	C5C2B			; write character to i/o channel
+	CALL	C5C2B			; write character to I/O channel
 	JP	J5A25			; restore and quit
 
-;	  Subroutine H.NTFL handler (close i/o channel for disk device)
+;	  Subroutine H.NTFL handler (close I/O channel for disk device)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5BEF:	LD	IX,RETRTN		; subroutine = rempty subroutine
 	LD	IY,4*256		; parameter block offset = 4
 	CALL	C59E9			; take control from hook caller (move parameters on stack)
-	POP	HL			; restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
 	LD	A,(HL)			; file mode
 	SUB	2			; sequential output ?
 	JR	NZ,J5C13		; nope,
-	PUSH	HL			; store pointer to i/o channel
+	PUSH	HL			; store pointer to I/O channel
 	LD	HL,FLBMEM
 	CP	(HL)			; save binairy file ?
 	LD	(HL),A			; end save binairy file
-	POP	HL			; restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
 	JR	NZ,J5C13		; yep, skip EOF character at end of file
 	LD	(HL),4			; random filemode
 	LD	A,1AH			; EOF character
-	CALL	C5C2B			; write character to i/o channel
-	CALL	NZ,C5C39		; buffer not empty, write buffer to i/o channel
+	CALL	C5C2B			; write character to I/O channel
+	CALL	NZ,C5C39		; buffer not empty, write buffer to I/O channel
 J5C13:	XOR	A
-	CP	(HL)			; i/o channel open ?
-	LD	(HL),A			; i/o channel closed
+	CP	(HL)			; I/O channel open ?
+	LD	(HL),A			; I/O channel closed
 	PUSH	AF			; store file mode
 	INC	HL			; +1
 	LD	B,(HL)			; file handle
@@ -3940,18 +3940,18 @@ J5C13:	XOR	A
 	LD	(HL),A			; binairy BASIC load = off
 	LD	L,A
 	LD	H,A
-	LD	(PTRFIL),HL		; interpreter input/output device = screen
+	LD	(PTRFIL),HL		; BASIC interpreter I/O channel = none (end redirect)
 	LD	C,45H			; Close file handle
 	CALL	C655D			; DiskBASIC BDOS call with error
 	POP	AF			; restore file mode
 	POP	HL			; restore HL
 	RET
 
-;	  Subroutine write character to i/o channel
+;	  Subroutine write character to I/O channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5C2B:	PUSH	HL			; store pointer to i/o channel
+C5C2B:	PUSH	HL			; store pointer to I/O channel
 	LD	BC,6
 	ADD	HL,BC			; +6
 	LD	C,(HL)			; position in buffer
@@ -3961,14 +3961,14 @@ C5C2B:	PUSH	HL			; store pointer to i/o channel
 	INC	HL			; +9
 	ADD	HL,BC
 	LD	(HL),A			; put character in buffer
-	POP	HL			; restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
 	RET	NZ			; buffer not full, quit
 
-;	  Subroutine write buffer to i/o channel
+;	  Subroutine write buffer to I/O channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5C39:	PUSH	HL			; store pointer to i/o channel
+C5C39:	PUSH	HL			; store pointer to I/O channel
 	INC	HL			; +1
 	LD	B,(HL)			; file handle
 	LD	DE,6-1
@@ -3984,7 +3984,7 @@ C5C39:	PUSH	HL			; store pointer to i/o channel
 	INC	HL			; number of bytes
 	LD	C,49H			; Write to file handle
 	CALL	C655D			; DiskBASIC BDOS call with error
-	POP	HL			; restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
 	RET
 
 ;	  Subroutine H.BINS handler (save BASIC program binary)
@@ -4001,12 +4001,12 @@ C5C51:	CALL	C6890			; take control from hook caller
 	LD	HL,(VARTAB)		; start of BASIC variables
 	AND	A
 	SBC	HL,DE			; = size BASIC program
-	CALL	C5EA7			; write to system i/o channel
-	LD	(NLONLY),A		; close i/o channels, no BASIC program loading
+	CALL	C5EA7			; write to system I/O channel
+	LD	(NLONLY),A		; close I/O channels, no BASIC program loading
 	POP	HL			; restore BASIC pointer
-					; A=0, i/o channel 0
+					; A=0, I/O channel 0
 	LD	IX,CLSFIL
-	JP	C664F			; close i/o channel and quit
+	JP	C664F			; close I/O channel and quit
 
 ;	  Subroutine H.BINL handler (load binary saved BASIC program)
 ;	     Inputs  ________________________
@@ -4018,14 +4018,14 @@ C5C79:	LD	IX,M739A		; quit loading and start
 	POP	AF			; restore load flag
 	JP	Z,J65EA			; MERGE statement, bad file mode error
 	LD	IX,CLSALL
-	CALL	C664F                   ; close all i/o channels (except the system i/o channel)
+	CALL	C664F                   ; close all I/O channels (except the system I/O channel)
 	LD	HL,-200+1
 	ADD	HL,SP			; maximum address BASIC program
 	LD	DE,(TXTTAB)		; minimum address BASIC program
 	SBC	HL,DE			; maximum size BASIC program
 	JP	C,J662A			; out of memory error
 	PUSH	HL			; store maximum size BASIC program
-	CALL	C5EAF			; get file handle of system i/o channel
+	CALL	C5EAF			; get file handle of system I/O channel
 	PUSH	BC			; store file handle
 	XOR	A			; Relative to the beginning of the file
 	LD	DE,0
@@ -4052,7 +4052,7 @@ C5C79:	LD	IX,M739A		; quit loading and start
 	LD	A,(FILNAM+0)
 	AND	A			; load program only ?
 	RET	NZ			; yep, quit
-	LD	(NLONLY),A		; close i/o channels, no BASIC program loading
+	LD	(NLONLY),A		; close I/O channels, no BASIC program loading
 	LD	HL,I5CED
 	LD	DE,TMPBUF
 	LD	BC,5
@@ -4069,7 +4069,7 @@ I5CED:	DEFB	03AH,092H,0		; :RUN
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J5CF2:	PUSH	DE			; store device code
+J5CF2:	PUSH	DE			; store device id
 	CALL	C5E7E			; check for , and evaluate BLOAD/BSAVE address operand
 	LD	(SAVENT),DE		; update start address
 	PUSH	DE			; store start address
@@ -4101,14 +4101,14 @@ J5D26:	POP	BC			; restore start address
 	DEC	B			; start address in page 2 or 3 ?
 	JP	P,J662D			; nope, illegal function call error
 
-J5D2E:	POP	DE			; restore device code
+J5D2E:	POP	DE			; restore device id
 	PUSH	HL			; store BASIC pointer
 	PUSH	BC			; store start address
 	PUSH	AF			; store BSAVE type
-	XOR	A			; i/o channel 0
+	XOR	A			; I/O channel 0
 	LD	E,2			; filemode = sequential output
 	LD	IX,OPNFIL
-	CALL	C664F			; open i/o channel
+	CALL	C664F			; open I/O channel
 	LD	A,0FEH			; file id = BSAVE file
 	CALL	C5E8F			; write byte to file handle
 	POP	AF			; restore BSAVE type
@@ -4131,13 +4131,13 @@ J5D2E:	POP	DE			; restore device code
 	JR	NC,J5D76		; BSAVE type = VRAM,
 	LD	E,C
 	LD	D,B			; start address
-	CALL	C5EA7			; write to system i/o channel
+	CALL	C5EA7			; write to system I/O channel
 
 J5D66:	LD	A,0FFH
 	LD	(FLBMEM),A		; save binairy file (no EOF at end of file)
-	XOR	A			; i/o channel 0
+	XOR	A			; I/O channel 0
 	LD	IX,CLSFIL
-	CALL	C664F			; close i/o channel
+	CALL	C664F			; close I/O channel
 	JP	J627A			; restore BASIC pointer and output back to screen
 
 J5D76:	CALL	C6511			; save start and end, determine maximium sized temporary buffer
@@ -4164,7 +4164,7 @@ J5D79:	PUSH	HL			; store size of buffer
 	PUSH	BC			; store start of buffer
 	LD	E,C
 	LD	D,B			; buffer = start of buffer
-	CALL	C5EA7			; write to system i/o channel
+	CALL	C5EA7			; write to system I/O channel
 	POP	BC			; restore start of buffer
 	POP	DE			; restore size of buffer
 	LD	HL,(SAVENT)
@@ -4178,14 +4178,14 @@ J5DAB:	POP	HL			; restore size of buffer
 	LD	HL,(SAVENT)		; number of bytes = size left
 	LD	E,C
 	LD	D,B			; buffer = start of buffer
-	CALL	C5EA7			; write to system i/o channel
+	CALL	C5EA7			; write to system I/O channel
 	JR	J5D66			; finish BSAVE
 
 ;	  Subroutine BLOAD handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J5DB6:	PUSH	DE			; store device code
+J5DB6:	PUSH	DE			; store device id
 	XOR	A
 	LD	(RUNBNF),A		; assume no run or vram
 	LD	C,A
@@ -4206,15 +4206,15 @@ J5DCE:	LD	(RUNBNF),A		; save flag
 J5DDA:	CALL	C5E82			; evaluate BLOAD/BSAVE address operand
 	LD	B,D
 	LD	C,E			; offset
-J5DDF:	POP	DE			; restore device code
+J5DDF:	POP	DE			; restore device id
 	PUSH	HL			; store BASIC pointer
 	PUSH	BC			; store offset
 	LD	A,0FFH
 	LD	(FLBMEM),A		; load binairy file
-	XOR	A			; i/o channel 0
+	XOR	A			; I/O channel 0
 	LD	E,1			; filemode = sequential input
 	LD	IX,OPNFIL
-	CALL	C664F			; open i/o channel
+	CALL	C664F			; open I/O channel
 	CALL	C5E92			; read byte from file handle
 	CP	0FEH			; BSAVE file id ?
 	JP	NZ,J65EA		; nope, bad file mode error
@@ -4235,7 +4235,7 @@ J5DDF:	POP	DE			; restore device code
 	JR	Z,J5E28			; yep,
 	LD	E,C
 	LD	D,B			; start address
-	CALL	C5EAF			; get file handle of system i/o channel
+	CALL	C5EAF			; get file handle of system I/O channel
 	LD	C,48H			; Read from file handle
 	CALL	C655D			; DiskBASIC BDOS call with error
 J5E1F:	LD	IX,FINPRT
@@ -4251,7 +4251,7 @@ J5E2B:	PUSH	HL			; store size of buffer
 	PUSH	AF			; store last transfer flag
 	LD	E,C
 	LD	D,B			; start address buffer
-	CALL	C5EAF			; get file handle of system i/o channel
+	CALL	C5EAF			; get file handle of system I/O channel
 	LD	C,48H			; Read from file handle
 	CALL	BDOS			; DiskBASIC BDOS call
 	POP	AF			; restore last transfer flag
@@ -4336,7 +4336,7 @@ C5E8F:	LD	C,49H			; Write to file handle
 ;	     Outputs A = byte
 
 C5E92:	LD	C,48H			; Read from file handle
-	CALL	C5EAF			; get file handle of system i/o channel
+	CALL	C5EAF			; get file handle of system I/O channel
 	PUSH	AF			; store value
 	LD	HL,1
 	ADD	HL,SP			; pointer to value on stack
@@ -4348,15 +4348,15 @@ C5E92:	LD	C,48H			; Read from file handle
 	POP	AF			; restore value
 	RET
 
-;	  Subroutine write to system i/o channel
+;	  Subroutine write to system I/O channel
 ;	     Inputs  DE = start address, HL = size
 ;	     Outputs ________________________
 
-C5EA7:	CALL	C5EAF			; get file handle of system i/o channel
+C5EA7:	CALL	C5EAF			; get file handle of system I/O channel
 	LD	C,49H			; Write to file handle
 	JP	C655D			; DiskBASIC BDOS call with error
 
-;	  Subroutine get file handle of system i/o channel
+;	  Subroutine get file handle of system I/O channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -4365,7 +4365,7 @@ C5EAF:	PUSH	HL			; store HL
 	LD	B,(HL)
 	INC	HL
 	LD	H,(HL)
-	LD	L,B			; pointer to i/o channel 0
+	LD	L,B			; pointer to I/O channel 0
 	INC	HL			; +1
 	LD	B,(HL)			; file handle
 	POP	HL			; restore HL
@@ -4440,10 +4440,10 @@ C5F09:	LD	IX,GETBYT
 C5F1E:	LD	IX,RETRTN		; subroutine = empty subroutine
 	LD	IY,4*256		; parameter block offset = 4
 	CALL	C59E9			; take control from hook caller (move parameters on stack)
-	LD	A,(HL)			; i/o channel mode
+	LD	A,(HL)			; I/O channel mode
 	CP	4			; random i/o ?
 	JP	NZ,J65EA		; nope, bad file mode error
-	EX	(SP),HL			; store pointer to i/o channel, restore BASIC pointer
+	EX	(SP),HL			; store pointer to I/O channel, restore BASIC pointer
 	CALL	C665E			; end of BASIC statement ?
 	JR	Z,J5F7D			; yep,
 	CALL	C6654			; check for BASIC character
@@ -4464,8 +4464,8 @@ C5F1E:	LD	IX,RETRTN		; subroutine = empty subroutine
 	DEC	HL			; record number zero based
 J5F51:	EX	DE,HL
 	POP	HL			; restore BASIC pointer
-	EX	(SP),HL			; store BASIC pointer, restore pointer to i/o channel
-	PUSH	HL			; store pointer to i/o channel
+	EX	(SP),HL			; store BASIC pointer, restore pointer to I/O channel
+	PUSH	HL			; store pointer to I/O channel
 	PUSH	DE			; store high word record number
 	INC	HL
 	INC	HL			; +2
@@ -4484,17 +4484,17 @@ J5F51:	EX	DE,HL
 	LD	E,C
 	LD	D,B
 	POP	HL			; restore low word result
-	POP	BC			; restore pointer to i/o channel
-	PUSH	BC			; store pointer to i/o channel
+	POP	BC			; restore pointer to I/O channel
+	PUSH	BC			; store pointer to I/O channel
 	INC	BC			; +1
 	LD	A,(BC)
 	LD	B,A			; file handle
 	XOR	A			; relative to the beginning of the file
 	LD	C,4AH			; Move file handle pointer
 	CALL	BDOS			; DiskBASIC BDOS call
-	POP	HL			; restore pointer to i/o channel
-	EX	(SP),HL			; store pointer to i/o channel, restore BASIC pointer
-J5F7D:	EX	(SP),HL			; store BASIC pointer, restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
+	EX	(SP),HL			; store pointer to I/O channel, restore BASIC pointer
+J5F7D:	EX	(SP),HL			; store BASIC pointer, restore pointer to I/O channel
 	INC	HL			; +1
 	LD	B,(HL)			; file handle
 	INC	HL
@@ -4531,10 +4531,10 @@ C5F9F:	CALL	C6890			; take control from hook caller
 	JP	Z,J6630			; end of statement, syntax error error
 	PUSH	HL			; store BASIC pointer
 	LD	IX,FILIDX
-	CALL	C664F			; get pointer to i/o channel
+	CALL	C664F			; get pointer to I/O channel
 	LD	E,L
-	LD	D,H			; store pointer to i/o channel
-	JP	Z,J6645			; i/o channel closed, file not OPEN error
+	LD	D,H			; store pointer to I/O channel
+	JP	Z,J6645			; I/O channel closed, file not OPEN error
 	JP	C,J662D			; not a disk drive device, illegal function call error
 	LD	A,(HL)			; file mode
 	CP	4			; random i/o ?
@@ -4547,7 +4547,7 @@ C5F9F:	CALL	C6890			; take control from hook caller
 	LD	(TMPBUF+0),HL		; store record size
 	LD	HL,0
 	LD	(TMPBUF+2),HL		; total field size = 0
-	LD	BC,9			; offset = to i/o channel buffer
+	LD	BC,9			; offset = to I/O channel buffer
 	POP	HL			; restore BASIC pointer
 J5FDA:	EX	DE,HL
 	ADD	HL,BC
@@ -4636,10 +4636,10 @@ C6026:	SCF				; LSET
 	LD	D,(HL)			; pointer to string of field variable
 	OR	A			; size of field = 0 ?
 	JR	Z,J60B9			; yep, clean up stack and quit (Cx is reset, so add spaces is skipped)
-	LD	HL,(NULBUF)		; pointer to system i/o channel buffer
+	LD	HL,(NULBUF)		; pointer to system I/O channel buffer
 	DEC	HL
 	RST	DCOMPR			; compare
-	JR	C,J6097			; field string is in an i/o channel buffer, skip allocation
+	JR	C,J6097			; field string is in an I/O channel buffer, skip allocation
 	LD	HL,(VARTAB)		; start of variable area
 	RST	DCOMPR			; compare
 	JR	C,J6097			; not a string in program (literal), skip allocation
@@ -4890,15 +4890,15 @@ I61C0:	DEFB	045H,065H,053H,060H,0,0,0,0
 ;	     Outputs ________________________
 
 C61C8:	CALL	C6890			; take control from hook caller
-	PUSH	HL			; store pointer to i/o channel
-	CALL	C5B60			; read character from i/o channel
+	PUSH	HL			; store pointer to I/O channel
+	CALL	C5B60			; read character from I/O channel
 	LD	HL,0			; assume no end of file
 	JR	NC,J61D5		; not at end of file, continue
 	DEC	HL			; end of file
 J61D5:	PUSH	AF			; store character
 	CALL	MAKINT			; integer to DAC
 	POP	AF			; restore character
-	POP	HL			; restore pointer to i/o channel
+	POP	HL			; restore pointer to I/O channel
 	INC	HL
 	INC	HL
 	INC	HL			; +3
@@ -5171,9 +5171,9 @@ C6361:	LD	A,1			; type = LOC
 	LD	IX,CONINT
 	CALL	C664F			; convert to byte
 	LD	IX,FILIDX
-	CALL	C664F			; get i/o channel pointer
+	CALL	C664F			; get I/O channel pointer
 	JP	C,J662D			; not a disk drive device, illegal function call error
-	JP	Z,J6645			; i/o channel closed, file not OPEN error
+	JP	Z,J6645			; I/O channel closed, file not OPEN error
 	INC	HL			; +1
 	LD	B,(HL)			; file handle
 	INC	HL			; +2
@@ -5621,7 +5621,7 @@ J65CE:	LD	IX,READYR
 	LD	A,(HL)
 	LD	E,A			; translated error
 	CP	3CH			; disk BASIC error ?
-	JR	C,J6623			; nope, skip close of system i/o channel
+	JR	C,J6623			; nope, skip close of system I/O channel
 
 J65E6:	DEFB	001H			; LD BC,xxxx: skip next instruction
 
@@ -5677,10 +5677,10 @@ J65ED:	LD	E,03EH
 	ENDIF
 
 	XOR	A
-	LD	(NLONLY),A		; close i/o channels, no BASIC program loading
+	LD	(NLONLY),A		; close I/O channels, no BASIC program loading
 	PUSH	DE			; store error
-					; A=0, i/o channel 0
-	LD	IX,CLSFIL		; close i/o channel
+					; A=0, I/O channel 0
+	LD	IX,CLSFIL		; close I/O channel
 	CALL	C664F
 	POP	DE			; restore error
 J6623:	DEFB	001H			; LD BC,xxxx: skip next instruction
@@ -5930,7 +5930,7 @@ J674E:	CP	" "			; space ?
 ;	     Outputs ________________________
 
 C6757:	EI
-	LD	A,0			; device code = 0 (default disk drive)
+	LD	A,0			; device id = 0 (default disk drive)
 	RET
 
 ;	  Subroutine H.ERRP handler (error print)

@@ -1673,7 +1673,7 @@ C$4978:	CALL	C.479C                  ; check if diskdrive or console device
 	     Outputs ________________________
 
 C.4980:	LD	A,(TMPFCB+0)
-	LD	D,A			; device code
+	LD	D,A			; device id
 	LD	A,1
 	LD	HL,TMPFCB+13		; pointer to I/O channel
 	LD	IX,OPNFIL

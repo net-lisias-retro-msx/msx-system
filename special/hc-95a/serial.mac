@@ -448,7 +448,7 @@ I424A:	DEFW	J425E			; OPEN
 J425E:	LD	C,7FH			; buffersize = 127
         CALL	C4270			; RS232 open
         JR	C,J4269			; error,
-        LD	(PTRFIL),HL
+        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
         RET
 
 J4269:	DEC	A			; open in append mode ?

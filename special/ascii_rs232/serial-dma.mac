@@ -575,8 +575,9 @@ I42A5:	DEFW    C42B9			; OPEN (BASIC)
 C42B9:	LD	C,7FH
         CALL	C42CB			; RS232.OPEN
         JR	C,J42C4
-        LD	(PTRFIL),HL
+        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
         RET
+
 J42C4:	DEC	A
         JP	Z,J44F4                 ; bad file name error
         JP	J4506

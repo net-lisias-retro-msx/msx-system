@@ -361,7 +361,7 @@ NEWSTT  equ     04601H          ; execution loop
 CHRGTR  equ     04666H          ; CHRGTR
 FLTLIN  equ     046FFH          ; convert to SNG
 INTID2  equ     04756H          ; evaluate word operand and check for 0-32767 range
-FINPRT  equ     04AFFH          ; output back to screen
+FINPRT  equ     04AFFH          ; end BASIC interpreter redirect
 FRMEQL  equ     04C5FH          ; evaluate =expression
 FRMEVL  equ     04C64H          ; evaluate expression
 DOCNVF  equ     0517AH          ; convert DAC to other type
@@ -377,10 +377,10 @@ STRINI  equ     06627H          ; allocate temp string
 GETSPA  equ     0668EH          ; allocate stringspace
 FRESTR  equ     067D0H          ; free temporary string
 FILEVL  equ     06A0EH          ; evaluate filespecification
-FILIDX  equ     06A6DH          ; get i/o channel pointer
-OPNFIL  equ     06AFAH          ; open i/o channel
-CLSFIL  equ     06B24H          ; close i/o channel
-CLSALL  equ     06C1CH          ; close all i/o channels
+FILIDX  equ     06A6DH          ; get I/O channel pointer
+OPNFIL  equ     06AFAH          ; open I/O channel
+CLSFIL  equ     06B24H          ; close I/O channel
+CLSALL  equ     06C1CH          ; close all I/O channels
 NOSKCR  equ     06E41H          ; resume character putback routine
 BSAVE   equ     06E92H          ; start of BSAVE routine
 BLOAD   equ     06EC6H          ; start of BLOAD routine
@@ -4822,11 +4822,11 @@ A5A11:  XOR     A
         JP      C,A5B3A                 ; error, start diskbasic
         LD      (DOSFLG),A              ; flag bootable disk
         LD      A,(RAMAD0)
-        LD      H,00H                   ; page 0
+        LD      H,HIGH 0000H            ; page 0
         CALL    C64C2                   ; calculate slot masks
         SCF
-        CALL    P,C64A2                 ; slot is not expanded, change it
-        CALL    C,C64AF                 ; slot is expanded, change it
+        CALL    P,C64A2                 ; slot is not expanded, enable slot (primairy)
+        CALL    C,C64AF                 ; slot is expanded, enable slot (expanded)
         XOR     A
         LD      L,A
         LD      H,A
@@ -5094,7 +5094,7 @@ A5C16:  ld      hl,T72AE
         ld      de,37
         call    A4916                   ; * 37
         call    A5EB8                   ; allocate memory (adjust HIMEM, halt when error)
-        ld      (FCBBAS),hl		; Disk BASIC i/o channel FCBs
+        ld      (FCBBAS),hl		; Disk BASIC I/O channel FCBs
         ld      bc,25                   ; size of the BLOAD/BSAVE code
         call    A5EB8                   ; allocate memory (adjust HIMEM, halt when error)
         ld      (BLDCHK+1),hl           ; setup BLOAD jumpentry
@@ -5111,7 +5111,7 @@ A5C16:  ld      hl,T72AE
         ld      de,0000EH
         add     hl,de
         ld      (hl),a
-        call    A5F5F                   ; setup i/o channels
+        call    A5F5F                   ; setup I/O channels
                                         ; disable XFER..
 A5C60:  ld      a,0C9H
 A5C62:  ld      ($DOSON+0),a
@@ -5500,7 +5500,7 @@ A5EE8:  ld      a,l
         ld      (HIMEM),hl              ; adjust HIMEM
         ld      de,-(2*256+2*9+2*2)
         add     hl,de
-        ld      (FILTAB),hl             ; 1 user i/o channel + 1 system i/o channel
+        ld      (FILTAB),hl             ; 1 user I/O channel + 1 system I/O channel
         ex      de,hl
         ld      hl,(MEMSIZ)
         add     hl,bc
@@ -5520,7 +5520,7 @@ A5F3B:  ld      (STKTOP),hl
         inc     hl
         inc     hl
         inc     hl
-        ld      a,2                     ; 2 i/o channels (1 user, 1 system)
+        ld      a,2                     ; 2 I/O channels (1 user, 1 system)
 A5F4B:  ex      de,hl
         ld      (hl),e
         inc     hl
@@ -5528,9 +5528,9 @@ A5F4B:  ex      de,hl
         inc     hl
         ex      de,hl
         ld      bc,7
-        ld      (hl),b                  ; i/o channel not open
+        ld      (hl),b                  ; I/O channel not open
         add     hl,bc
-        ld      (hl),b                  ; clear i/o channel flags
+        ld      (hl),b                  ; clear I/O channel flags
         ld      bc,256+9-7
         add     hl,bc
         dec     a
@@ -6266,130 +6266,130 @@ T63BA:  DEFW    C63F4-C63F4
 ;       Outputs         ________________________
 
 C63F4:  CALL    C64C2                   ; calculate slot masks
-R0003:  JP      M,J6404                 ; slot is expanded,
+R0003:  JP      M,J6404                 ; slot is expanded, handle
         IN      A,(0A8H)
-        LD      D,A
-        AND     C
-        OR      B
-        CALL    RDPRIM
-        LD      A,E
+        LD      D,A                     ; store current primairy slot register
+        AND     C                       ; clear slot of page
+        OR      B                       ; update slot of page
+        CALL    RDPRIM                  ; read byte from slot
+        LD      A,E                     ; store byte
         RET
 
-J6404:  CALL    C6511                   ; page 0 and same primary slot of helper routines ?
-R0013:  JP      Z,J651E                 ; yep, use workaround code RDSLT in page 3
-        PUSH    HL
-R0017:  CALL    C64E7
-        EX      (SP),HL
-        PUSH    BC
+J6404:  CALL    C6511                   ; is it save to use helper routines in page 0 ?
+R0013:  JP      Z,J651E                 ; nope, use workaround code RDSLT in page 3
+        PUSH    HL                      ; store address
+R0017:  CALL    C64E7                   ; change secundairy slot
+        EX      (SP),HL                 ; restore address, store orginal secundairy slot register
+        PUSH    BC                      ; store primairy slot register,
 R001C:  CALL    C63F4                   ; MSXDOS RDSLT
-        JR      J6436
+        JR      J6436                   ; restore secundairy slot register
 
 ;       Subroutine      MSXDOS WRSLT
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C6415:  PUSH    DE
+C6415:  PUSH    DE                      ; store byte
 R0022:  CALL    C64C2                   ; calculate slot masks
-R0025:  JP      M,J6425                 ; slot is expanded,
-        POP     DE
+R0025:  JP      M,J6425                 ; slot is expanded, handle
+        POP     DE                      ; restore byte
         IN      A,(0A8H)
-        LD      D,A
-        AND     C
-        OR      B
-        JP      WRPRIM
+        LD      D,A                     ; store current primairy slot register
+        AND     C                       ; clear slot of page
+        OR      B                       ; update slot of page
+        JP      WRPRIM                  ; write byte to slot
 
-J6425:  CALL    C6511                   ; page 0 and same primary slot of helper routines ?
-R0034:  JP      Z,J6524                 ; yep, use workaround code WRSLT in page 3
-        EX      (SP),HL
-        PUSH    HL
-R0039:  CALL    C64E7
-        POP     DE
-        EX      (SP),HL
-        PUSH    BC
+J6425:  CALL    C6511                   ; is it save to use helper routines in page 0 ?
+R0034:  JP      Z,J6524                 ; nope, use workaround code WRSLT in page 3
+        EX      (SP),HL                 ; restore byte, store address
+        PUSH    HL                      ; store byte
+R0039:  CALL    C64E7                   ; change secundairy slot
+        POP     DE                      ; restore byte
+        EX      (SP),HL                 ; store orginal secundairy slot register, restore address
+        PUSH    BC                      ; store primairy slot register, primairy slot in page 3 OR mask
 R003F:  CALL    C6415                   ; MSXDOS WRSLT
-J6436:  POP     BC
-        EX      (SP),HL
-        PUSH    AF
-        LD      A,B
-        AND     3FH
-        OR      C
+J6436:  POP     BC                      ; restore primairy slot register, primairy slot in page 3 OR mask
+        EX      (SP),HL                 ; store address, restore secundairy slot register
+        PUSH    AF                      ; store byte
+        LD      A,B                     ; restore primairy slot register
+        AND     3FH                     ; clear slot in page 3
+        OR      C                       ; update slot in page 3
         CALL    X0046                   ; restore secundairy slotregister
-        POP     AF
-        POP     HL
+        POP     AF                      ; restore byte
+        POP     HL                      ; restore address
         RET
 
 ;       Subroutine      MSXDOS CALLF
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C6443:  EX      (SP),HL
+C6443:  EX      (SP),HL                 ; store HL, restore return address
+        PUSH    AF                      ; store AF
+        PUSH    DE                      ; store DE
+        LD      A,(HL)                  ; slot id
         PUSH    AF
-        PUSH    DE
-        LD      A,(HL)
-        PUSH    AF
-        POP     IY
+        POP     IY                      ; store slot id
         INC     HL
         LD      E,(HL)
         INC     HL
         LD      D,(HL)
-        INC     HL
+        INC     HL                      ; address subroutine
         PUSH    DE
-        POP     IX
-        POP     DE
-        POP     AF
-        EX      (SP),HL
+        POP     IX                      ; store address subroutine
+        POP     DE                      ; restore DE
+        POP     AF                      ; restore AF
+        EX      (SP),HL                 ; store new return address, restore HL
 
 ;       Subroutine      MSXDOS CALSLT
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 C6455:  EXX
-        EX      AF,AF'
+        EX      AF,AF'                  ; store registers
         PUSH    IY
-        POP     AF
+        POP     AF                      ; slot id
         PUSH    IX
-        POP     HL
+        POP     HL                      ; address subroutine
 R0069:  CALL    C64C2                   ; calculate slot masks
-R006C:  JP      M,J646C                 ; slot is expanded,
+R006C:  JP      M,J646C                 ; slot is expanded, handle
         IN      A,(0A8H)
-        PUSH    AF
-        AND     C
-        OR      B
-        EXX
-        JP      CLPRIM
+        PUSH    AF                      ; store current primairy slot register
+        AND     C                       ; clear slot of page
+        OR      B                       ; update slot of page
+        EXX                             ; restore registers
+        JP      CLPRIM                  ; call subroutine in slot
 
-J646C:  CALL    C6511                   ; page 0 and same primary slot of helper routines ?
-R007B:  JP      Z,J652C                 ; yep,use workaround code CALSLT in page 3
-R007E:  CALL    C64E7
+J646C:  CALL    C6511                   ; is it save to use helper routines in page 0 ?
+R007B:  JP      Z,J652C                 ; nope, use workaround code CALSLT in page 3
+R007E:  CALL    C64E7                   ; change secundairy slot
         PUSH    AF
-        POP     IY
-        PUSH    HL
-        PUSH    BC
+        POP     IY                      ; store primairy slot
+        PUSH    HL                      ; store orginal secundairy slot register
+        PUSH    BC                      ; store primairy slot register, primairy slot in page 3 OR mask
         LD      C,A
-        LD      B,00H
-        LD      A,L
-        AND     H
-        OR      D
+        LD      B,0                     ; primairy slot
+        LD      A,L                     ; orginal secundairy slot register
+        AND     H                       ; clear slot in page
+        OR      D                       ; update slot in page
         LD      HL,SLTTBL
         ADD     HL,BC
-        LD      (HL),A                  ; update secundairy slotregister copy in SLTTBL
-        PUSH    HL
+        LD      (HL),A                  ; update SLTTBL
+        PUSH    HL                      ; store pointer in SLTTBL
         EX      AF,AF'
-        EXX
+        EXX                             ; restore registers
 R0094:  CALL    C6455                   ; MSXDOS CALSLT
         EXX
-        EX      AF,AF'
-        POP     HL
-        POP     BC
-        POP     DE
+        EX      AF,AF'                  ; store registers
+        POP     HL                      ; restore pointer in SLTTBL
+        POP     BC                      ; restore primairy slot register, primairy slot in page 3 OR mask
+        POP     DE                      ; restore orginal secundairy slot register
         LD      A,B
-        AND     3FH
-        OR      C
+        AND     3FH                     ; clear slot in page 3
+        OR      C                       ; update slot in page 3
         DI
         CALL    X004B                   ; restore secundairy slotregister
-        LD      (HL),E
+        LD      (HL),E                  ; update SLTTBL
         EX      AF,AF'
-        EXX
+        EXX                             ; restore registers
         RET
 
 ;       Subroutine      MSXDOS ENASLT
@@ -6397,181 +6397,181 @@ R0094:  CALL    C6455                   ; MSXDOS CALSLT
 ;       Outputs         ________________________
 
 J649C:  CALL    C64C2                   ; calculate slot masks
-R00AB:  JP      M,J64A9                 ; slot is expanded,
+R00AB:  JP      M,J64A9                 ; slot is expanded, handle
 C64A2:  IN      A,(0A8H)
-        AND     C
-        OR      B
-        OUT     (0A8H),A
+        AND     C                       ; clear slot of page
+        OR      B                       ; update slot of page
+        OUT     (0A8H),A                ; change slot
         RET
 
-J64A9:  CALL    C6511                   ; page 0 and same primary slot of helper routines ?
-R00B8:  JP      Z,C6541                 ; yep, use workaround code ENASLT in page 3
-C64AF:  PUSH    HL
-R00BC:  CALL    C64E7
-        LD      C,A
-        LD      B,00H
-        LD      A,L
-        AND     H
-        OR      D
+J64A9:  CALL    C6511                   ; is it save to use helper routines in page 0 ?
+R00B8:  JP      Z,C6541                 ; nope, use workaround code ENASLT in page 3
+C64AF:  PUSH    HL                      ; store address
+R00BC:  CALL    C64E7                   ; change secundairy slot
+        LD      C,A                     ; store primairy slot
+        LD      B,0
+        LD      A,L                     ; secundairy slot register
+        AND     H                       ; clear slot of page
+        OR      D                       ; update slot of page
         LD      HL,SLTTBL
         ADD     HL,BC
-        LD      (HL),A                  ; update secundairy slotregister copy in SLTTBL
-        POP     HL
-        LD      A,C
+        LD      (HL),A                  ; update SLTTBL
+        POP     HL                      ; restore address
+        LD      A,C                     ; restore primairy slot
         JR      J649C                   ; MSXDOS ENASLT
 
 ;       Subroutine      calculate slot masks
-;       Inputs          A = slotid, HL = address
+;       Inputs          A = slot id, HL = address
 ;       Outputs         ________________________
 
 C64C2:  DI
-        PUSH    AF
+        PUSH    AF                      ; store slot id
         LD      A,H
         RLCA
         RLCA
-        AND     03H
-        LD      E,A
-        INC     E
-        LD      A,0C0H
+        AND     00000011B               ; page number
+        LD      E,A                     ; store page number
+        INC     E                       ; page counter
+        LD      A,11000000B
 J64CD:  RLCA
         RLCA
         DEC     E
-        JR      NZ,J64CD
-        LD      E,A
+        JR      NZ,J64CD                ; calculate select page mask
+        LD      E,A                     ; store select page mask
         CPL
-        LD      C,A
-        POP     AF
-        PUSH    AF
-        AND     03H
-        LD      B,A
-        INC     B
-        LD      A,0ABH
-J64DD:  ADD     A,55H
-        DJNZ    J64DD
-        LD      D,A
-        AND     E
-        LD      B,A
-        POP     AF
-        AND     A
+        LD      C,A                     ; clear page mask
+        POP     AF                      ; restore slot id
+        PUSH    AF                      ; store slot id
+        AND     03H                     ; primairy slot
+        LD      B,A                     ; restore primairy slot
+        INC     B                       ; primairy slot counter
+        LD      A,-01010101B
+J64DD:  ADD     A,01010101B
+        DJNZ    J64DD                   ; calculate primairy slot OR mask
+        LD      D,A                     ; store primairy slot OR mask
+        AND     E                       ; select page mask
+        LD      B,A                     ; store primairy slot OR mask for page
+        POP     AF                      ; restore slot id
+        AND     A                       ; expanded slot in Sx
         RET
 
-;       Subroutine      __________________________
-;       Inputs          ________________________
+;       Subroutine      change secundairy slot
+;       Inputs          D = primairy slot OR mask, E = select page mask
 ;       Outputs         ________________________
 
-C64E7:  PUSH    AF
-        LD      A,D
+C64E7:  PUSH    AF                      ; store slot id
+        LD      A,D                     ; primairy slot OR mask
         AND     0C0H
-        LD      C,A
-        POP     AF
-        PUSH    AF
-        LD      D,A
+        LD      C,A                     ; store primairy slot OR mask page 3
+        POP     AF                      ; restore slot id
+        PUSH    AF                      ; store slot id
+        LD      D,A                     ; store slot id
         IN      A,(0A8H)
-        LD      B,A
-        AND     3FH
-        OR      C
-        PUSH    AF
-        LD      A,D
+        LD      B,A                     ; store current primairy slot register
+        AND     3FH                     ; clear slot in page 3
+        OR      C                       ; update slot in page 3
+        PUSH    AF                      ; make secundairy slot register accessable primairy slot register value
+        LD      A,D                     ; restore slot id
         RRCA
         RRCA
-        AND     03H
+        AND     03H                     ; secundairy slot
         LD      D,A
-        INC     D
-        LD      A,0ABH
-J64FF:  ADD     A,55H
+        INC     D                       ; secundairy slot counter
+        LD      A,-01010101B
+J64FF:  ADD     A,01010101B
         DEC     D
-        JR      NZ,J64FF
-        AND     E
-        LD      D,A
+        JR      NZ,J64FF                ; calculate secundairy slot OR mask
+        AND     E                       ; select page mask
+        LD      D,A                     ; update page mask
         LD      A,E
         CPL
-        LD      H,A
-        POP     AF
+        LD      H,A                     ; clear page mask
+        POP     AF                      ; make secundairy slot register accessable primairy slot register value
 R0116:  CALL    C655C                   ; store and change secundairy slotregister
-        POP     AF
-        AND     03H
+        POP     AF                      ; restore slot id
+        AND     03H                     ; slot id = primairy slot
         RET
 
-;       Subroutine      __________________________
+;       Subroutine      is it save to use helper routines in page 0 ?
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C6511:  LD      C,A                     ; store slotid
-        LD      A,E
-        CP      03H                     ; page 0 ?
-        LD      A,C                     ; restore slotid
-        RET     NZ                      ; not page 0, quit
-        LD      A,(RAMAD0)
-        AND     E                       ; get primairy slot from slotid helper routines
-        CP      B                       ; same as requested ?
-        LD      A,C                     ; restore slotid
+C6511:  LD      C,A                     ; store slot id
+        LD      A,E                     ; select page mask
+        CP      00000011B               ; page 0 ?
+        LD      A,C                     ; restore slot id
+        RET     NZ                      ; nope, quit
+        LD      A,(RAMAD0)              ; slot id DOS RAM page 0
+        AND     E                       ; primairy slot DOS RAM page 0
+        CP      B                       ; same as primairy slot OR mask for page ?
+        LD      A,C                     ; restore slot id
         RET
 
-;       Subroutine      workaround code RDSLT
+;       Subroutine      RDSLT without helper routines in page 0
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-J651E:  CALL    C6549                   ; switch page 0 (same primairy slot)
+J651E:  CALL    C6549                   ; select secundairy slot in page 0
         LD      E,(HL)                  ; read byte from slot
-        JR      C6529
+        JR      C6529                   ; restore secundairy slot
 
-;       Subroutine      workaround code WRSLT
+;       Subroutine      WRSLT without helper routines in page 0
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-J6524:  POP     DE
-R0131:  CALL    C6549                   ; switch page 0 (same primairy slot)
+J6524:  POP     DE                      ; restore byte
+R0131:  CALL    C6549                   ; select secundairy slot in page 0
         LD      (HL),E                  ; write byte to slot
 
-;       Subroutine      __________________________
+;       Subroutine      restore secundairy slot
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C6529:  LD      A,B                     ; stored secundairy slotregister
-        JR      J6557                   ; restore secundairy slotregister and quit
+C6529:  LD      A,B                     ; stored secundairy slot register
+        JR      J6557                   ; restore secundairy slot register and quit
 
-;       Subroutine      workaround code CALSLT
+;       Subroutine      CALSLT without helper routines in page 0
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-J652C:  CALL    C6541                   ; switch page 0 (same primairy slot)
-        PUSH    HL
-        PUSH    BC
+J652C:  CALL    C6541                   ; ENASLT without helper routines in page 0
+        PUSH    HL                      ; store pointer in SLTTBL
+        PUSH    BC                      ; store orginal secundairy slot register
         EX      AF,AF'
+        EXX                             ; restore registers
+        CALL    CLPRM1                  ; call subroutine in slot
         EXX
-        CALL    CLPRM1                  ; call routine in slot
-        EXX
+        EX      AF,AF'                  ; store registers
+        POP     BC                      ; restore orginal secundair slot register
+R0145:  CALL    C6529                   ; restore secundairy slot
+        POP     HL                      ; restore pointer in SLTTBL
+        LD      (HL),B                  ; update SLTTBL
         EX      AF,AF'
-        POP     BC
-R0145:  CALL    C6529
-        POP     HL
-        LD      (HL),B                  ; update secundairy slotregister copy in SLTTBL
-        EX      AF,AF'
-        EXX
+        EXX                             ; restore registers
         RET
 
-;       Subroutine      workaround code ENASLT
+;       Subroutine      ENASLT without helper routines in page 0
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C6541:  CALL    C6549                   ; switch page 0 (same primairy slot)
-        LD      HL,SLTTBL
+C6541:  CALL    C6549                   ; select secundairy slot in page 0
+        LD      HL,SLTTBL               ; BUG: should be adjusted to SLTTBL + primairy slot RAMAD0
         LD      (HL),D                  ; update secundairy slotregister copy in SLTTBL (BUG, assumes primairy slot 0!)
         RET
 
-;       Subroutine      switch page 0 (same primairy slot)
-;       Inputs          A = slotid
+;       Subroutine      select secundairy slot in page 0
+;       Inputs          A = slot id
 ;       Outputs         ________________________
 
 C6549:  RRCA
         RRCA
-        AND     03H
-        LD      D,A                     ; get secundiary slot from slotid
+        AND     03H                     ; secundairy slot
+        LD      D,A                     ; store secundairy slot
         LD      A,(YFFFF)
         CPL
         LD      B,A                     ; store current secundairy slot register
-        AND     0FCH
-        OR      D
+        AND     11111100B               ; clear slot page 0
+        OR      D                       ; update slot page 0
         LD      D,A                     ; new secundairy slot register, page 0 switched
 J6557:  LD      (YFFFF),A
         LD      A,E
@@ -6590,8 +6590,8 @@ X003B:  OUT     (0A8H),A                ; make secundairy slotregister accessabl
         LD      A,(YFFFF)
         CPL
         LD      L,A                     ; store current secundairy slotregister
-        AND     H
-        OR      D
+        AND     H                       ; clear slot of page
+        OR      D                       ; update slot of page
         JR      J656F                   ; change secundairy slotregister, restore primairy slotregister and quit
 
 ;       Subroutine      restore secundairy slotregister (helper routine at 0046H)
@@ -6669,7 +6669,7 @@ A65C4:  ret     nz
         and     a
         jp      z,A7315
         ld      ix,CLSALL
-        call    A731E                   ; close all i/o channels
+        call    A731E                   ; close all I/O channels
         call    TOTEXT
         call    ERAFNK
         jp      A5A11                   ; start MSXDOS
@@ -6826,16 +6826,16 @@ A66A0:  pop     bc
         pop     hl
         ret
 
-;       Subroutine      get pointer to i/o channel (H.GETP)
+;       Subroutine      get pointer to I/O channel (H.GETP)
 ;       Inputs          
 ;       Outputs         ________________________
 
 A66A4:  ld      ix,RETRTN
-        ld      iy,00200H
+        ld      iy,2*256                ; size of parameters on stack = 2
         call    A6663                   ; take control from caller (move parameters on stack)
         pop     hl
         ld      a,(hl)
-        and     a			; Zx set if i/o channel is not open
+        and     a			; Zx set if I/O channel is not open
         ret
 
 ;       Subroutine      OPEN statement expander (H.NOFO)
@@ -6881,19 +6881,19 @@ A66CD:  add     hl,sp
         pop     af
         ret
 
-;       Subroutine      open i/o channel (H.NULO)
-;       Inputs          HL = i/o channel pointer
+;       Subroutine      open I/O channel (H.NULO)
+;       Inputs          HL = I/O channel pointer
 ;       Outputs         ________________________
 
 A66FC:  ei
         ret     nc                      ; not for a disk device, return control
         ld      ix,RETRTN
-        ld      iy,00400H
+        ld      iy,4*256                ; size of parameters on stack = 4
         call    A6663                   ; take control from caller (move parameters on stack)
         call    A6FA9                   ; validate file name (wildcard not allowed)
         call    A65EA                   ; is file already open in one of the I/O channels ?
         jp      z,A7309                 ; yep, file already open error
-        ld      (PTRFIL),hl             ; interpreter input/output device = i/o channel pointer
+        ld      (PTRFIL),hl             ; update BASIC interpreter I/O channel
         ld      a,e
         cp      4			; file mode = random i/o ?
         jr      z,A6721                 ; yep, recordsize already set
@@ -6904,12 +6904,12 @@ A6721:  pop     af
         push    hl
         push    de
         ld      hl,FILMAX
-        cp      (hl)                    ; do I have a FCB for this i/o channel ?
+        cp      (hl)                    ; do I have a FCB for this I/O channel ?
         jp      nc,A730C                ; nope, bad file number error
         ld      bc,37
         ld      e,a
         ld      d,b
-        ld      hl,(FCBBAS)             ; base of the Disk BASIC i/o channel FCBs
+        ld      hl,(FCBBAS)             ; base of the Disk BASIC I/O channel FCBs
         call    A491C                   ; base + 37 * channelnumber
         xor     a
         ld      hl,12
@@ -6953,7 +6953,7 @@ A6761:  push    de
         pop     hl
         call    A67FE                   ; setup FCB fields
         pop     de
-        ld      hl,(PTRFIL)		; i/o channel pointer
+        ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
         ld      (hl),e                  ; filemode, I/O channel open
 A6775:  pop     af
         pop     hl
@@ -6973,7 +6973,7 @@ A6778:  cp      8
         pop     hl
         call    A67FE                   ; setup FCB fields
         pop     de
-        ld      hl,(PTRFIL)		; i/o channel pointer
+        ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
         ld      (hl),e                  ; filemode, I/O channel open
         ld      a,e
         cp      4                       ; random mode ?
@@ -6989,7 +6989,7 @@ A6778:  cp      8
         add     hl,bc
         push    hl
         ld      (hl),0FFH               ; position 255, so next get char fills buffer
-        ld      hl,(PTRFIL)		; i/o channel pointer
+        ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
         call    A682A                   ; get char from I/O channel
         pop     hl
         dec     hl
@@ -7012,12 +7012,12 @@ A67C1:  push    bc
         pop     hl
         push    hl
         call    A67FE                   ; setup FCB fields
-        ld      hl,(PTRFIL)		; i/o channel pointer
+        ld      hl,(PTRFIL)		; BASIC interpeter I/O channel
         ld      (hl),1                  ; first in sequential input mode
         ld      bc,6
         add     hl,bc
         ld      (hl),0FFH               ; position 255, so next get char fills buffer
-        ld      hl,(PTRFIL)		; i/o channel pointer
+        ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
 A67DA:  push    hl
         call    A682A                   ; get char from I/O channel
         pop     hl
@@ -7061,12 +7061,12 @@ A6813:  ld      (hl),b
         jr      nz,A6813                ; clear CR byte and Rx bytes
         ret
 
-;       Subroutine      input from i/o channel (H.INDS)
+;       Subroutine      input from I/O channel (H.INDS)
 ;       Inputs          
 ;       Outputs         ________________________
 
 A6819:  ld      ix,RETRTN
-        ld      iy,00600H
+        ld      iy,6*256                ; size of parameters on stack = 6
         call    A6663                   ; take control from caller (move parameters on stack)
         call    A682A                   ; get char from I/O channel
         jp      A66A0                   ; quit
@@ -7152,12 +7152,12 @@ A6882:  add     hl,sp
         ld      (hl),c
         ret
 
-;       Subroutine      output to i/o channel (H.FILO)
+;       Subroutine      output to I/O channel (H.FILO)
 ;       Inputs          
 ;       Outputs         ________________________
 
 A688E:  ld      ix,RETRTN
-        ld      iy,00800H
+        ld      iy,8*256                ; size of parameters on stack = 8
         call    A6663                   ; take control from caller (move parameters on stack)
         ld      a,(hl)
         cp      2                       ; output mode ?
@@ -7200,12 +7200,12 @@ A68CB:  call    A718F                   ; random block write
         pop     hl
         ret
 
-;       Subroutine      close i/o channel for diskdevices (H.NTFL)
+;       Subroutine      close I/O channel for diskdevices (H.NTFL)
 ;       Inputs          
 ;       Outputs         ________________________
 
 A68D0:  ld      ix,RETRTN
-        ld      iy,00400H
+        ld      iy,4*256                ; size of parameters on stack = 4
         call    A6663                   ; take control from caller (move parameters on stack)
         pop     hl
         ld      a,(hl)
@@ -7231,10 +7231,10 @@ A68F4:  push    hl
         push    hl
         ld      de,7
         add     hl,de
-        ld      (hl),d                  ; clear i/o channel flags
+        ld      (hl),d                  ; clear I/O channel flags
         ld      l,d
         ld      h,d
-        ld      (PTRFIL),hl             ; interpreter input/output device = keyboard/screen
+        ld      (PTRFIL),hl             ; BASIC interpreter I/O channel = none (end direct)
         pop     hl
         inc     (hl)
         dec     (hl)
@@ -7259,23 +7259,23 @@ A690E:  call    A7380                   ; take control from caller
         and     a
         sbc     hl,de			; size of BASIC program
         call    A718B			; random block write to FCB 0
-        ld      (NLONLY),a              ; not loading basic program, close i/o channels when requested
+        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
         pop     hl
         ld      ix,CLSFIL
-        jp      A731E                   ; close i/o channel
+        jp      A731E                   ; close I/O channel
 
 ;       Subroutine      Binary Load  (H.BINL)
 ;       Inputs          
 ;       Outputs         ________________________
 
 A6939:  ld      ix,M739A                ; quit loading & start (headloop/executing)
-        ld      iy,00200H
+        ld      iy,2*256                ; size of parameters on stack = 2
         call    A6663                   ; take control from caller (move parameters on stack)
         pop     af			; MERGE statement ?
         jp      z,A7199			; yep, bad file mode error
         ld      ix,CLSALL
-        call    A731E                   ; close all i/o channels
-        ld      hl,(FCBBAS)		; FCB for i/o channel 0
+        call    A731E                   ; close all I/O channels
+        ld      hl,(FCBBAS)		; FCB for I/O channel 0
         push    hl
         call    A67FE                   ; setup FCB fields
         pop     hl
@@ -7302,7 +7302,7 @@ A6939:  ld      ix,M739A                ; quit loading & start (headloop/executi
         jp      nc,A72FD		; nope, out of memory error
         ex      de,hl
         ex      (sp),hl
-        ex      de,hl			; save file size, get FCB for i/o channel 0
+        ex      de,hl			; save file size, get FCB for I/O channel 0
         call    A69D0                   ; read byte from FCB
         ld      hl,(TXTTAB)
         ld      (DMAADD),hl             ; transferaddresss
@@ -7317,7 +7317,7 @@ A6939:  ld      ix,M739A                ; quit loading & start (headloop/executi
         ld      a,(FILNAM+0)
         and     a			; RUN after LOAD ?
         ret     nz			; nope, quit
-        ld      (NLONLY),a              ; not loading basic program, close i/o channels when requested
+        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
         ld      hl,T69B9
         ld      de,TMPBUF
         ld      bc,5
@@ -7336,7 +7336,7 @@ A69BE:  push    hl
         ld      a,h
         jr      A69CB                   ; write byte to FCB
 
-A69C7:  ld      de,(FCBBAS)		; FCB for i/o channel 0
+A69C7:  ld      de,(FCBBAS)		; FCB for I/O channel 0
 A69CB:  ld      bc,A47BE                ; random block write
         jr      A69D3
 
@@ -7351,7 +7351,7 @@ A69D3:  push    af
         pop     af
         ret
 
-A69E2:  ld      hl,00001H
+A69E2:  ld      hl,1                    ; number of records = 1
         push    bc
         ret
 
@@ -7394,10 +7394,10 @@ A6A23:  pop     de
         push    hl
         push    bc
         push    af
-        xor     a                       ; i/o channel 0
+        xor     a                       ; I/O channel 0
         ld      e,2                     ; output mode
         ld      ix,OPNFIL
-        call    A731E                   ; open i/o channel
+        call    A731E                   ; open I/O channel
         ld      a,0FEH
         call    A69C7                   ; write byte to FCB (bsave file id)
         pop     af
@@ -7424,7 +7424,7 @@ A6A5D:  ld      a,0FFH
         ld      (FLBMEM),a              ; raw mode
         xor     a
         ld      ix,CLSFIL
-        call    A731E                   ; close i/o channel
+        call    A731E                   ; close I/O channel
         jp      A6EF8
 
 A6A6D:  call    A7165
@@ -7489,11 +7489,11 @@ A6AD0:  pop     de
         push    bc
         ld      a,0FFH
         ld      (FLBMEM),a              ; raw mode
-        xor     a                       ; i/o channel 0
+        xor     a                       ; I/O channel 0
         ld      e,1                     ; input mode
         ld      ix,OPNFIL
-        call    A731E                   ; open i/o channel
-        ld      de,(FCBBAS)		; FCB for i/o channel 0
+        call    A731E                   ; open I/O channel
+        ld      de,(FCBBAS)		; FCB for I/O channel 0
         call    A69D0                   ; read byte from FCB
         cp      0FEH
         jp      nz,A7199		; nope, bad file mode error
@@ -7514,9 +7514,9 @@ A6AD0:  pop     de
         cp      "S"                     ; vram load ?
         jr      z,A6B1A                 ; yep,
         call    A47B2                   ; random block read
-A6B11:  ld      ix,FINPRT
-        call    A731E                   ; output back to screen
-        pop     hl
+A6B11:  ld      ix,FINPRT               ; end BASIC interpreter redirect
+        call    A731E                   ; execute BASIC routine
+        pop     hl                      ; restore BASIC pointer
         ret
 
 A6B1A:  call    A7165
@@ -7524,7 +7524,7 @@ A6B1D:  push    hl
         ld      de,(SAVENT)
         _RST	DCOMPR
         push    af
-        ld      de,(FCBBAS)		; FCB for i/o channel 0
+        ld      de,(FCBBAS)		; FCB for I/O channel 0
         call    A47B2                   ; random block read
         pop     af
         pop     bc
@@ -7635,71 +7635,71 @@ A6BC5:  ld      ix,GETBYT
 ;       Outputs         ________________________
 
 A6BDA:  ld      ix,RETRTN
-        ld      iy,00400H
+        ld      iy,4*256                ; size of parameters on stack = 4
         call    A6663                   ; take control from caller (move parameters on stack)
-        ld      a,(hl)
+        ld      a,(hl)                  ; file mode
         cp      4                       ; random mode ?
         jp      nz,A7199                ; nope, bad file mode error
-        inc     hl
+        inc     hl                      ; +1
         ld      e,(hl)
         inc     hl
         ld      d,(hl)                  ; pointer to FCB
         ld      bc,9-2
-        add     hl,bc			; i/o channel buffer
-        ex      (sp),hl
+        add     hl,bc			; I/O channel buffer
+        ex      (sp),hl                 ; store pointer to I/O channel buffer, restore BASIC pointer
         call    A72DA                   ; at end of statement ?
         jr      z,A6C29                 ; yep,
-        push    de
+        push    de                      ; store pointer to FCB
         call    A72D0
         defb    ","                     ; check for ","
         ld      ix,FRMEVL
         call    A731E                   ; evaluate expression
-        push    hl
-        call    A6DFB
+        push    hl                      ; store BASIC pointer
+        call    A6DFB                   ; convert DAC to 32 bit integer
         ld      a,c
         or      b
         or      l
-        or      h
-        jp      z,A7315
+        or      h                       ; record number = 0 ?
+        jp      z,A7315                 ; yep, illegal function call
         ld      a,c
-        or      b
-        dec     bc
-        jr      nz,A6C16
-        dec     hl
-A6C16:  ex      de,hl
-        pop     hl
-        ex      (sp),hl
-        push    hl
-        push    de
-        ld      de,00021H
-        add     hl,de
-        pop     de
+        or      b                       ; low word record number = 0 ?
+        dec     bc                      ; low word record 0 based
+        jr      nz,A6C16                ; nope,
+        dec     hl                      ; update high word record number
+A6C16:  ex      de,hl                   ; store high word record number
+        pop     hl                      ; restore BASIC pointer
+        ex      (sp),hl                 ; store BASIC pointer, restore pointer to FCB
+        push    hl                      ; store pointer to FCB
+        push    de                      ; store high word record number
+        ld      de,33
+        add     hl,de                   ; +33 (random record number)
+        pop     de                      ; restore high word record number
         ld      (hl),c
         inc     hl
         ld      (hl),b
         inc     hl
         ld      (hl),e
         inc     hl
-        ld      (hl),d
-        pop     de
-        pop     hl
-A6C29:  ex      (sp),hl
-        ld      (DMAADD),hl             ; transferaddress
-        pop     hl
-        pop     af
-        push    hl
-        and     a
-        ld      hl,A7303
-        ld      bc,A47B2                ; random block read
-        jr      z,A6C3F
-        ld      hl,A71A8
-        ld      bc,A47BE                ; random block write
-A6C3F:  push    hl
-        call    A69E2
-        and     a
-        ret     nz
-        pop     hl
-        jp      A6EF8
+        ld      (hl),d                  ; random record number = record number
+        pop     de                      ; restore pointer to FCB
+        pop     hl                      ; restore BASIC pointer
+A6C29:  ex      (sp),hl                 ; store BASIC pointer, restore pointer to I/O channel buffer
+        ld      (DMAADD),hl             ; transfer address = I/O channel buffer
+        pop     hl                      ; restore BASIC pointer
+        pop     af                      ; restore GET/PUT flag
+        push    hl                      ; store BASIC pointer
+        and     a                       ; GET ?
+        ld      hl,A7303                ; error handler = input pas end
+        ld      bc,A47B2                ; operation handler = random block read
+        jr      z,A6C3F                 ; yep,
+        ld      hl,A71A8                ; error handler = disk full
+        ld      bc,A47BE                ; operation handler = random block write
+A6C3F:  push    hl                      ; store error handler
+        call    A69E2                   ; execute operation handler with 1 record
+        and     a                       ; error ?
+        ret     nz                      ; yep, execute error handler
+        pop     hl                      ; restore error handler
+        jp      A6EF8                   ; restore BASIC pointer, end BASIC interpreter redirection
 
 ;       Subroutine      FIELD statement (H.FIEL)
 ;       Inputs          
@@ -7713,12 +7713,12 @@ A6C49:  call    A7380                   ; take control from caller
         jp      z,A7318			; zero, syntax error
         push    hl			; store BASIC pointer
         ld      ix,FILIDX
-        call    A731E                   ; get i/o channel pointer
+        call    A731E                   ; get I/O channel pointer
         ld      e,l
         ld      d,h
-        jp      z,A7300			; i/o channel closed,
+        jp      z,A7300			; I/O channel closed,
         jp      c,A7315			; device is not a diskdrive,
-        ld      a,(hl)			; i/o channel mode
+        ld      a,(hl)			; I/O channel mode
         cp      4			; random i/o ?
         jp      nz,A7199		; nope, bad file mode error
         inc     hl			; +1
@@ -7734,15 +7734,15 @@ A6C49:  call    A7380                   ; take control from caller
         ld      (TMPBUF+0),bc		; store record size
         ld      hl,0
         ld      (TMPBUF+2),hl		; total field size = 0
-        ld      bc,9			; offset to i/o channel buffer
+        ld      bc,9			; offset to I/O channel buffer
         pop     hl			; restore BASIC pointer
 A6C8B:  ex      de,hl
         add     hl,bc
-        ex      de,hl			; update pointer in i/o channel buffer
+        ex      de,hl			; update pointer in I/O channel buffer
         ld      a,(hl)
         cp      ","			; field variable seperator ?
         ret     nz			; nope, quit
-        push    de			; store pointer in i/o channel buffer
+        push    de			; store pointer in I/O channel buffer
         ld      ix,GTBYTC
         call    A731E                   ; skip basic char and evaluate byte operand
         push    af			; store field size
@@ -7756,9 +7756,9 @@ A6C8B:  ex      de,hl
         call    A731E                   ; GETYPR
         jp      nz,A72FA		; not a string,
         pop     af			; restore field size
-        ex      (sp),hl			; store BASIC pointer, restore pointer in i/o channel buffer
+        ex      (sp),hl			; store BASIC pointer, restore pointer in I/O channel buffer
         push    de			; store pointer to string descriptor
-        push    hl			; store pointer in i/o channel buffer
+        push    hl			; store pointer in I/O channel buffer
         ld      hl,(TMPBUF+2)
         ld      c,a
         ld      b,0			; field size
@@ -7768,7 +7768,7 @@ A6C8B:  ex      de,hl
         ld      hl,(TMPBUF+0)		; record size
         _RST	DCOMPR
         jp      c,A7306
-        pop     de			; restore pointer in i/o channel buffer
+        pop     de			; restore pointer in I/O channel buffer
         pop     hl			; restore pointer to string decriptor
         ld      (hl),c			; update string size
         inc     hl
@@ -8080,8 +8080,8 @@ A6E95:  push    hl			; store BASIC pointer
         call    A6FFE			; file name = *.*
 A6E99:  call    A6F63
         ld      a,(PRTFLG)
-        and     a                       ; output to printer ?
-        push    af
+        and     a                       ; BASIC interpreter output to screen ?
+        push    af                      ; store BASIC interpreter output device
         call    A6645                   ; search file
         jp      z,A7312			; not found, file not found error
         ld      ix,CRDONZ
@@ -8101,12 +8101,12 @@ A6EB3:  ld      a,(hl)
 A6EC2:  _RST    OUTDO
 A6EC3:  djnz    A6EB3
         call    CKCNTC
-        pop     af                      ; output to printer ?
-        push    af
+        pop     af                      ; restore BASIC interpreter output device
+        push    af                      ; store BASIC interpreter output device
         ld      a,(LINLEN)
         ld      b,a                     ; screenwidth
         ld      a,(TTYPOS)              ; screenpos
-        jr      z,A6ED8                 ; nope, use screen
+        jr      z,A6ED8                 ; screen,
         ld      b,80                    ; printerwidth
         ld      a,(LPTPOS)              ; printerpos
 A6ED8:  and     a                       ; at start of line ?
@@ -8125,9 +8125,9 @@ A6EEA:  ld      de,TMPBUF
         inc     a
         jr      nz,A6EAE
         pop     af
-A6EF8:  pop     hl
-        ld      ix,FINPRT
-        jp      A731E                   ; output back to screen and quit
+A6EF8:  pop     hl                      ; restore BASIC pointer
+        ld      ix,FINPRT               ; end BASIC interpreter redirect
+        jp      A731E                   ; execute BASIC routine
 
 ;       Subroutine      KILL statement (H.KILL)
 ;       Inputs          
@@ -8315,7 +8315,7 @@ A700D:  ld      bc,00021H
         ld      ix,CONINT
         call    A731E                   ; convert to byte
         ld      ix,FILIDX
-        call    A731E                   ; get i/o channel pointer
+        call    A731E                   ; get I/O channel pointer
         jp      c,A7315
         jp      z,A7300
         pop     bc
@@ -8495,7 +8495,7 @@ A717F:  ld      de,(NULBUF)
 A7186:  ld      (DMAADD),de             ; transferaddress
         ret
 
-A718B:  ld      de,(FCBBAS)		; FCB for i/o channel 0
+A718B:  ld      de,(FCBBAS)		; FCB for I/O channel 0
 A718F:  call    A47BE                   ; random block write
         and     a
         ret     z
@@ -8503,34 +8503,45 @@ A718F:  call    A47BE                   ; random block write
 
 A7196:  ld      e,03CH
         defb    001H
+
 A7199:  ld      e,03DH
         defb    001H
+
 A719C:  ld      e,03EH
         defb    001H
+
         ld      e,03FH
         defb    001H
+
 A71A2:  ld      e,040H
         defb    001H
+
 A71A5:  ld      e,041H
         defb    001H
+
 A71A8:  ld      e,042H
         defb    001H
+
 A71AB:  ld      e,043H
         defb    001H
+
 A71AE:  ld      e,044H
         defb    001H
+
 A71B1:  ld      e,045H
         defb    001H
+
 A71B4:  ld      e,046H
         defb    001H
+
 A71B7:  ld      e,047H
         ld      bc,00000H
         xor     a
-        ld      (NLONLY),a              ; not loading basic program, close i/o channels when requested
+        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
         ld      (FLBMEM),a              ; ascii mode
         push    de
         ld      ix,CLSFIL
-        call    A731E                   ; close i/o channel
+        call    A731E                   ; close I/O channel
         pop     de
         ld      ix,ERROR                ; BASIC error
         jp      A731E

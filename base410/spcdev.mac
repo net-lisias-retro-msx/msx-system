@@ -167,7 +167,7 @@ I6F87:  DEFW    C71C7                   ; CAS jumptable
         DEFW    C7182                   ; GRP jumptable
 
 ;       Subroutine      i/o function dispatcher
-;       Inputs          A = function, HL = i/o channel pointer
+;       Inputs          A = function, HL = I/O channel pointer
 ;       Outputs         ________________________
 
 GENDSP:
@@ -177,8 +177,8 @@ C6F8F:  CALL    H.GEND
         PUSH    AF
         LD      DE,4
         ADD     HL,DE
-        LD      A,(HL)			; device code
-        CP      0FCH                    ; i/o channel device a internal device ?
+        LD      A,(HL)			; device id
+        CP      0FCH                    ; I/O channel device a internal device ?
         JP      C,EXTDFN                ; nope, start i/o function in expansion ROM
         LD      A,0FFH
         SUB     (HL)
@@ -198,7 +198,7 @@ C6F8F:  CALL    H.GEND
         LD      D,(HL)
         EX      DE,HL
         POP     DE                      ; filemode
-        EX      (SP),HL                 ; i/o channel control block
+        EX      (SP),HL                 ; I/O channel control block
         RET
 
 ;	Subroutine	CSAVE statement
@@ -265,7 +265,7 @@ J71B6:  CALL    C72CD                   ; bad filename error if in random i/o mo
         CP      1			; sequential input mode ?
         JP      Z,DERNMF                ; yep, bad filename error
 J71BE:  LD      (PTRFIL),HL             ; interpreter input/output device
-        LD      (HL),E			; i/o channel mode
+        LD      (HL),E			; I/O channel mode
 J71C2:  RET
 
 ;       Subroutine      sequential output (CRT device)

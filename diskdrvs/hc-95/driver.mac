@@ -660,7 +660,7 @@ I77AD:  POP     AF
         POP     BC
         POP     DE
         LD      A,(D7FF8)               ; read command status
-        AND     18H                     ; Record not found or CRC error ?
+        AND     18H                     ; record not found or crc error ?
         LD      E,7
         JR      Z,J77BE                 ; nope, 7 tries
 J77BC:  LD      E,3                     ; 3 tries

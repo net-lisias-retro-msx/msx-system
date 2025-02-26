@@ -51,15 +51,15 @@ H.OUTD  equ     0FEE4H
 OUTDO:
 A1B45:  push    af
         call    H.OUTD
-        call    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        call    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         jr      z,A1B56                 ; nope,
         pop     af
         ld      ix,FILOUT               ; seq. output
         jp      CALBAS                  ; CALBAS
 ;
 A1B56:  ld      a,(PRTFLG)
-        or      a                       ; output to printer ?
-        jr      z,A1BBB                 ; nope, output to screen
+        or      a                       ; BASIC interpreter output to screen ?
+        jr      z,A1BBB                 ; yep, output to screen
         ld      a,(RAWPRT)
         and     a                       ; data raw to printer ?
         jr      nz,A1BAB                ; yep, to printer

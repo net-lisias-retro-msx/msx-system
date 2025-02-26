@@ -837,8 +837,9 @@ C4488:	PUSH	HL
         CALL	C44B9
         JR	C,J44B2
         LD	(HL),E
-        LD	(PTRFIL),HL
+        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
         RET
+
 J44B2:	DEC	A
         JP	Z,J483B
         JP	J484D

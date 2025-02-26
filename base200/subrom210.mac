@@ -1048,15 +1048,17 @@ C3CAF:	PUSH	AF
 J3CB2:	OUT	(0FDH),A
         POP	AF
         RET	
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
+
 C3CB6:	PUSH	HL
         POP	IY
         PUSH	HL
         XOR	A
-        LD	(PTRFIL),HL
-        LD	(HL),E
+        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD	(HL),E                  ; update file mode
         INC	HL
         LD	(HL),B
         INC	HL
@@ -1184,9 +1186,9 @@ C3D88:	LD	A,(SLTWRK+0)
         LD	E,70
 
 J3D90:	XOR	A
-        LD	(NLONLY),A		; not loading basic program, close i/o channels when requested
+        LD	(NLONLY),A		; not loading basic program, close I/O channels when requested
         PUSH	DE
-        CALL	C05C0			; close i/o channel
+        CALL	C05C0			; close I/O channel
         POP	DE
         JP	J05C6			; BASIC error
 

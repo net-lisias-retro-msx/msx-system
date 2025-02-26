@@ -39,7 +39,7 @@ GETUI	EQU	5432H	; convert address to integer
 PTRGET	EQU	5EA4H	; locate variable
 FRESTR	EQU	67D0H	; free temporary string
 FILEVL	EQU	6A0EH	; evaluate filespecification
-CLSALL	EQU	6C1CH	; close all i/o channels
+CLSALL	EQU	6C1CH	; close all I/O channels
 PLAYS	EQU	73E5H	; start of the PLAY statement handler
 
 D7FF6	EQU	07FF6H
@@ -1917,7 +1917,7 @@ J541D:	LD	(HL),A
         LD	(D.FAE4),A
         LD	A,120
         LD	(D.FAE6),A		; midi clock
-        CALL	C6FF2			; close all i/o channels
+        CALL	C6FF2			; close all I/O channels
         LD	HL,(HIMEM)
         CALL	C50C6			; is MSX MUSIC initialized ?
         JR	NZ,J5459		; yep,
@@ -6978,7 +6978,7 @@ C6FE6:	LD	IX,GETBYT
 J6FEC:	LD	IX,NEWSTT
         JR	J6FFC
 
-;	  Subroutine close all i/o channels
+;	  Subroutine close all I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

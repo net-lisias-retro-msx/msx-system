@@ -1586,7 +1586,7 @@ J$4866:	CALL	C.6000
 	LD	A,0FFH
 	LD	(D$6358),A
 J.4873:	PUSH	HL
-	CALL	C.5892			; close all i/o channels
+	CALL	C.5892			; close all I/O channels
 	XOR	A
 	LD	H,A
 	LD	L,A
@@ -3946,7 +3946,7 @@ J$54AD:	CP	05H	; 5
 ;	     Outputs ________________________
 
 C.54B2:	PUSH	HL			; store BASIC pointer
-	CALL	C.5892			; close all i/o channels
+	CALL	C.5892			; close all I/O channels
 	POP	HL			; restore BASIC pointer
 	CALL	C.47CD			; store current screen colors
 	CALL	C.6000
@@ -4475,8 +4475,9 @@ I$57CF:	EX	(SP),HL
 	DEFB	0
 	DEFW	C.412F			; RS232.OPEN
 	JR	C,J$57F1
-	LD	(PTRFIL),HL
+	LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
 	RET
+
 J$57F1:	DEC	A
 	JP	Z,J$4684
 	JP	J$468D
@@ -4607,7 +4608,7 @@ J.588C:	CALL	C.589A			; call MAIN BIOS (EI)
 J$588F:	POP	IX
 	RET
 
-;	  Subroutine close all i/o channels
+;	  Subroutine close all I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

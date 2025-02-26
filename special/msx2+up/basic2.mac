@@ -1131,7 +1131,7 @@ J4039:	CALL	H.PRGE			; hook program ends
         OR	A			; in ERROR handling routine ?
         LD	E,21
         JR	NZ,J406F		; yep, no resume error
-J404C:	JP	J6401			; END without closing i/o channels, clearing
+J404C:	JP	J6401			; END without closing I/O channels, clearing
 
 J404F:	LD	HL,(DATLIN)
         LD	(CURLIN),HL
@@ -1163,12 +1163,12 @@ J406F:	CALL	H.ERRO			; hook start of the BASIC error routine
 ; #####################
 ; MSX 1 code:
 
-;	LD	(NLONLY),A		; not loading basic program, close i/o channels when requested
+;	LD	(NLONLY),A		; not loading basic program, close I/O channels when requested
 
 ; #####################
 ; MSX 2 and above have a patch for stopping a running VDP command
 
-        CALL	C7987			; stop VDP command, not loading basic program, close i/o channels when requested
+        CALL	C7987			; stop VDP command, not loading basic program, close I/O channels when requested
 
 ; #####################
 
@@ -1298,7 +1298,7 @@ J411E:	POP	BC
 
 J411F:	CALL	TOTEXT			; force text screenmode
         CALL	C7304			; end printeroutput
-        CALL	C6D7B			; close i/o channel 0 and load HL from (TEMP)
+        CALL	C6D7B			; close I/O channel 0 and load HL from (TEMP)
         CALL	H.READ			; hook prompt ready
 ;
 ; #####################
@@ -2145,7 +2145,7 @@ C4601:	CALL	H.NEWS
         CALL	ISCNTC			; check CTRL-STOP
         LD	A,(ONGSBF)
         OR	A			; trap occured ?
-        CALL	NZ,C6389		; yep, handle trap
+        CALL	NZ,GOTRP		; yep, handle trap
 J4612:	EI
         LD	(SAVTXT),HL
         LD	A,(HL)
@@ -2579,7 +2579,7 @@ J4831:	LD	SP,HL
         JR	Z,J4845			; nope,
         LD	A,(HL)
         AND	01H			; trap enabled ?
-        CALL	NZ,C633E		; yep, unpause trap
+        CALL	NZ,RSTTRP		; yep, unpause trap
 J4845:	POP	BC
         LD	HL,C4601
         EX	(SP),HL			; after this, execute new statement
@@ -2932,7 +2932,7 @@ C4A1D:	LD	A,1
 ;	Outputs		________________________
 
 C4A24:	LD	C,2			; requested filemode = output
-        CALL	C6D57			; redirect interpreter output if i/o channel specified
+        CALL	C6D57			; redirect interpreter output if I/O channel specified
 J4A29:	DEC	HL
         RST	CHRGTR			; get next BASIC character
         CALL	Z,C7328			; no operands, newline to interpreter output
@@ -3097,7 +3097,7 @@ J4B53:	OR	A
         LD	HL,(SAVTXT)
         RET
 
-J4B62:	CALL	C6D55			; redirect interpreter input if i/o channel specified
+J4B62:	CALL	C6D55			; redirect interpreter input if I/O channel specified
         PUSH	HL			; save BASIC pointer
         LD	HL,BUFMIN
         JP	J4B9B
@@ -3578,7 +3578,7 @@ J4E15:	CP	0EDH			; POINT token ?
         JR	NZ,J4E53		; no fileid, varptr for variables
         CALL	C521B			; skip basic char and evaluate byte operand
         PUSH	HL
-        CALL	C6A6D			; get i/o channel control block
+        CALL	C6A6D			; get I/O channel control block
         EX	DE,HL
         POP	HL
         JR	J4E56
@@ -7491,7 +7491,7 @@ C62A1:	CALL	H.CLEA
 ;	Inputs		________________________
 ;	Outputs		________________________
 
-C62A7:	CALL	C636E			; clear trap variables
+C62A7:	CALL	INITRP			; clear trap variables
         LD	B,26
         LD	HL,DEFTBL
         CALL	H.LOPD
@@ -7511,11 +7511,11 @@ J62B2:	LD	(HL),8
         LD	HL,(VARTAB)
         LD	(ARYTAB),HL		; begin of arrayvariables space = begin of variable space (no variables) 
         LD	(STREND),HL		; end of basicprogram workarea = begin of variable space (no array variables)
-        CALL	C6C1C			; close all i/o channels
+        CALL	C6C1C			; close all I/O channels
         LD	A,(NLONLY)
         AND	01H			; loading basic program ?
         JR	NZ,C62E5
-        LD	(NLONLY),A		; nope, close i/o channels when requested
+        LD	(NLONLY),A		; nope, close I/O channels when requested
 
 ;	Subroutine	initialize stack
 ;	Inputs		________________________
@@ -7557,6 +7557,7 @@ I6317:	LD	HL,(TEMP)
 ;	Inputs		HL = pointer to trap block
 ;	Outputs		________________________
 
+ONTRP:
 J631B:	DI
         LD	A,(HL)
         AND	04H			; keep trap occured flag
@@ -7573,6 +7574,7 @@ J6329:	EI
 ;	Inputs		________________________
 ;	Outputs		________________________
 
+OFFTRP:
 J632B:	DI
         LD	A,(HL)
         LD	(HL),0			; clear trap occured, trap not paused, trap disabled
@@ -7582,6 +7584,7 @@ J632B:	DI
 ;	Inputs		________________________
 ;	Outputs		________________________
 
+STPTRP:
 C6331:	DI
         LD	A,(HL)
         PUSH	AF
@@ -7597,6 +7600,7 @@ J6338:	XOR	05H			; trap occured AND trap was not paused AND trap enabled ?
 ;	Inputs		________________________
 ;	Outputs		________________________
 
+RSTTRP:
 C633E:	DI
         LD	A,(HL)
         AND	05H			; keep trap occured and trap enabled flags
@@ -7616,6 +7620,7 @@ J6348:	XOR	05H			; trap occured AND trap enabled ?
 ;	Outputs		________________________
 ;	Remark		Unused Code, Not called from anywhere
 
+SETTRP:
 ?634E:	DI
 
 ;	Subroutine	increase trap counter
@@ -7632,6 +7637,7 @@ J634F:	LD	A,(ONGSBF)
 ;	Inputs		________________________
 ;	Outputs		________________________
 
+FRETRP:
 C6358:	DI
         LD	A,(HL)
         AND	03H			; keep trap paused and trap enabled flags
@@ -7656,6 +7662,7 @@ J6362:	LD	A,(ONGSBF)
 ;	Inputs		________________________
 ;	Outputs		________________________
 
+INITRP:
 C636E:	LD	HL,TRPTBL
         LD	B,26
         XOR	A
@@ -7678,6 +7685,7 @@ J6381:	LD	(HL),A
 ;	Inputs		________________________
 ;	Outputs		________________________
 
+GOTRP:
 C6389:	LD	A,(ONEFLG)
         OR	A			; in ERROR handling routine ?
         RET	NZ			; yep, quit
@@ -7713,7 +7721,7 @@ J63A8:	PUSH	BC
         PUSH	DE
         PUSH	HL
         CALL	C6358			; acknowledge trap
-        CALL	C6331			; pause trap
+        CALL	STPTRP  		; pause trap
         LD	C,3
         CALL	C625E			; check if enough stackspace for 3 words
         POP	BC			; trapentry
@@ -7767,7 +7775,7 @@ C63EA:	RET	NZ			; not end of statement, quit (which generates syntax error)
         XOR	A
         LD	(ONEFLG),A		; not in ERROR handler routine
         PUSH	AF
-        CALL	Z,C6C1C			; close all i/o channels (?? should be CALL C6C1C ??)
+        CALL	Z,C6C1C			; close all I/O channels (?? should be CALL C6C1C ??)
         POP	AF
 J63F4:	LD	(SAVTXT),HL		; save BASIC pointer
         LD	HL,TEMPST
@@ -7962,12 +7970,12 @@ J64E5:	ADD	HL,BC
 ; #####################
 ; MSX 1 code:
 
-;	JP	P,J64E5			; next i/o channel
+;	JP	P,J64E5			; next I/O channel
 
 ; #####################
 ; MSX 2 and above have a bugfix for MEMSIZ and STKTOP
 
-        JP	J7A1F			; next i/o channel, extra DEC HL
+        JP	J7A1F			; next I/O channel, extra DEC HL
 
 ; #####################
 
@@ -7997,8 +8005,8 @@ J64EC:	LD	A,L
         LD	(MEMSIZ),HL		; new top of string heap
         POP	HL			; restore BASIC pointer
         CALL	C62A1			; initialize interpreter
-        LD	A,(MAXFIL)		; number of i/o channels
-        CALL	C7E6B			; allocate i/o channels
+        LD	A,(MAXFIL)		; number of I/O channels
+        CALL	C7E6B			; allocate I/O channels
         LD	HL,(TEMP)		; restore BASIC pointer
         JP	C4601			; execute new statement
 
@@ -9156,14 +9164,14 @@ J6A61:	LD	A," "
         JR	NZ,J6A61
         JR	J6A3B
 
-;	Subroutine	get i/o channel control block (DAC)
-;	Inputs		(DAC) = i/o channel number
+;	Subroutine	get I/O channel control block (DAC)
+;	Inputs		(DAC) = I/O channel number
 ;	Outputs		________________________
 
 C6A6A:	CALL	C521F			; check for byte value
 
-;	Subroutine	get i/o channel control block
-;	Inputs		A = i/o channel number
+;	Subroutine	get I/O channel control block
+;	Inputs		A = I/O channel number
 ;	Outputs		________________________
 
 C6A6D:	LD	L,A
@@ -9183,13 +9191,13 @@ C6A6D:	LD	L,A
         INC	A			; NLONLY 0FFH ?
         RET	Z			; yep, quit
         LD	A,(HL)
-        OR	A			; i/o channel open ?
+        OR	A			; I/O channel open ?
         RET	Z			; nope, quit
         PUSH	HL
         LD	DE,4
         ADD	HL,DE
         LD	A,(HL)
-        CP	9			; device i/o channel a diskdrive ?
+        CP	9			; device I/O channel a diskdrive ?
         JR	NC,J6A99		; nope, not a diskdrive device
         CALL	H.GETP			; hook for disk
         JP	J6E80			; internal error (should not return to here)
@@ -9217,9 +9225,9 @@ C6A9E:	DEC	HL
 ;	Inputs		________________________
 ;	Outputs		________________________
 
-C6AAA:	CALL	C6A6D			; get i/o channel control block
-        JP	Z,J6E77			; i/o channel not open, file not open error
-        LD	(PTRFIL),HL		; interpreter input/output device = i/o channel
+C6AAA:	CALL	C6A6D			; get I/O channel control block
+        JP	Z,J6E77			; I/O channel not open, file not open error
+        LD	(PTRFIL),HL		; interpreter input/output device = I/O channel
         CALL	H.SETF
         RET
 
@@ -9267,13 +9275,13 @@ J6AE4:	RST	SYNCHR
         CP	"#"
         CALL	Z,C4666			; yep, get next BASIC character
         CALL	C521C			; evaluate byte operand
-        OR	A			; i/o channel 0 ?
+        OR	A			; I/O channel 0 ?
         JP	Z,J6E7D			; yep, bad filenumber
         CALL	H.NOFO			; open statement extension hook
         DEFB	01EH			; LD E,xx, skip next instruction
 
-;	Subroutine	open i/o channel
-;	Inputs		A = i/o channel number, E = filemode
+;	Subroutine	open I/O channel
+;	Inputs		A = I/O channel number, E = filemode
 ;	Outputs		________________________
 
 C6AFA:	PUSH	DE
@@ -9285,8 +9293,8 @@ C6AFA:	PUSH	DE
         LD	A,E
         PUSH	AF
         PUSH	HL
-        CALL	C6A6D			; get i/o channel control block
-        JP	NZ,J6E6E		; i/o channel already open, file already open
+        CALL	C6A6D			; get I/O channel control block
+        JP	NZ,J6E6E		; I/O channel already open, file already open
         POP	DE
         LD	A,D
         CP	9			; diskdrive device ?
@@ -9303,19 +9311,19 @@ C6AFA:	PUSH	DE
         POP	HL
         RET
 
-;	Subroutine	close i/o channel
-;	Inputs		A = i/o channel number
+;	Subroutine	close I/O channel
+;	Inputs		A = I/O channel number
 ;	Outputs		________________________
 
 C6B24:	PUSH	HL
-        OR	A			; i/o channel 0 ?
+        OR	A			; I/O channel 0 ?
         JR	NZ,J6B30		; nope, skip check
         LD	A,(NLONLY)
         AND	01H			; loading basic program ?
-        JP	NZ,J6CF3		; yep, do not close i/o channel
-J6B30:	CALL	C6A6D			; get i/o channel control block
-        JR	Z,J6B4A			; i/o channel not open,
-        LD	(PTRFIL),HL		; interpreter input/output device = i/o channel (only temporary)
+        JP	NZ,J6CF3		; yep, do not close I/O channel
+J6B30:	CALL	C6A6D			; get I/O channel control block
+        JR	Z,J6B4A			; I/O channel not open,
+        LD	(PTRFIL),HL		; interpreter input/output device = I/O channel (only temporary)
         PUSH	HL
         JR	C,J6B41			; not a diskdrive device,
         CALL	H.NTFL			; close for disk hook
@@ -9371,17 +9379,17 @@ C6B5E:	XOR	A			; A=0 and Cx=0 (RUN flag not set)
         DEFB	"R"			; check for R
         POP	AF
         SCF				; set RUN flag
-        PUSH	AF			; set do not close i/o channels flag
+        PUSH	AF			; set do not close I/O channels flag
 J6B76:	PUSH	AF
-        XOR	A			; i/o channel 0
+        XOR	A			; I/O channel 0
         LD	E,1			; input file mode
-        CALL	C6AFA			; open i/o channel
+        CALL	C6AFA			; open I/O channel
         LD	HL,(PTRFIL)
         LD	BC,7
         ADD	HL,BC
         POP	AF
         SBC	A,A
-        AND	80H			; do not close i/o channels flag
+        AND	80H			; do not close I/O channels flag
         OR	01H			; set basic program loading flag
         LD	(NLONLY),A
         POP	AF
@@ -9394,7 +9402,7 @@ J6B76:	PUSH	AF
         POP	AF
         CALL	NZ,C6287		; yep, clear basic program
         XOR	A
-        CALL	C6AAA			; redirect interpreter input/output to i/o channel 0
+        CALL	C6AAA			; redirect interpreter input/output to I/O channel 0
         JP	J4134			; mainloop
 
 ;	Subroutine	SAVE statement
@@ -9422,8 +9430,8 @@ J6BB7:	PUSH	AF
         POP	AF
         XOR	A			; use ascii save
         PUSH	AF
-J6BC2:	XOR	A			; i/o channel 0
-        CALL	C6AFA			; open i/o channel
+J6BC2:	XOR	A			; I/O channel 0
+        CALL	C6AFA			; open I/O channel
         POP	AF
         JR	C,J6BCE			; binairy save,
         DEC	HL
@@ -9436,8 +9444,8 @@ J6BCE:	CALL	H.BINS
 J6BD4:	CALL	H.BINL
         JP	J6E6B			; bad filename
 
-;	Subroutine	get i/o channel device
-;	Inputs		(PTRFIL) = pointer to i/o channel control block
+;	Subroutine	get I/O channel device
+;	Inputs		(PTRFIL) = pointer to I/O channel control block
 ;	Outputs		________________________
 ;	Unused Code
 ;	Not called from anywhere, leftover from a early Microsoft BASIC ?
@@ -9460,7 +9468,7 @@ J6BEA:	PUSH	BC
         PUSH	DE
         PUSH	BC
         OR	A
-        RET				; close i/o channel
+        RET				; close I/O channel
 
 I6BF3:	POP	AF
         POP	BC
@@ -9469,7 +9477,7 @@ I6BF3:	POP	AF
         POP	HL
         RET
 
-I6BFB:	POP	BC			; close i/o channel routine
+I6BFB:	POP	BC			; close I/O channel routine
         POP	HL			; basic pointer
         LD	A,(HL)
         CP	","
@@ -9485,27 +9493,27 @@ J6C02:	PUSH	BC
         LD	DE,I6BFB
         PUSH	DE
         SCF
-        JP	(HL)			; close i/o channel
+        JP	(HL)			; close I/O channel
 
 ;	Subroutine	CLOSE statement
 ;	Inputs		________________________
 ;	Outputs		________________________
 
-C6C14:	LD	BC,C6B24		; close i/o channel routine
+C6C14:	LD	BC,C6B24		; close I/O channel routine
         LD	A,(MAXFIL)		; default = all channels
-        JR	J6BE7			; close i/o channel(s)
+        JR	J6BE7			; close I/O channel(s)
 
-;	Subroutine	close all i/o channels
+;	Subroutine	close all I/O channels
 ;	Inputs		________________________
 ;	Outputs		________________________
 
 C6C1C:	LD	A,(NLONLY)
-        OR	A			; do not close i/o channels flag set ?
+        OR	A			; do not close I/O channels flag set ?
         RET	M			; yep, quit doing nothing
-        LD	BC,C6B24		; close i/o channel routine
+        LD	BC,C6B24		; close I/O channel routine
         XOR	A			; 'end of statement' flag
         LD	A,(MAXFIL)		; all channels
-        JR	J6BE7			; close i/o channels
+        JR	J6BE7			; close I/O channels
 
 ;	Subroutine	LFILES statement
 ;	Inputs		________________________
@@ -9544,7 +9552,7 @@ C6C48:	PUSH	HL
         PUSH	DE
         PUSH	BC
         PUSH	AF
-        CALL	C6C62			; current i/o channel a diskdrive device ?
+        CALL	C6C62			; current I/O channel a diskdrive device ?
         JR	NC,J6C57		; nope,
         CALL	H.FILO			; sequential ouput for disk hook
         JP	J6E6B			; bad filename
@@ -9556,7 +9564,7 @@ J6C57:	POP	AF
         CALL	C6F8F			; i/o function dispatcher
         JP	J72FF
 
-;	Subroutine	current i/o channel a diskdrive device ?
+;	Subroutine	current I/O channel a diskdrive device ?
 ;	Inputs		________________________
 ;	Outputs		________________________
 
@@ -9578,7 +9586,7 @@ C6C62:	PUSH	DE
 C6C71:	PUSH	HL
 J6C72:	PUSH	DE
         PUSH	BC
-        CALL	C6C62			; current i/o channel a diskdrive device ?
+        CALL	C6C62			; current I/O channel a diskdrive device ?
         JR	NC,J6C7F		; nope,
 I6C79:	CALL	H.INDS			; sequential input for disk hook
         JP	J6E80			; internal error (should not return to here)
@@ -9678,7 +9686,7 @@ J6CF6:	LD	(HL),A
 ;	Inputs		________________________
 ;	Outputs		________________________
 
-C6CFB:	LD	HL,(PTRFIL)
+C6CFB:	LD	HL,(PTRFIL)             ; BASIC interpreter I/O channel
         LD	DE,9
         ADD	HL,DE
         RET
@@ -9688,8 +9696,8 @@ C6CFB:	LD	HL,(PTRFIL)
 ;	Outputs		________________________
 
 C6D03:	CALL	H.SAVD
-        CALL	C6A6A			; get i/o channel control block (DAC)
-        JR	Z,J6D2B			; i/o channel not open, file not open
+        CALL	C6A6A			; get I/O channel control block (DAC)
+        JR	Z,J6D2B			; I/O channel not open, file not open
         LD	A,10			; function loc
         JR	C,J6D30			; not a diskdrive device, i/o function dispatcher and quit
         CALL	H.LOC			; LOC for disk
@@ -9700,8 +9708,8 @@ C6D03:	CALL	H.SAVD
 ;	Outputs		________________________
 
 C6D14:	CALL	H.SAVD
-        CALL	C6A6A			; get i/o channel control block (DAC)
-        JR	Z,J6D2B			; i/o channel not open, file not open
+        CALL	C6A6A			; get I/O channel control block (DAC)
+        JR	Z,J6D2B			; I/O channel not open, file not open
         LD	A,12			; function lof
         JR	C,J6D30			; not a diskdrive device, i/o function dispatcher and quit
         CALL	H.LOF			; LOF for disk
@@ -9712,8 +9720,8 @@ C6D14:	CALL	H.SAVD
 ;	Outputs		________________________
 
 C6D25:	CALL	H.SAVD
-        CALL	C6A6A			; get i/o channel control block (DAC)
-J6D2B:	JP	Z,J6E77			; i/o channel not open, file not open
+        CALL	C6A6A			; get I/O channel control block (DAC)
+J6D2B:	JP	Z,J6E77			; I/O channel not open, file not open
         LD	A,14			; function close
 J6D30:	JP	C,C6F8F			; not a diskdrive device, i/o function dispatcher and quit
         CALL	H.EOF			; EOF for disk
@@ -9724,9 +9732,9 @@ J6D36:	JP	J6E80			; internal error (should not return to here)
 ;	Outputs		________________________
 
 C6D39:	CALL	H.SAVD
-        CALL	C6A6A			; get i/o channel control block (DAC)
+        CALL	C6A6A			; get I/O channel control block (DAC)
         LD	A,16			; function fpos
-        JR	C,J6D30			; i/o channel open AND not a diskdrive device, i/o function dispatcher and quit
+        JR	C,J6D30			; I/O channel open AND not a diskdrive device, i/o function dispatcher and quit
         CALL	H.FPOS			; FPOS for disk
         JR	J6D36			; internal error (should not return to here)
 
@@ -9737,16 +9745,16 @@ C6D39:	CALL	H.SAVD
 J6D48:	CALL	ISFLIO			; interpreter input/output device = file ?
         JP	Z,J4640			; nope, execute direct statement
         XOR	A
-        CALL	C6B24			; close i/o channel 0
+        CALL	C6B24			; close I/O channel 0
         JP	J6E71			; direct statement in file error
 
-;	Subroutine	redirect interpreter input if i/o channel specified
+;	Subroutine	redirect interpreter input if I/O channel specified
 ;	Inputs		________________________
 ;	Outputs		________________________
 
 C6D55:	LD	C,1
 
-;	Subroutine	redirect interpreter input/output if i/o channel specified
+;	Subroutine	redirect interpreter input/output if I/O channel specified
 ;	Inputs		________________________
 ;	Outputs		________________________
 
@@ -9758,7 +9766,7 @@ C6D57:	CP	"#"
         DEFB	","			; check for ,
         LD	A,E
         PUSH	HL
-        CALL	C6AAA			; redirect interpreter input/output to i/o channel
+        CALL	C6AAA			; redirect interpreter input/output to I/O channel
         LD	A,(HL)
         POP	HL
         POP	BC
@@ -9774,14 +9782,14 @@ J6D76:	JP	NZ,J6E7D		; nope, bad filenumber
 J6D79:	LD	A,(HL)
         RET
 
-;	Subroutine	close i/o channel 0 and load HL from (TEMP)
+;	Subroutine	close I/O channel 0 and load HL from (TEMP)
 ;	Inputs		________________________
 ;	Outputs		________________________
 
 C6D7B:	LD	BC,I6317		; load BASIC pointer from (TEMP)
         PUSH	BC
         XOR	A
-        JP	C6B24			; close i/o channel 0
+        JP	C6B24			; close I/O channel 0
 
 J6D83:	RST	GETYPR			; get DAC type
         LD	BC,I4BF1
@@ -9792,7 +9800,7 @@ J6D83:	RST	GETYPR			; get DAC type
 
 J6D8F:	LD	BC,C4AFF
         PUSH	BC
-        CALL	C6D55			; redirect interpreter input if i/o channel specified
+        CALL	C6D55			; redirect interpreter input if I/O channel specified
         CALL	C5EA4			; locate variable
         CALL	C3058			; check if string
         PUSH	DE
@@ -9877,7 +9885,7 @@ J6E27:	CALL	C6C71			; get sequential input
         CP	0AH
         JR	Z,J6E41
 J6E30:	LD	C,A
-        CALL	C6C62			; current i/o channel a diskdrive device ?
+        CALL	C6C62			; current I/O channel a diskdrive device ?
         JR	NC,J6E3C		; nope,
         CALL	H.BAKU			; backup for disk hook
         JP	J6E80			; internal error (should not return to here)
@@ -9948,7 +9956,7 @@ J6E83:	LD	E,37H
 
 J6E86:	LD	E,3AH
         XOR	A
-        LD	(NLONLY),A		; not loading basic program, close i/o channels when requested
+        LD	(NLONLY),A		; not loading basic program, close I/O channels when requested
         LD	(FLBMEM),A
         JP	J406F
 
@@ -10030,7 +10038,7 @@ J6EF4:	LD	A,(RUNBNF)
         OR	A			; execute after load ?
         JR	Z,J6F06			; nope, close channel and quit
         XOR	A
-        CALL	C6B24			; close i/o channel 0
+        CALL	C6B24			; close I/O channel 0
         LD	HL,J6CF3
         PUSH	HL			; after this, retore BASIC pointer and continue
         LD	HL,(SAVENT)
@@ -10038,7 +10046,7 @@ J6EF4:	LD	A,(RUNBNF)
 
 J6F06:	POP	HL			; restore BASIC pointer
         XOR	A
-        JP	C6B24			; close i/o channel 0
+        JP	C6B24			; close I/O channel 0
 
 
 ;	Subroutine	evaluate BLOAD/BSAVE address operand
@@ -10149,7 +10157,7 @@ C6F8F:	CALL	H.GEND
         LD	DE,4
         ADD	HL,DE
         LD	A,(HL)
-        CP	0FCH			; i/o channel device a internal device ?
+        CP	0FCH			; I/O channel device a internal device ?
         JP	C,J564A			; nope, start i/o function in expansion ROM
         LD	A,0FFH
         SUB	(HL)
@@ -10169,7 +10177,7 @@ C6F8F:	CALL	H.GEND
         LD	D,(HL)
         EX	DE,HL
         POP	DE			; filemode
-        EX	(SP),HL			; i/o channel control block
+        EX	(SP),HL			; I/O channel control block
         RET
 
 ;	Subroutine	CSAVE statement
@@ -10845,7 +10853,7 @@ J7397:	INC	B			; empty line ?
 C739A:	LD	A,(NLONLY)
         AND	80H
         LD	(NLONLY),A		; basic program not loading
-        CALL	C6D7B			; close i/o channel 0 and load HL from (TEMP)
+        CALL	C6D7B			; close I/O channel 0 and load HL from (TEMP)
         LD	A,(FILNAM)
         AND	A			; RUN after LOAD ?
         JP	Z,J411E			; nope, ok and mainloop (+POP)
@@ -11674,11 +11682,11 @@ C77E8:	LD	D,0
 ;	Outputs		________________________
 
 C77FE:	CP	95H			; ON token ?
-        JP	Z,J631B			; yep, enable trap
+        JP	Z,ONTRP			; yep, enable trap
         CP	0EBH			; OFF token ?
-        JP	Z,J632B			; yep, disable trap
+        JP	Z,OFFTRP		; yep, disable trap
         CP	90H			; STOP token ?
-        JP	Z,C6331			; yep, pause trap
+        JP	Z,STPTRP		; yep, pause trap
         JP	J4055			; syntax error
 
 ;	Subroutine	__________________________
@@ -12011,7 +12019,7 @@ C7980:
 ; #####################
 ;	Patch	stop vdp command in error handling routine
 
-C7987:	LD	(NLONLY),A		; not loading basic program, close i/o channels when requested
+C7987:	LD	(NLONLY),A		; not loading basic program, close I/O channels when requested
         DI
         OUT	(VDP.CW),A
         LD	A,0AEH
@@ -12815,7 +12823,7 @@ C7C76:	LD	SP,VARWRK-10		; temporary stack
         CALL	INIFNK			; initialize functionkeys
         XOR	A
         LD	(ENDBUF),A		; endmarker for BUF
-        LD	(NLONLY),A		; not loading basic program, close i/o channels when requested
+        LD	(NLONLY),A		; not loading basic program, close I/O channels when requested
         LD	A,","
         LD	(BUFMIN),A		; dummy prefix for BUF
         LD	A,":"
@@ -12830,7 +12838,7 @@ C7C76:	LD	SP,VARWRK-10		; temporary stack
         LD	(MEMSIZ),HL		; a fake string heap of 200 bytes
         LD	A,1
         LD	(VARTAB+1),A		; a fake simple variable start at 0100H
-        CALL	C7E6B			; allocate 1 i/o channel (also reinitialize STKTOP, MEMSIZ)
+        CALL	C7E6B			; allocate 1 I/O channel (also reinitialize STKTOP, MEMSIZ)
         CALL	C62E5			; initialize stack
         LD	HL,(BOTTOM)
         XOR	A
@@ -13170,18 +13178,18 @@ C7E4B:	RST	SYNCHR
         DEFB	0EFH			; check for FILES=
         CALL	C521C			; evaluate byte operand
         JP	NZ,J4055		; not end of statement, syntax error
-        CP	16			; number of i/o channels <16 ?
+        CP	16			; number of I/O channels <16 ?
         JP	NC,C475A		; nope, illegal function call
         LD	(TEMP),HL		; save BASIC pointer in TEMP
         PUSH	AF
-        CALL	C6C1C			; close all i/o channels
+        CALL	C6C1C			; close all I/O channels
         POP	AF
-        CALL	C7E6B			; allocate i/o channels
+        CALL	C7E6B			; allocate I/O channels
         CALL	C62A7			; initialize interpreter, BASIC pointer from TEMP
         JP	C4601			; execute new statement
 
-;	Subroutine	allocate i/o channels
-;	Inputs		A = number of user i/o channels
+;	Subroutine	allocate I/O channels
+;	Inputs		A = number of user I/O channels
 ;	Outputs		________________________
 
 C7E6B:	PUSH	AF
@@ -13213,10 +13221,10 @@ J7E72:	ADD	HL,DE
         RST	DCOMPR			; does this fit ?
         JP	NC,J6275		; nope, out of memory
         POP	AF
-        LD	(MAXFIL),A		; set number of i/o channels (excluding i/o channel 0)
+        LD	(MAXFIL),A		; set number of I/O channels (excluding I/O channel 0)
         LD	L,E
         LD	H,D
-        LD	(FILTAB),HL		; start of i/o channel pointers
+        LD	(FILTAB),HL		; start of I/O channel pointers
         DEC	HL
         DEC	HL			; ?? why need a extra byte ??
         LD	(MEMSIZ),HL		; start of the string heap
@@ -13235,27 +13243,27 @@ J7E72:	ADD	HL,DE
         PUSH	BC			; return address on stack
         LD	A,(MAXFIL)
         LD	L,A
-        INC	L			; number of i/o channels
+        INC	L			; number of I/O channels
         LD	H,0
         ADD	HL,HL			; *2
         ADD	HL,DE
         EX	DE,HL
-        PUSH	DE			; start of i/o channel buffers
+        PUSH	DE			; start of I/O channel buffers
         LD	BC,-2+256+9+2
 J7EC2:	LD	(HL),E
         INC	HL
         LD	(HL),D
-        INC	HL			; pointer to i/o channel buffer
+        INC	HL			; pointer to I/O channel buffer
         EX	DE,HL
-        LD	(HL),0			; i/o channel closed
-        ADD	HL,BC			; to the next i/o channel buffer
+        LD	(HL),0			; I/O channel closed
+        ADD	HL,BC			; to the next I/O channel buffer
         EX	DE,HL
         DEC	A
-        JP	P,J7EC2			; next i/o channel
-        POP	HL			; start of i/o channel buffer
+        JP	P,J7EC2			; next I/O channel
+        POP	HL			; start of I/O channel buffer
         LD	BC,9
         ADD	HL,BC
-        LD	(NULBUF),HL		; pointer to the i/o channel 0 buffer
+        LD	(NULBUF),HL		; pointer to the I/O channel 0 buffer
         RET
 
 ?7ED8:	DEFB	"MSX  system"

@@ -16,250 +16,266 @@ SECLEN	EQU	512
 MYSIZE	EQU	10
 
                                 ; +0    motor off timer
-                                ; +1    disk change timer drive 0
-                                ; +2    disk change timer drive 1
-                                ; +3    current drive disk operation
-                                ; +4    saved current track physical drive 0
-                                ; +5    saved current track physical drive 1
-                                ; +6    current phantom drive (used with 1 physical drive)
+                                ; +1    disk changed timer drive 0
+                                ; +2    disk changed timer drive 1
+                                ; +3    current physical drive disk operation
+                                ; +4    saved current cylinder physical drive 0
+                                ; +5    saved current cylinder physical drive 1
+                                ; +6    current phantom drive disk operation (used with 1 physical drive)
                                 ; +7    verify sector flag
                                 ; +8    write sector flag
                                 ; +9    number of physical drives
 
 BASENT  EQU     4022H
 
-D.7FB8  EQU     7FB8H
-D.7FB9  EQU     D.7FB8+1
-D.7FBA  EQU     D.7FB8+2
-D.7FBB  EQU     D.7FB8+3
-D.7FBC  EQU     7FBCH
-D.BFB8  EQU     D.7FB8+4000H
-D.BFBA  EQU     D.7FBA+4000H
-D.BFBB  EQU     D.7FBB+4000H
-D.BFBC  EQU     D.7FBC+4000H
+D.7FB8  EQU     7FB8H                   ; WD2793 command/status register
+D.7FB9  EQU     D.7FB8+1                ; WD2793 cylinder register
+D.7FBA  EQU     D.7FB8+2                ; WD2793 record register
+D.7FBB  EQU     D.7FB8+3                ; WD2793 data register
+D.7FBC  EQU     7FBCH                   ; drive/IRQ/DRQ status register
+D.BFB8  EQU     D.7FB8+4000H            ; page 2 WD2793 command/status register
+D.BFBA  EQU     D.7FBA+4000H            ; page 2 WD2793 record register
+D.BFBB  EQU     D.7FBB+4000H            ; page 2 WD2793 data register
+D.BFBC  EQU     D.7FBC+4000H            ; page 2 drive/IRQ/DRQ status register
 
 I$7405:
-        db	0F8h		; Media F8
-        dw	512		; 80 Tracks
-        db	0Fh		; 9 sectors
-        db	04h		; 1 side
-        db	01h		; 3.5" 360 Kb
-        db	02h
-        dw	1
-        db	2
-        db	112
-        dw	12
-        dw	355
-        db	2
-        dw	5
+
+; single sided, 80 tracks, 9 sectors per track media (3.5" single sided)
+
+        DEFB	0F8H		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	01H                     ; cluster mask
+        DEFB	2                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	112                     ; number of root directory entries
+        DEFW	12                      ; first data sector
+        DEFW	(1*80*9-12)/2 + 1       ; number of clusters + 1
+        DEFB	2                       ; number of sectors per FAT
+        DEFW	5                       ; first root directory sector
 
 DEFDPB  EQU     $-1
 
-        db	0F9h		; Media F9
-        dw	512		; 80 Tracks
-        db	0Fh		; 9 sectors
-        db	04h		; 2 sides
-        db	01h		; 3.5" 720 Kb
-        db	02h
-        dw	1
-        db	2
-        db	112
-        dw	14
-        dw	714
-        db	3
-        dw	7
+; double sided, 80 tracks, 9 sectors per track media (3.5" single sided)
 
-        db	0FAh		; Media FA
-        dw	512		; 80 Tracks
-        db	0Fh		; 8 sectors
-        db	04h		; 1 side
-        db	01h		; 3.5" 320 Kb
-        db	02h
-        dw	1
-        db	2
-        db	112
-        dw	10
-        dw	316
-        db	1
-        dw	3
+        DEFB	0F9H		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	01H                     ; cluster mask
+        DEFB	2                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	112                     ; number of root directory entries
+        DEFW	14                      ; first data sector
+        DEFW	(2*80*9-14)/2 + 1       ; number of clusters + 1
+        DEFB	3                       ; number of sectors per FAT
+        DEFW	7                       ; first root directory sector
 
-        db	0FBh		; Media FB
-        dw	512		; 80 Tracks
-        db	0Fh		; 8 sectors
-        db	04h		; 2 sides
-        db	01h		; 3.5" 640 Kb
-        db	02h
-        dw	1
-        db	2
-        db	112
-        dw	12
-        dw	635
-        db	2
-        dw	5
+; single sided, 80 tracks, 8 sectors per track media
 
-        DEFB	0FCH
-        DEFW	512
-        DEFB	0FH
-        DEFB	04H
-        DEFB	00H
-        DEFB	01H
-        DEFW	1
-        DEFB	2
-        DEFB	64
-        DEFW	9
-        DEFW	0160H
-        DEFB	2
-        DEFW	5
+        DEFB	0FAH		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	01H                     ; cluster mask
+        DEFB	2                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	112                     ; number of root directory entries
+        DEFW	10                      ; first data sector
+        DEFW	(1*80*8-10)/2 + 1       ; number of clusters + 1
+        DEFB	1                       ; number of sectors per FAT
+        DEFW	3                       ; first root directory sector
 
-        DEFB	0FDH
-        DEFW	512
-        DEFB	0FH
-        DEFB	04H
-        DEFB	01H
-        DEFB	02H
-        DEFW	1
-        DEFB	2
-        DEFB	112
-        DEFW	12
-        DEFW	0163H
-        DEFB	2
-        DEFW	5
+; double sided, 80 tracks, 8 sectors per track media
 
-        DEFB	0FEH
-        DEFW	512
-        DEFB	0FH
-        DEFB	04H
-        DEFB	00H
-        DEFB	01H
-        DEFW	1
-        DEFB	2
-        DEFB	64
-        DEFW	7
-        DEFW	013AH
-        DEFB	1
-        DEFW	3
+        DEFB	0FBH		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	01H                     ; cluster mask
+        DEFB	2                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	112                     ; number of root directory entries
+        DEFW	12                      ; first data sector
+        DEFW	(2*80*8-12)/2 + 1       ; number of clusters + 1
+        DEFB	2                       ; number of sectors per FAT
+        DEFW	5                       ; first root directory sector
 
-        DEFB	0FFH
-        DEFW	512
-        DEFB	0FH
-        DEFB	04H
-        DEFB	01H
-        DEFB	02H
-        DEFW	1
-        DEFB	2
-        DEFB	112
-        DEFW	10
-        DEFW	013CH
-        DEFB	1
-        DEFW	3
+; single sided, 40 tracks, 9 sectors per track media (5.25" single sided)
+
+        DEFB	0FCH		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	00H                     ; cluster mask
+        DEFB	1                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	64                      ; number of root directory entries
+        DEFW	9                       ; first data sector
+        DEFW	(1*40*9-9)/1 + 1        ; number of clusters + 1
+        DEFB	2                       ; number of sectors per FAT
+        DEFW	5                       ; first root directory sector
+
+; double sided, 40 tracks, 9 sectors per track media (5.25" single sided)
+
+        DEFB	0FDH		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	01H                     ; cluster mask
+        DEFB	2                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	112                     ; number of root directory entries
+        DEFW	12                      ; first data sector
+        DEFW	(2*40*9-12)/2 + 1       ; number of clusters + 1
+        DEFB	2                       ; number of sectors per FAT
+        DEFW	5                       ; first root directory sector
+
+; single sided, 40 tracks, 8 sectors per track media
+
+        DEFB	0FEH		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	00H                     ; cluster mask
+        DEFB	1                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	64                      ; number of root directory entries
+        DEFW	7                       ; first data sector
+        DEFW	(1*40*8-7)/1 + 1        ; number of clusters + 1
+        DEFB	1                       ; number of sectors per FAT
+        DEFW	3                       ; first root directory sector
+
+; double sided, 40 tracks, 8 sectors per track media
+
+        DEFB	0FFH		        ; media descriptor
+        DEFW	512		        ; number of bytes per sector
+        DEFB	0FH                     ; root directory mask
+        DEFB	4                       ; root directory shift
+        DEFB	01H                     ; cluster mask
+        DEFB	2                       ; cluster shift
+        DEFW	1                       ; first FAT sector
+        DEFB	2                       ; number of FATs
+        DEFB	112                     ; number of root directory entries
+        DEFW	10                      ; first data sector
+        DEFW	(2*40*8-10)/2 + 1       ; number of clusters + 1
+        DEFB	1                       ; number of sectors per FAT
+        DEFW	3                       ; first root directory sector
 
 ;          Subroutine DSKIO
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
 DSKIO:	EI
-        PUSH	AF
-        JP	NC,J$758F
+        PUSH	AF                      ; store drive id
+        JP	NC,J$758F               ; DSKIO, read operation
 
-; DSKIO write
+; DSKIO, write operation
 
-        PUSH	AF
-        PUSH	BC
-        PUSH	DE
-        PUSH	HL
+        PUSH	AF                      ; store drive id
+        PUSH	BC                      ; store number of sectors, media descriptor
+        PUSH	DE                      ; store sector number
+        PUSH	HL                      ; store transfer address
         CALL	C$74E4                  ; write sectors
-        POP	HL
-        POP	DE
-        POP	BC
+        POP	HL                      ; restore transfer address
+        POP	DE                      ; restore sector number
+        POP	BC                      ; restore number of sectors, media descriptor
         JR	C,J$74AC                ; error, quit
         LD	A,(RAWFLG)
         AND	A			; verify on ?
         JR	NZ,J$74D6		; yep, verify sectors
-J$74AC:	POP	DE
+J$74AC:	POP	DE                      ; restore drive id
 
-; DSKIO finish
+; finish disk operation
 
-J.74AD:	POP	DE
-        PUSH	AF
+J.74AD:	POP	DE                      ; restore drive id
+        PUSH	AF                      ; store error state
         LD	C,1*60
-        JR	NC,J$74B5
-        LD	C,0
+        JR	NC,J$74B5               ; no error, disk changed timer = 1 second (NTSC)
+        LD	C,0                     ; disk changed timer = 0 seconds
 J$74B5:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
         LD	(D.7FB8),A		; execute FDC command
         EX	(SP),HL
         EX	(SP),HL
         EX	(SP),HL
-        EX	(SP),HL
-        LD	A,(D.7FBB)              ; reset DRQ
-        LD	A,(D.7FB8)              ; reset IRQ
-        LD	(IX+0),2*60             ; set motor off timer = 2 seconds
+        EX	(SP),HL                 ; wait
+        LD	A,(D.7FBB)              ; read FDC data register (reset DRQ)
+        LD	A,(D.7FB8)              ; read FDC status register (reset IRQ)
+        LD	(IX+0),2*60             ; set motor off timer = 2 seconds (NTSC)
         LD	A,D
-        AND	A
-        JR	NZ,J$74D1
-        LD	(IX+1),C                ; set disk change timer drive 0
-        POP	AF
+        AND	A                       ; drive id 0 ?
+        JR	NZ,J$74D1               ; nope, drive id 1
+        LD	(IX+1),C                ; update disk changed timer drive 0
+        POP	AF                      ; restore error state
         RET
 
-J$74D1:	LD	(IX+2),C                ; set disk change timer drive 1
-        POP	AF
+J$74D1:	LD	(IX+2),C                ; update disk changed timer drive 1
+        POP	AF                      ; restore error state
         RET
 
 ;          Subroutine verify sectors
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-J$74D6:	POP	AF
+J$74D6:	POP	AF                      ; restore drive id
         SET	0,(IX+7)                ; set verify flag
-        CALL	C.7595                  ; read sectors
+        CALL	C.7595                  ; read/verify sectors
         RES	0,(IX+7)                ; reset verify flag
-        JR	J.74AD                  ; DSKIO finish
+        JR	J.74AD                  ; finish disk operation
 
 ;          Subroutine write sectors
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C$74E4:	CALL	C.769C                  ; prepare for disk i/o operation
+C$74E4:	CALL	C.769C                  ; setup for disk operation
         RET	C                       ; error, quit with error
         SET	0,(IX+8)                ; set write sector flag
         LD	A,H
         AND	A                       ; transfer from page 2 or 3 ?
         JP	M,J.7514                ; yep, direct transfer
-        CALL	C.794A                  ; read/verify/write sectors via routine in $SECBUF
+        CALL	C.794A                  ; read/verify/write sectors via subroutine in sector buffer
         RET	C                       ; error, quit with error
         INC	B
-        DEC	B                       ; more sectors ?
-        RET	Z                       ; nope, quit
+        DEC	B                       ; finshed all sectors ?
+        RET	Z                       ; yep, quit
         LD	A,H
-        AND	A                       ; transfer from page 2 or 3 ?
+        AND	A                       ; remainer: transfer from page 2 or 3 ?
         JP	M,J.7514                ; yep, direct transfer
-        PUSH	HL
-        PUSH	DE
-        PUSH	BC
-        LD	DE,($SECBUF)
-        PUSH	DE
-        LD	BC,SECLEN
-        CALL	XFER                    ; copy from transfer address to $SECBUF
-        POP	HL
-        POP	BC
-        POP	DE
-        CALL	C.751F                  ; write sector from $SECBUF
-        POP	HL
-        JR	J$7517
+        PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags
+        PUSH	BC                      ; store number of sectors, cylinder
+        LD	DE,($SECBUF)            ; destination = sector buffer
+        PUSH	DE                      ; store sector buffer
+        LD	BC,SECLEN               ; size = sector size
+        CALL	XFER                    ; transfer
+        POP	HL                      ; restore sector buffer (transfer address)
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags
+        CALL	C.751F                  ; write sector
+        POP	HL                      ; restore transfer address
+        JR	J$7517                  ; continue
 
 J.7514:	CALL	C.751F                  ; write sector
-J$7517:	RET	C
-        DEC	B                       ; update number of sectors
-        RET	Z                       ; done, quit
+J$7517:	RET	C                       ; error, quit
+        DEC	B                       ; finished all sectors ?
+        RET	Z                       ; yep, quit
         CALL	C.7755                  ; prepare for next sector
         JR	J.7514                  ; next sector
-
 
 ;          Subroutine write sector
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.751F:	LD	E,11
-J$7521:	CALL	C.77B8
+C.751F:	LD	E,11                    ; retries = 11
+J$7521:	CALL	C.77B8                  ; wait for FDC command to finish
         LD	A,0A0H		        ; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D                     ; double sided media ?
         JR	Z,J.7532                ; nope, no side compare
@@ -267,129 +283,129 @@ J$7521:	CALL	C.77B8
         BIT	2,D                     ; side 0 ?
         JR	Z,J.7532                ; yep, compare side 0
         OR	08H                     ; compare side 1
-J.7532:	PUSH	HL
-        PUSH	DE
-        PUSH	BC
+J.7532:	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags, retry counter
+        PUSH	BC                      ; store number of sectors, cylinder
         LD	DE,I$7552
-        PUSH	DE
+        PUSH	DE                      ; after this, return here
         CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	(D.7FB8),A              ; execute FDC command
-        LD	BC,D.7FBC
-        LD	DE,D.7FBB
-J.7546:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-        JP	M,J.7546
-        LD	A,(HL)
-        LD	(DE),A
+        LD	BC,D.7FBC               ; IRQ/DRQ status register
+        LD	DE,D.7FBB               ; FDC data register
+J.7546:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+        JP	M,J.7546                ; no DRQ, wait
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to FDC
         INC	HL
-        JP	J.7546
+        JP	J.7546                  ; next byte
 
 I$7552:	LD	B,6AH
 J$7554:	EX	(SP),HL
         EX	(SP),HL
-        DJNZ	J$7554
-        POP	BC
-        POP	DE
-        POP	HL
+        DJNZ	J$7554                  ; wait
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-        LD	A,(D.7FB8)              ; read command status
+        LD	A,(D.7FB8)              ; read FDC status register
         AND	0FCH                    ; ignore DRQ, busy
         RET	Z                       ; no errors, quit
-        JP	M,J.758B
-        BIT	6,A
-        JR	NZ,J$7588
-        PUSH	AF
-        CALL	C.7792
-        POP	AF
-        DEC	E
-        JR	NZ,J$7521
+        JP	M,J.758B                ; FDD not ready, quit with NOT READY error
+        BIT	6,A                     ; write protect ?
+        JR	NZ,J$7588               ; yep, quit with WRITE PROTECT error
+        PUSH	AF                      ; store error status
+        CALL	C.7792                  ; reseek to cylinder
+        POP	AF                      ; restore error status
+        DEC	E                       ; finished all retries ?
+        JR	NZ,J$7521               ; nope, next try
         SCF
-        LD	E,A
-        BIT	5,E
+        LD	E,A                     ; store error status
+        BIT	5,E                     ; write fault ?
         LD	A,10
-        RET	NZ
-        BIT	4,E
+        RET	NZ                      ; yep, quit with WRITE FAULT error
+        BIT	4,E                     ; record not found ?
         LD	A,8
-        RET	NZ
-        BIT	3,E
+        RET	NZ                      ; yep, quit with RECORD NOT FOUND error
+        BIT	3,E                     ; crc error ?
         LD	A,4
-        RET	NZ
-        LD	A,12
+        RET	NZ                      ; yep, quit with DATA (CRC) error
+        LD	A,12                    ; OTHER error
         RET
 
 J$7588:	XOR	A
-        SCF
+        SCF                             ; WRITE PROTECT error
         RET
 
 J.758B:	LD	A,2
-        SCF
+        SCF                             ; NOT READY error
         RET
 
-; DSKIO read
+; DSKIO, read operation
 
-J$758F:	CALL	C.7595                  ; read sectors
-        JP	J.74AD                  ; DSKIO finish
+J$758F:	CALL	C.7595                  ; read/verify sectors
+        JP	J.74AD                  ; finish disk operation
 
 ;          Subroutine read/verify sectors
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.7595:	CALL	C.769C                  ; prepare for disk i/o operation
-        RET	C
+C.7595:	CALL	C.769C                  ; setup for disk operation
+        RET	C                       ; error, quit
         RES	0,(IX+8)                ; reset write sector flag
         LD	A,H
         AND	A                       ; transfer to page 2 or 3 ?
         JP	M,J.75E3                ; yep, direct transfer
-        CALL	C.794A                  ; read/verify/write sectors via routine in $SECBUF
+        CALL	C.794A                  ; read/verify/write sectors via subroutine in sector buffer
         RET	C                       ; error, quit with error
         INC	B
-        DEC	B                       ; more sectors ?
-        RET	Z                       ; nope, quit
+        DEC	B                       ; finished all sectors ?
+        RET	Z                       ; yep, quit
         LD	A,H
-        AND	A                       ; transfer to page 2 or 3 ?
+        AND	A                       ; remainer: transfer to page 2 or 3 ?
         JP	M,J.75E3                ; yep, direct transfer
         BIT	0,(IX+7)                ; verify flag ?
-        JR	NZ,J$75C3               ; yep, skip
-J$75B4:	PUSH	HL
-        LD	HL,($SECBUF)
-        CALL	C.75EE                  ; read sector to $SECBUF
-        POP	HL
+        JR	NZ,J$75C3               ; yep, first copy data to verify to sector buffer
+J$75B4:	PUSH	HL                      ; store transfer address
+        LD	HL,($SECBUF)            ; transfer address = sector buffer
+        CALL	C.75EE                  ; read/verify sector
+        POP	HL                      ; restore transfer address
         RET	C                       ; error, quit with error
         BIT	0,(IX+7)                ; verify flag ?
-        JR	NZ,J$75E0               ; yep, skip
-J$75C3:	PUSH	HL
-        PUSH	DE
-        PUSH	BC
-        LD	DE,($SECBUF)
+        JR	NZ,J$75E0               ; yep, skip transfer from sector buffer to transfer address
+J$75C3:	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags
+        PUSH	BC                      ; store number of sectors, cylinder
+        LD	DE,($SECBUF)            ; sector buffer
         BIT	0,(IX+7)                ; verify flag ?
-        JR	NZ,J$75D1               ; yep,
-        EX	DE,HL
-J$75D1:	LD	BC,SECLEN
-        CALL	XFER                    ; transfer from $SECBUF to transfer address
-        POP	BC
-        POP	DE
-        POP	HL
+        JR	NZ,J$75D1               ; yep, destination = sector buffer
+        EX	DE,HL                   ; source = sector buffer
+J$75D1:	LD	BC,SECLEN               ; size = sector size
+        CALL	XFER                    ; transfer
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags
+        POP	HL                      ; restore transfer address
         BIT	0,(IX+7)                ; verify flag ?
-        JR	NZ,J$75B4               ; yep,
+        JR	NZ,J$75B4               ; yep, now verify the sector
 J$75E0:	AND	A                       ; no error
-        JR	J$75E7
+        JR	J$75E7                  ; continue
 
-J.75E3:	CALL	C.75EE                  ; read sector
-        RET	C
-J$75E7:	DEC	B                       ; update number of sectors
-        RET	Z                       ; done, quit
+J.75E3:	CALL	C.75EE                  ; read/verify sector
+        RET	C                       ; error, quit
+J$75E7:	DEC	B                       ; finished all sectors ?
+        RET	Z                       ; yep, quit
         CALL	C.7755                  ; prepare for next sector
         JR	J.75E3                  ; next sector
 
-;          Subroutine read sector
+;          Subroutine read/verify sector
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.75EE:	LD	E,11
-J$75F0:	CALL	C.77B8
+C.75EE:	LD	E,11                    ; retries = 11
+J$75F0:	CALL	C.77B8                  ; wait for FDC command to finish
         LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D                     ; double sided media ?
         JR	Z,J.7601                ; nope, no side compare
@@ -397,184 +413,186 @@ J$75F0:	CALL	C.77B8
         BIT	2,D                     ; side 0 ?
         JR	Z,J.7601                ; yep, compare side 0
         OR	08H                     ; compare side 1
-J.7601:	PUSH	HL
-        PUSH	DE
-        PUSH	BC
-        LD	BC,D.7FBC
+J.7601:	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags, retry counter
+        PUSH	BC                      ; store number of sectors, cylinder
+        LD	BC,D.7FBC               ; IRQ/DRQ status register
         LD	DE,I$7646
-        PUSH	DE
+        PUSH	DE                      ; after this, return here
         CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	(D.7FB8),A              ; execute FDC command
-        LD	DE,0
+        LD	DE,0                    ; timer = 65536
         BIT	0,(IX+7)                ; verify flag ?
-        JR	NZ,J.766D               ; yep,
-J.761B:	LD	A,(BC)
-        ADD	A,A
-        JP	P,J$7634
-        RET	C
-        DEC	E
-        JP	NZ,J.761B
-        DEC	D
-        JP	NZ,J.761B
-J$7629:	POP	BC
-        POP	BC
-        POP	DE
-        POP	HL
+        JR	NZ,J.766D               ; yep, verify sector
+
+; read sector
+
+J.761B:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; DRQ ?
+        JP	P,J$7634                ; yep,
+        RET	C                       ; IRQ, quit
+        DEC	E                       ; timer finished ?
+        JP	NZ,J.761B               ; nope, wait
+        DEC	D                       ; timer finished ?
+        JP	NZ,J.761B               ; nope, wait
+J$7629:	POP	BC                      ; discard
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-        JP	J.758B
+        JP	J.758B                  ; quit with NOT READY error
 
-J$7634:	LD	DE,D.7FBB
-        JP	J$7640
+J$7634:	LD	DE,D.7FBB               ; FDC data register
+        JP	J$7640                  ; continue
 
-J.763A:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-
-        JP	M,J.763A
-
-J$7640:	LD	A,(DE)
-        LD	(HL),A
+J.763A:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+        JP	M,J.763A                ; no DRQ, wait
+J$7640:	LD	A,(DE)                  ; read byte from FDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        JP	J.763A
+        JP	J.763A                  ; next byte
 
-I$7646:	POP	BC
-        POP	DE
-        POP	HL
+I$7646:	POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-        LD	A,(D.7FB8)              ; read command status
+        LD	A,(D.7FB8)              ; read FDC status register
         AND	9CH                     ; ignore write protect, record type, DRQ, busy
         RET	Z                       ; no errors, quit
-        JP	M,J.758B
-J$7656:	PUSH	AF
-        CALL	C.7792
-        POP	AF
-        DEC	E
-        JR	NZ,J$75F0
+        JP	M,J.758B                ; FDD not ready, quit with NOT READY error
+J$7656:	PUSH	AF                      ; store error state
+        CALL	C.7792                  ; reseek to cylinder
+        POP	AF                      ; restore error state
+        DEC	E                       ; finished all retries ?
+        JR	NZ,J$75F0               ; nope, next try
         SCF
-        LD	E,A
-        BIT	4,E
+        LD	E,A                     ; store error state
+        BIT	4,E                     ; record not found ?
         LD	A,8
-        RET	NZ
-        BIT	3,E
+        RET	NZ                      ; yep, quit with RECORD NOT FOUND error
+        BIT	3,E                     ; crc error ?
         LD	A,4
-        RET	NZ
-        LD	A,12
+        RET	NZ                      ; yep, quit with DATA (CRC) error
+        LD	A,12                    ; OTHER error
         RET
 
-J.766D:	LD	A,(BC)
-        ADD	A,A
-        JP	P,J$767D
-        RET	C
-        DEC	E
-        JP	NZ,J.766D
-        DEC	D
-        JP	NZ,J.766D
-        JR	J$7629
+; verify sector
 
-J$767D:	LD	DE,D.7FBB
-        JP	J$7689
+J.766D:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; DRQ ?
+        JP	P,J$767D                ; yep, start
+        RET	C                       ; IRQ, quit
+        DEC	E                       ; timer finished ?
+        JP	NZ,J.766D               ; nope, wait
+        DEC	D                       ; timer finished ?
+        JP	NZ,J.766D               ; nope, wait
+        JR	J$7629                  ; quit with NOT READY error
 
-J.7683:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-        JP	M,J.7683
+J$767D:	LD	DE,D.7FBB               ; FDC data register
+        JP	J$7689                  ; continue
 
-J$7689:	LD	A,(DE)
-        CP	(HL)
+J.7683:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+        JP	M,J.7683                ; no DRQ, wait
+J$7689:	LD	A,(DE)                  ; read data from FDC
+        CP	(HL)                    ; verify
         INC	HL
-        JP	Z,J.7683
-        POP	BC
-        POP	BC
-        POP	DE
-        POP	HL
+        JP	Z,J.7683                ; verified ok, next byte
+        POP	BC                      ; discard
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI                              ; ??
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-        LD	A,08H
-        JR	J$7656
+        LD	A,8
+        JR	J$7656                  ; quit with RECORD NOT FOUND error (BUG: should be DATA (CRC) or WRITE FAULT error)
 
-;          Subroutine prepare for disk i/o operation
-;             Inputs  ________________________
-;             Outputs ________________________
+;          Subroutine setup for disk operation
+;             Inputs  A = drive id, C = media descriptor, DE = sector number
+;             Outputs Cx = error flag, A = error (if error flag is set), D = media flags, C = cylinder
 
-C.769C:	PUSH	AF
-        PUSH	BC
-        PUSH	HL
-        CALL	GETWRK
-        POP	HL
-        POP	BC
-        POP	AF
-        CP	1+1
-        JR	C,J$76AD
+C.769C:	PUSH	AF                      ; store drive id
+        PUSH	BC                      ; store number of sectors, media descriptor
+        PUSH	HL                      ; store transfer address
+        CALL	GETWRK                  ; get pointer to driver work area
+        POP	HL                      ; restore transfer address
+        POP	BC                      ; restore number of sectors, media descriptor
+        POP	AF                      ; restore drive id
+        CP	1+1                     ; drive id valid ?
+        JR	C,J$76AD                ; yep, continue
 J$76A9:	LD	A,12
-        SCF
+        SCF                             ; OTHER error
         RET
 
-J$76AD:	PUSH	AF
+J$76AD:	PUSH	AF                      ; store drive id
         LD	A,C
-        CP	0F8H
-        JR	NC,J$76B6
-        POP	AF
-        JR	J$76A9
+        CP	0F8H                    ; media descriptor supported ?
+        JR	NC,J$76B6               ; yep, continue
+        POP	AF                      ; restore drive id
+        JR	J$76A9                  ; quit with OTHER error
 
-J$76B6:	POP	AF
-        PUSH	IX
-        PUSH	BC
-        PUSH	DE
-        PUSH	AF
+J$76B6:	POP	AF                      ; restore drive id
+        PUSH	IX                      ; store pointer to driver work area
+        PUSH	BC                      ; store number of sectors, media descriptor
+        PUSH	DE                      ; store sector number
+        PUSH	AF                      ; store drive id
         LD	A,(IX+9)
         DEC	A                       ; 1 physical drive ?
-        JR	NZ,J.76DA               ; nope,
-        POP	AF
+        JR	NZ,J.76DA               ; nope, handle physical drives
+        POP	AF                      ; restore drive id
         LD	B,0                     ; physical drive 0
-        PUSH	BC
+        PUSH	BC                      ; store physical drive
         CP	(IX+6)                  ; same phantom drive as last disk operation ?
         JR	Z,J.76DA                ; yep, skip prompt
         LD	(IX+6),A                ; update phantom drive
         XOR	A
         LD	(D.7FBC),A		; unselect drive, side 0, motor off
         LD	(IX+0),A                ; motor off timer = finished
-        PUSH	HL
-        CALL	PROMPT
-        POP	HL
-J.76DA:	POP	AF
-        POP	DE
-        POP	BC
-        POP	IX
-        PUSH	HL
-        PUSH	AF
-        PUSH	BC
-        CALL	C.77B8
-        BIT	1,C
+        PUSH	HL                      ; store transfer address
+        CALL	PROMPT                  ; prompt for phantom drive
+        POP	HL                      ; restore transfer address
+J.76DA:	POP	AF                      ; restore physical drive
+        POP	DE                      ; restore sector number
+        POP	BC                      ; restore number of sectors, media descriptor
+        POP	IX                      ; restore pointer to driver work area
+        PUSH	HL                      ; store transfer address
+        PUSH	AF                      ; store physical drive
+        PUSH	BC                      ; store number of sectors, media descriptor
+        CALL	C.77B8                  ; wait for FDC command to finish
+        BIT	1,C                     ; 8 sectors per track media ?
         LD	C,E
-        LD	B,D
+        LD	B,D                     ; sector number
         LD	DE,8
-        JR	NZ,J$76EF
-        INC	DE
-J$76EF:	CALL	DIV16
+        JR	NZ,J$76EF               ; yep, use 8 sectors per track
+        INC	DE                      ; 9 sectors per track
+J$76EF:	CALL	DIV16                   ; calculate record and track
         LD	A,L
-        INC	A
-        LD	(D.7FBA),A
-        LD	L,C
-        POP	BC
-        POP	AF
+        INC	A                       ; record is 1 based
+        LD	(D.7FBA),A              ; update FDC record register
+        LD	L,C                     ; track
+        POP	BC                      ; restore number of sectors, media descriptor
+        POP	AF                      ; restore physical drive
         LD	H,A
         ADD	A,09H			; select drive, side 0, motor on
-        BIT	0,C
-        JR	Z,J.7707
-        SRL	L
-        JR	NC,J.7707
+        BIT	0,C                     ; single sided media ?
+        JR	Z,J.7707                ; yep, cylinder = track
+        SRL	L                       ; cylinder = track / 2
+        JR	NC,J.7707               ; even track, side 0
         OR	04H			; side 1
-J.7707:	LD	D,A
+J.7707:	LD	D,A                     ; store media flags
         LD	A,C
         RRCA
         RRCA
         AND	0C0H
         OR	D
-        LD	D,A
+        LD	D,A                     ; update media flags
         DI
         LD	(D.7FBC),A		; select drive, side, motor on
         LD	A,(IX+0)
@@ -582,56 +600,56 @@ J.7707:	LD	D,A
         LD	(IX+0),0FFH             ; motor off timer = disabled
         EI
         JR	NZ,J$7728               ; yep, skip spin up wait time
-        PUSH	HL
-        LD	HL,0
+        PUSH	HL                      ; store physical drive, cylinder
+        LD	HL,0                    ; timer = 65536
 J$7722:	DEC	HL
         LD	A,L
-        OR	H
-        JR	NZ,J$7722
-        POP	HL
-J$7728:	LD	C,L
+        OR	H                       ; timer finished ?
+        JR	NZ,J$7722               ; nope, wait
+        POP	HL                      ; restore physical drive, cylinder
+J$7728:	LD	C,L                     ; cylinder
         LD	A,(IX+3)
         CP	H                       ; same physical drive as last disk operation ?
         JR	Z,J$774C                ; yep, skip cylinder register update
         XOR	01H
         LD	(IX+3),A                ; update physical drive
-        LD	A,(D.7FB9)
+        LD	A,(D.7FB9)              ; read FDC cylinder register
         JR	Z,J$7741                ; drive 0,
-        LD	(IX+4),A
-        LD	A,(IX+5)
-        JR	J$7747
+        LD	(IX+4),A                ; update current cylinder drive 0
+        LD	A,(IX+5)                ; current cylinder drive 1
+        JR	J$7747                  ; update cylinder register
 
-J$7741:	LD	(IX+5),A
-        LD	A,(IX+4)
-J$7747:	LD	(D.7FB9),A
+J$7741:	LD	(IX+5),A                ; update current cylinder drive 1
+        LD	A,(IX+4)                ; current cylinder drive 0
+J$7747:	LD	(D.7FB9),A              ; update FDC cylinder register
         EX	(SP),HL
-        EX	(SP),HL
-J$774C:	LD	A,(D.7FB9)
-        CP	C                       ; on the same cylinder as requested ?
+        EX	(SP),HL                 ; wait
+J$774C:	LD	A,(D.7FB9)              ; read FDC cylinder register
+        CP	C                       ; same cylinder as requested ?
         CALL	NZ,C$7798               ; nope, seek to cylinder
-        POP	HL
+        POP	HL                      ; restore transfer address
         RET
 
 ;          Subroutine prepare for next sector
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.7755:	CALL	C.77B8
+C.7755:	CALL	C.77B8                  ; wait for FDC command to finish
         INC	H
-        INC	H
-        LD	A,(D.7FBA)
-        INC	A
-        LD	(D.7FBA),A
-        BIT	7,D
-        JR	NZ,J$7768
-        CP	9+1
-        RET	C
-J$7768:	CP	8+1
-        RET	C
-        LD	A,1
-        LD	(D.7FBA),A
+        INC	H                       ; update transfer address
+        LD	A,(D.7FBA)              ; read FDC record register
+        INC	A                       ; next record
+        LD	(D.7FBA),A              ; update FDC record register
+        BIT	7,D                     ; 8 sector per track media ?
+        JR	NZ,J$7768               ; yep,
+        CP	9+1                     ; record on track ?
+        RET	C                       ; yep, quit
+J$7768:	CP	8+1                     ; record on track ?
+        RET	C                       ; yep, quit
+        LD	A,1                     ; record = 1
+        LD	(D.7FBA),A              ; update FDC record register
         BIT	6,D                     ; double sided media ?
-        JR	Z,J.777F                ; nope, next cylinder, side 0
+        JR	Z,J.777F                ; nope, select next cylinder, side 0
         BIT	2,D			; now on side 1 ?
         JR	NZ,J.777F		; yep, select next track and side 0
         SET	2,D			; side 1
@@ -642,132 +660,152 @@ J$7768:	CP	8+1
 J.777F:	RES	2,D			; side 0
         LD	A,D
         LD	(D.7FBC),A		; select drive, side, motor on
-        INC	C
-        CALL	C.77B8
+        INC	C                       ; next cylinder
+        CALL	C.77B8                  ; wait for FDC command to finish
         LD	A,51H		        ; STEP-IN, update track register, no head load, no track verify, step rate = 1
         LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
-        EX	(SP),HL
-        JR	J$77A5
+        EX	(SP),HL                 ; wait
+        JR	J$77A5                  ; wait for seek to complete
 
-;          Subroutine __________________________
+;          Subroutine reseek to cylinder
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.7792:	BIT	0,E
-        RET	NZ
-        CALL	C$77BF
+C.7792:	BIT	0,E                     ; even try ?
+        RET	NZ                      ; nope, quit
+        CALL	C$77BF                  ; seek to cylinder 0
 
-;          Subroutine __________________________
+;          Subroutine seek to cylinder
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C$7798:	LD	A,C
-        LD	(D.7FBB),A
+C$7798:	LD	A,C                     ; cylinder
+        LD	(D.7FBB),A              ; update FDC data register
         EX	(SP),HL
         EX	(SP),HL
         LD	A,11H			; SEEK, no head load, no track verify, step rate = 1
 J$77A0:	LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
-        EX	(SP),HL
-J$77A5:	CALL	C.77B8
+        EX	(SP),HL                 ; wait
+
+; wait for seek to complete
+
+J$77A5:	CALL	C.77B8                  ; wait for FDC command to finish
         BIT	0,(IX+8)                ; write sector flag ?
         RET	Z                       ; nope, quit
-        PUSH	BC
-        LD	BC,0DFCH
+
+; wait for head settle, before sector write operation
+
+        PUSH	BC                      ; store
+        LD	BC,0DFCH                ; timer =
 J$77B1:	DEC	BC
         LD	A,B
-        OR	C
-        JR	NZ,J$77B1
-        POP	BC
+        OR	C                       ; timer finished ?
+        JR	NZ,J$77B1               ; nope, wait
+        POP	BC                      ; restore
         RET
 
-;          Subroutine __________________________
+;          Subroutine wait for FDC command to finish
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.77B8:	LD	A,(D.7FB8)		; read command status
-        RRA                             ; busy ?
-        JR	C,C.77B8                ; yep, wait
+C.77B8:	LD	A,(D.7FB8)              ; read FDC status register
+        RRA                             ; FDC command finished ?
+        JR	C,C.77B8                ; nope, wait
         RET
 
-;          Subroutine __________________________
+;          Subroutine seek to cylinder 0
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C$77BF:	CALL	C.77B8
-        LD	A,01H
-        JR	J$77A0
+C$77BF:	CALL	C.77B8                  ; wait for FDC command to finish
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        JR	J$77A0                  ; execute seek command
 
-;          Subroutine __________________________
+;          Subroutine INIHRD (initialize hardware)
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
 INIHRD:	LD	A,0D0H                  ; FORCE INTERRUPT, no IRQ
         LD	(D.7FB8),A              ; execute FDC command
         EX	(SP),HL
-        EX	(SP),HL
+        EX	(SP),HL                 ; wait
         LD	A,1			; drive 0, side 0, motor off
-        CALL	C.77DC
+        CALL	C.77DC                  ; initialize FDD
         LD	A,2			; drive 1, side 0, motor off
-        CALL	C.77DC
+        CALL	C.77DC                  ; initialize FDD
 
-MTOFF:	XOR	A
-        LD	(D.7FBC),A		; deselect drive, side 0, motor off
+;          Subroutine MTOFF (disk drive motor off)
+;             Inputs  ________________________
+;             Outputs ________________________
+
+MTOFF:	XOR	A                       ; unselect drive, side 0, motor off
+        LD	(D.7FBC),A
         RET
 
-;          Subroutine __________________________
+;          Subroutine initialize FDD
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
 C.77DC:	LD	(D.7FBC),A		; select drive, side, motor
-        CALL	C.77B8
+        CALL	C.77B8                  ; wait for FDC command to finish
         LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
         LD	(D.7FB8),A		; execute FDC command
         EX	(SP),HL
-        EX	(SP),HL
-        LD	HL,0
-J$77EC:	LD	A,(D.7FB8)		; read command status
+        EX	(SP),HL                 ; wait
+        LD	HL,0                    ; timer = 65536
+J$77EC:	LD	A,(D.7FB8)              ; read FDC status register
         CPL
-        RRA				; busy ?
-        RET	C			; nope, quit
+        RRA				; FDC command finished ?
+        RET	C			; yep, quit
         DEC	HL
         LD	A,L
-        OR	H
-        JR	NZ,J$77EC
+        OR	H                       ; timer finished ?
+        JR	NZ,J$77EC               ; nope, wait
         RET
 
-DRIVES:	PUSH	BC
-        PUSH	AF
-        CALL	GETWRK
+;          Subroutine DRIVES (get number of drives)
+;             Inputs  ________________________
+;             Outputs ________________________
+
+DRIVES:	PUSH	BC                      ; store
+        PUSH	AF                      ; store phantom flag
+        CALL	GETWRK                  ; get pointer to driver work area
         LD	A,2			; drive 1, side 0, motor off
-        CALL	C.77DC
-        JR	C,J$7806		; commando finished, drive 1 is there
+        CALL	C.77DC                  ; initialize FDD
+        JR	C,J$7806		; ok, drive 1 is there
         INC	L			; 1 physical drive
-        DEFB	0CAH
+        DEFB	0CAH                    ; JP Z,xxxx: skip next instruction
 J$7806:	LD	L,2			; 2 physical drives
-        LD	(IX+9),L
+        LD	(IX+9),L                ; update number of physical drives
         XOR	A
-        LD	(D.7FBC),A		; deselect drive, side 0, motor off
-        POP	AF			; use panthom drives ?
-        JR	Z,J$7814		; nope, return physical drives
-        LD	L,2
-J$7814:	POP	BC
+        LD	(D.7FBC),A              ; unselect drive, side 0, motor off
+        POP	AF			; restore phantom flag
+        JR	Z,J$7814		; no phantom drives, return physical drives
+        LD	L,2                     ; number of drives = 2
+J$7814:	POP	BC                      ; restore
         RET
+
+;          Subroutine INIENV (initialize environment)
+;             Inputs  ________________________
+;             Outputs ________________________
 
 INIENV:	LD	A,1
-        LD	(RAWFLG),A		; verify on
-        CALL	GETWRK
+        LD	(RAWFLG),A		; read after write = on
+        CALL	GETWRK                  ; get pointer to driver work area
         XOR	A
-        LD	B,9
+        LD	B,MYSIZE-1              ; size of driver workarea, without physical drives
 J$7821:	LD	(HL),A
         INC	HL
-        DJNZ	J$7821
+        DJNZ	J$7821                  ; clear driver workarea
         LD	HL,I$782B
-        JP	SETINT
+        JP	SETINT                  ; install driver timer interrupt handler
 
-I$782B:	PUSH	AF                      ; store vdp status register
-        CALL	GETWRK
+; driver timer interrupt handler
+
+I$782B:	PUSH	AF                      ; store VDP status register
+        CALL	GETWRK                  ; get pointer to driver work area
         LD	A,(HL)
         AND	A                       ; motor off timer finished ?
         JR	Z,J.783E                ; yep, skip
@@ -776,90 +814,98 @@ I$782B:	PUSH	AF                      ; store vdp status register
         DEC	A
         LD	(HL),A                  ; update motor off timer
         JR	NZ,J.783E               ; not finished, skip
-        LD	(D.7FBC),A		; deselect drive, side 0, motor off
+        LD	(D.7FBC),A		; unselect drive, side 0, motor off
 J.783E:	INC	HL
         LD	A,(HL)
-        AND	A                       ; disk change timer drive 0 finished ?
+        AND	A                       ; disk changed timer drive 0 finished ?
         JR	Z,J$7844                ; yep, skip
-        DEC	(HL)                    ; update disk change timer drive 0
+        DEC	(HL)                    ; update disk changed timer drive 0
 J$7844:	INC	HL
         LD	A,(HL)
-        AND	A                       ; disk change timer drive 1 finished ?
+        AND	A                       ; disk changed timer drive 1 finished ?
         JR	Z,J$784A                ; yep, skip
-        DEC	(HL)                    ; update disk change timer drive 1
-J$784A:	POP	AF                      ; restore vdp status register
+        DEC	(HL)                    ; update disk changed timer drive 1
+J$784A:	POP	AF                      ; restore VDP status register
         JP	PRVINT                  ; next timer interrupt handler
 
+;          Subroutine DSKCHG
+;             Inputs  ________________________
+;             Outputs ________________________
+
 DSKCHG:	EI
-        PUSH	HL
-        PUSH	BC
-        PUSH	AF
-        CALL	GETWRK
-        POP	AF
-        POP	BC
-        POP	HL
-        AND	A
-        LD	B,(IX+2)                ; disk change timer drive 1
-        JR	NZ,J$7861
-        LD	B,(IX+1)                ; disk change timer drive 0
+        PUSH	HL                      ; store pointer to DPB
+        PUSH	BC                      ; store media descriptor
+        PUSH	AF                      ; store drive id
+        CALL	GETWRK                  ; get pointer to driver work area
+        POP	AF                      ; restore drive id
+        POP	BC                      ; restore media descriptor
+        POP	HL                      ; restore pointer to DPB
+        AND	A                       ; drive id 0 ?
+        LD	B,(IX+2)                ; disk changed timer drive 1
+        JR	NZ,J$7861               ; nope,
+        LD	B,(IX+1)                ; disk changed timer drive 0
 J$7861:	INC	B
-        DEC	B                       ; disk change timer finished ?
-        LD	B,1
-        RET	NZ                      ; nope, quit with unchanged
-        PUSH	BC
-        PUSH	HL
-        LD	DE,1
-        LD	HL,($SECBUF)
-        AND	A
-        CALL	DSKIO
-        JR	C,J.788B
-        LD	HL,($SECBUF)
-        LD	B,(HL)
-        POP	HL
-        PUSH	BC
-        CALL	GETDPB
+        DEC	B                       ; disk changed timer finished ?
+        LD	B,1                     ; DISK UNCHANGED / number of sectors = 1
+        RET	NZ                      ; nope, return DISK UNCHANGED
+        PUSH	BC                      ; store media descriptor
+        PUSH	HL                      ; store pointer to DPB
+        LD	DE,1                    ; sector number = 1 (1st FAT sector of 1st FAT)
+        LD	HL,($SECBUF)            ; sector buffer
+        AND	A                       ; operation = read
+        CALL	DSKIO                   ; disk operation
+        JR	C,J.788B                ; error, quit
+        LD	HL,($SECBUF)            ; transfer address = sector buffer
+        LD	B,(HL)                  ; new media descriptor (from disk)
+        POP	HL                      ; restore pointer to DPB
+        PUSH	BC                      ; store new media descriptor
+        CALL	GETDPB                  ; update DPB
         LD	A,12
-        JR	C,J.788B
-        POP	AF
-        POP	BC
-        CP	C
+        JR	C,J.788B                ; error, quit with OTHER error
+        POP	AF                      ; restore new media descriptor
+        POP	BC                      ; restore old media descriptor
+        CP	C                       ; same media descriptor ?
         SCF
-        CCF
+        CCF                             ; clear error flag
         LD	B,0FFH
-        RET	NZ
-        INC	B
+        RET	NZ                      ; nope, return DISK CHANGED
+        INC	B                       ; return DISK CHANGE UNKNOWN
         RET
 
 J.788B:	POP	DE
-        POP	DE
+        POP	DE                      ; clean up stack
         RET
 
-;          Subroutine __________________________
+;          Subroutine GETDPB
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
 GETDPB:	EI
         EX	DE,HL
-        INC	DE
+        INC	DE                      ; DPB+1 (skip drive id)
         LD	A,B
-        SUB	0F8H
-        RET	C
+        SUB	0F8H                    ; media descriptor supported ?
+        RET	C                       ; nope, quit with error
         LD	L,A
-        LD	H,00H
-        ADD	HL,HL
+        LD	H,0
+        ADD	HL,HL                   ; *2
         LD	C,L
         LD	B,H
         ADD	HL,HL
         ADD	HL,HL
-        ADD	HL,HL
-        ADD	HL,BC
-        LD	BC,I$7405
-        ADD	HL,BC
+        ADD	HL,HL                   ; *16
+        ADD	HL,BC                   ; *18
+        LD	BC,I$7405               ; table with DPBs
+        ADD	HL,BC                   ; to entry
         LD	BC,18
-        LDIR
+        LDIR                            ; update DPB
         RET
 
-CHOICE:	LD	HL,I$78AD
+;          Subroutine CHOICE
+;             Inputs  ________________________
+;             Outputs ________________________
+
+CHOICE:	LD	HL,I$78AD               ; format choice string
         RET
 
 I$78AD:	DEFB	13,10
@@ -870,91 +916,97 @@ I$78AD:	DEFB	13,10
         DEFB	13,10
         DEFB	0
 
-OEMSTA:	PUSH	HL
-        LD	DE,I$7935
-        CALL	C.791F
+;          Subroutine OEMSTA
+;             Inputs  ________________________
+;             Outputs ________________________
+
+OEMSTA:	PUSH	HL                      ; store BASIC pointer
+        LD	DE,I$7935               ; verify on
+        CALL	C.791F                  ; statement name found ?
         LD	E,1
-        JR	Z,J$7914
-        LD	DE,I$793F
-        CALL	C.791F
-        LD	E,0
-J$7912:	JR	NZ,J$791C
+        JR	Z,J$7914                ; yep, verify on
+        LD	DE,I$793F               ; verify off
+        CALL	C.791F                  ; statement name found ?
+        LD	E,0                     ; verify off
+	JR	NZ,J$791C               ; nope, quit with statement not recognized
 J$7914:	LD	C,2EH
-        CALL	BDOS
-J$7919:	XOR	A
-        POP	HL
+        CALL	BDOS                    ; update verify state
+J$7919:	XOR	A                       ; statement recognized
+        POP	HL                      ; restore BASIC pointer
         RET
 
-J$791C:	POP	HL
-        SCF
+J$791C:	POP	HL                      ; restore BASIC pointer
+        SCF                             ; statement not recognized
         RET
 
-;          Subroutine __________________________
+;          Subroutine statement name found ?
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
 C.791F:	LD	HL,PROCNM
 J$7922:	LD	A,(DE)
-        AND	A
-        JR	Z,J.792C
-        CP	(HL)
-        RET	NZ
+        AND	A                       ; end of statement name ?
+        JR	Z,J.792C                ; yep,
+        CP	(HL)                    ; equal ?
+        RET	NZ                      ; nope, quit with not found
         INC	HL
 J$7929:	INC	DE
-        JR	J$7922
+        JR	J$7922                  ; next
 
 J.792C:	LD	A,(HL)
-        AND	A
-        RET	Z
+        AND	A                       ; statement name also end in buffer ?
+        RET	Z                       ; yep, quit with found
         INC	HL
-        CP	" "
-        JR	Z,J.792C
-        RET
+        CP	" "                     ; space ?
+        JR	Z,J.792C                ; yep, ignore
+        RET                             ; quit with not found
 
 I$7935:	DEFB	"VERIFY ON",0
 I$793F:	DEFB	"VERIFY OFF",0
 
-;          Subroutine read/verify/write sectors via routine in $SECBUF
+;          Subroutine read/verify/write sectors via subroutine in sector buffer
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.794A:	PUSH	HL
-        PUSH	DE
-        PUSH	BC
+C.794A:	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags
+        PUSH	BC                      ; store number of sectors, cylinder
         LD	HL,I$79C8
-J$7950:	LD	DE,($SECBUF)
+	LD	DE,($SECBUF)
         LD	BC,S79C8
-        LDIR
-        LD	HL,I$7980
+        LDIR                            ; copy relocatable subroutine to sector buffer
+        LD	HL,I$7980               ; relocation table
 J.795C:	LD	E,(HL)
         INC	HL
-        LD	D,(HL)
+        LD	D,(HL)                  ; offset
         INC	HL
         LD	A,E
-        OR	D
-        JR	Z,J$7979
-        PUSH	HL
+        OR	D                       ; end of table ?
+        JR	Z,J$7979                ; yep, continue
+        PUSH	HL                      ; store pointer in table
         LD	HL,($SECBUF)
-        ADD	HL,DE
+        ADD	HL,DE                   ; absolute address
         INC	HL
-J$796A:	LD	C,(HL)
+	LD	C,(HL)
         INC	HL
-        LD	B,(HL)
+        LD	B,(HL)                  ; current relative address
         EX	DE,HL
         LD	HL,($SECBUF)
         ADD	HL,BC
-        EX	DE,HL
+        EX	DE,HL                   ; calculate absolute address
         LD	(HL),D
         DEC	HL
-        LD	(HL),E
-        POP	HL
-        JR	J.795C
+        LD	(HL),E                  ; update to absolute address
+        POP	HL                      ; restore pointer in table
+        JR	J.795C                  ; next
 
-J$7979:	POP	BC
-        POP	DE
+J$7979:	POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags
         LD	HL,($SECBUF)
-        EX	(SP),HL
+        EX	(SP),HL                 ; store sector buffer, restore transfer address
         RET
+
+; relocation table
 
 I$7980: DEFW    X0006
         DEFW    X0020
@@ -993,33 +1045,38 @@ I$7980: DEFW    X0006
         DEFW    X01CA
         DEFW    0
 
+; relocatable subroutine read/verify/write sectors
+
 I$79C8:
         .PHASE  0
 
-	PUSH	HL
-        PUSH	DE
-        PUSH	BC
-        CALL	GETSLT
-X0006:  LD	(X016D+1),A
+	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags
+        PUSH	BC                      ; store number of sectors, cylinder
+        CALL	GETSLT                  ; get slot id of disk controller
+X0006:  LD	(X016D+1),A             ; store slot id
         LD	H,HIGH 8000H
-        CALL	ENASLT
+        CALL	ENASLT                  ; enable disk controller on page 2
         EI
         LD	A,(RAMAD1)
         LD	H,HIGH 4000H
-        CALL	ENASLT
+        CALL	ENASLT                  ; enable DOS RAM on page 1
         EI
-        POP	BC
-        POP	DE
-        POP	HL
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags
+        POP	HL                      ; restore transfer address
 X001B:  DEC	HL
         LD	A,H
         ADD	A,HIGH SECLEN
-        INC	HL
-X0020:  JP	M,X015D
-        LD	E,11
+        INC	HL                      ; transfer address still on page 1 ?
+X0020:  JP	M,X015D                 ; nope, quit
+        LD	E,11                    ; retries = 11
         BIT	0,(IX+8)                ; write sector flag ?
-X0029:  JP	NZ,X00E4                ; yep,
-X002C:  CALL	X01DD
+X0029:  JP	NZ,X00E4                ; yep, write sector
+
+; read/verify sector
+
+X002C:  CALL	X01DD                   ; wait for FDC command to finish
         LD	A,80H			; READ SECTOR, single sector, no delay, no side compare
         BIT	6,D                     ; double sided media ?
         JR	Z,J.7A05                ; nope, no side compare
@@ -1027,111 +1084,117 @@ X002C:  CALL	X01DD
         BIT	2,D                     ; side 0 ?
         JR	Z,J.7A05                ; yep, compare side 0
         OR	08H                     ; compare side 1
-J.7A05:	PUSH	HL
-        PUSH	DE
-        PUSH	BC
-        LD	BC,D.BFBC
+J.7A05:	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags, retry counter
+        PUSH	BC                      ; store number of sectors, cylinder
+        LD	BC,D.BFBC               ; IRQ/DRQ status register
 X0043:  LD	DE,X00AE
-        PUSH	DE
+        PUSH	DE                      ; after this, return here
         CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
-        LD	(D.BFB8),A
-        LD	DE,0
+        LD	(D.BFB8),A              ; execute FDC command
+        LD	DE,0                    ; timer = 65536
         BIT	0,(IX+7)                ; verify flag ?
-        JR	NZ,J$7A49               ; yep,
-X0057:  LD	A,(BC)
-        ADD	A,A
-X0059:  JP	P,X0070
-        RET	C
-        DEC	E
-X005E:  JP	NZ,X0057
-        DEC	D
-X0062:  JP	NZ,X0057
-J$7A2D:	POP	BC
-        POP	BC
-        POP	DE
-        POP	HL
+        JR	NZ,J$7A49               ; yep, start verify
+X0057:  LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; DRQ ?
+X0059:  JP	P,X0070                 ; yep, start read sector
+        RET	C                       ; IRQ, quit
+        DEC	E                       ; timer finished ?
+X005E:  JP	NZ,X0057                ; nope, wait
+        DEC	D                       ; timer finished ?
+X0062:  JP	NZ,X0057                ; nope, wait
+J$7A2D:	POP	BC                      ; discard
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-X006D:  JP	X015A
+X006D:  JP	X015A                   ; quit with NOT READY error
 
-X0070:	LD	DE,D.BFBB
-X0073:  JP	X007C
+; read sector
+
+X0070:	LD	DE,D.BFBB               ; FDC data register
+X0073:  JP	X007C                   ; continue
 
 X0076:
-J$7A3E:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-X0079:  JP	M,X0076
-X007C:  LD	A,(DE)
-        LD	(HL),A
+J$7A3E:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+X0079:  JP	M,X0076                 ; no DRQ, wait
+X007C:  LD	A,(DE)                  ; read byte from FDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        JR	J$7A3E
+        JR	J$7A3E                  ; next byte
 
 X0081:
-J$7A49:	LD	A,(BC)
-        ADD	A,A
-X0083:  JP	P,X0091
-        RET	C
-        DEC	E
-X0088:  JP	NZ,X0081
-        DEC	D
-X008C:  JP	NZ,X0081
-        JR	J$7A2D
+J$7A49:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; DRQ ?
+X0083:  JP	P,X0091                 ; yep, start verify sector
+        RET	C                       ; IRQ, quit
+        DEC	E                       ; timer finished ?
+X0088:  JP	NZ,X0081                ; nope, wait
+        DEC	D                       ; timer finished ?
+X008C:  JP	NZ,X0081                ; nope, wait
+        JR	J$7A2D                  ; quit with NOT READY error
 
-X0091:	LD	DE,D.BFBB
-X0094:  JP	X009D
+; verify sector
+
+X0091:	LD	DE,D.BFBB               ; FDC data register
+X0094:  JP	X009D                   ; continue
 
 X0097:
-J$7A5F:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-X009A:  JP	M,X0097
-X009D:  LD	A,(DE)
-        CP	(HL)
+J$7A5F:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+X009A:  JP	M,X0097                 ; no DRQ, wait
+X009D:  LD	A,(DE)                  ; read byte from FDC
+        CP	(HL)                    ; compare with byte from transfer address
         INC	HL
-        JR	Z,J$7A5F
-        POP	BC
-        POP	BC
-        POP	DE
-        POP	HL
+        JR	Z,J$7A5F                ; verified ok, next byte
+        POP	BC                      ; discard
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
         LD	A,8
-        JR	J$7A91
+        JR	J$7A91                  ; quit with RECORD NOT FOUND error (BUG: should be DATA (CRC) or WRITE FAULT error)
 
-X00AE:	POP	BC
-        POP	DE
-        POP	HL
+X00AE:	POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-        LD	A,(D.BFB8)              ; read command status
+        LD	A,(D.BFB8)              ; read FDC status register
         AND	9CH                     ; ignore write protect, record type, DRQ, busy
-        JR	NZ,J$7A8E               ; error,
-        DEC	B
-X00BD:  JP	Z,X015D
-X00C0:  CALL	X017A
-X00C3:  JP	X001B
+        JR	NZ,J$7A8E               ; error, handle error
+        DEC	B                       ; finished all sectors ?
+X00BD:  JP	Z,X015D                 ; yep, quit
+X00C0:  CALL	X017A                   ; setup for next sector
+X00C3:  JP	X001B                   ; next sector
 
 X00C6:
-J$7A8E:	JP	M,X015A
-J$7A91:	PUSH	AF
-X00CA:  CALL	X01B7
-        POP	AF
-        DEC	E
-X00CF:  JP	NZ,X002C
-        LD	E,A
-        BIT	4,E
+J$7A8E:	JP	M,X015A                 ; FDD not ready, quit with NOT READY error
+J$7A91:	PUSH	AF                      ; store error status
+X00CA:  CALL	X01B7                   ; reseek to cylinder
+        POP	AF                      ; restore error status
+        DEC	E                       ; finished all retries ?
+X00CF:  JP	NZ,X002C                ; nope, next try
+        LD	E,A                     ; store error status
+        BIT	4,E                     ; record not found ?
         LD	A,8
-X00D7:  JP	NZ,X015C
-        BIT	3,E
+X00D7:  JP	NZ,X015C                ; yep, quit with RECORD NOT FOUND error
+        BIT	3,E                     ; crc error ?
         LD	A,4
-        JR	NZ,J.7B24
+        JR	NZ,J.7B24               ; yep, quit with DATA (CRC) error
         LD	A,12
-        JR	J.7B24
+        JR	J.7B24                  ; quit with OTHER error
+
+; write sector
 
 X00E4:
-J$7AAC:	CALL	X01DD
+J$7AAC:	CALL	X01DD                   ; wait for FDC command to finish
         LD	A,0A0H                  ; WRITE SECTOR, single sector, no delay, no side compare
         BIT	6,D                     ; double sided media ?
         JR	Z,J.7ABD                ; nope, no side compare
@@ -1139,204 +1202,228 @@ J$7AAC:	CALL	X01DD
         BIT	2,D                     ; side 0 ?
         JR	Z,J.7ABD                ; yep, compare side 0
         OR	08H                     ; compare side 1
-J.7ABD:	PUSH	HL
-        PUSH	DE
-        PUSH	BC
+J.7ABD:	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags, retry counter
+        PUSH	BC                      ; store number of sectors, cylinder
 X00F8:  LD	DE,X0114
-        PUSH	DE
+        PUSH	DE                      ; after this, return here
         CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
-        LD	(D.BFB8),A
-        LD	BC,D.BFBC
-        LD	DE,D.BFBB
+        LD	(D.BFB8),A              ; execute FDC command
+        LD	BC,D.BFBC               ; IRQ/DRQ status register
+        LD	DE,D.BFBB               ; FDC data register
 X0109:
-J$7AD1:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-X010C:  JP	M,X0109
-        LD	A,(HL)
-        LD	(DE),A
+J$7AD1:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+X010C:  JP	M,X0109                 ; no DRQ, wait
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to FDC
         INC	HL
-        JR	J$7AD1
+        JR	J$7AD1                  ; next byte
 
 X0114:	LD	B,6AH
 J$7ADE:	EX	(SP),HL
         EX	(SP),HL
-        DJNZ	J$7ADE
-        POP	BC
-        POP	DE
-        POP	HL
+        DJNZ	J$7ADE                  ; wait
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags, retry counter
+        POP	HL                      ; restore transfer address
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-        LD	A,(D.BFB8)              ; read command status
+        LD	A,(D.BFB8)              ; read FDC status register
         AND	0FCH                    ; ignore DRQ, busy
-        JR	NZ,J$7AF9               ; error,
-        DEC	B
-        JR	Z,J$7B25
-X012B:  CALL	X017A
-X012E:  JP	X001B
+        JR	NZ,J$7AF9               ; error, handle error
+        DEC	B                       ; finished all sectors ?
+        JR	Z,J$7B25                ; yep, quit
+X012B:  CALL	X017A                   ; setup for next sector
+X012E:  JP	X001B                   ; next sector
 
 X0131:
-J$7AF9:	JP	M,X015A
-        BIT	6,A
-        JR	NZ,J$7B1F
-        PUSH	AF
-X0139:  CALL	X01B7
-        POP	AF
-        DEC	E
-        JR	NZ,J$7AAC
-        LD	E,A
-        BIT	5,E
+J$7AF9:	JP	M,X015A                 ; FDD not ready, quit with NOT READY error
+        BIT	6,A                     ; write protect ?
+        JR	NZ,J$7B1F               ; yep, quit with WRITE PROTECT error
+        PUSH	AF                      ; store error status
+X0139:  CALL	X01B7                   ; reseek to cylinder
+        POP	AF                      ; restore error status
+        DEC	E                       ; finished all retries ?
+        JR	NZ,J$7AAC               ; nope, next try
+        LD	E,A                     ; store error status
+        BIT	5,E                     ; write fault ?
         LD	A,10
-        JR	NZ,J.7B24
-        BIT	4,E
+        JR	NZ,J.7B24               ; yep, quit with WRITE FAULT error
+        BIT	4,E                     ; record not found ?
         LD	A,8
-        JR	NZ,J.7B24
-        BIT	3,E
+        JR	NZ,J.7B24               ; yep, quit with RECORD NOT FOUND error
+        BIT	3,E                     ; crc error ?
         LD	A,4
-        JR	NZ,J.7B24
+        JR	NZ,J.7B24               ; yep, quit with DATA (CRC) error
         LD	A,12
-        JR	J.7B24
+        JR	J.7B24                  ; quit with OTHER error
 
 X0157:
-J$7B1F:	XOR	A
+J$7B1F:	XOR	A                       ; WRITE PROTECT error
         JR	J.7B24
 
 X015A:
-?.7B22:	LD	A,2
+?.7B22:	LD	A,2                     ; NOT READY error
 X015C:
-J.7B24:	SCF
+J.7B24:	SCF                             ; error flag
 X015D:
-J$7B25:	PUSH	HL
-        PUSH	DE
-        PUSH	BC
-        PUSH	AF
+J$7B25:	PUSH	HL                      ; store transfer address
+        PUSH	DE                      ; store media flags
+        PUSH	BC                      ; store number of sectors, cylinder
+        PUSH	AF                      ; store error
         LD	A,(RAMAD2)
         LD	H,HIGH 8000H
-        CALL	ENASLT
-        CALL	$DOSON
+        CALL	ENASLT                  ; enable DOS RAM on page 2
+        CALL	$DOSON                  ; enable DOS kernel on page 1
         EI
 X016D:  LD	A,0
         LD	H,HIGH 4000H
-        CALL	ENASLT
+        CALL	ENASLT                  ; enable disk controller on page 1
         EI
-        POP	AF
-        POP	BC
-        POP	DE
-        POP	HL
+        POP	AF                      ; restore error
+        POP	BC                      ; restore number of sectors, cylinder
+        POP	DE                      ; restore media flags
+        POP	HL                      ; restore transfer address
         RET
+
+;          Subroutine setup for next sector
+;             Inputs  ________________________
+;             Outputs ________________________
 
 X017A:
-?.7B42:	CALL	X01DD
+?.7B42:	CALL	X01DD                   ; wait for FDC command to finish
         INC	H
-        INC	H
-        LD	A,(D.BFBA)
-        INC	A
-        LD	(D.BFBA),A
-        BIT	7,D
-        JR	NZ,J$7B55
-        CP	9+1
-        RET	C
-J$7B55:	CP	8+1
-        RET	C
-        LD	A,1
-        LD	(D.BFBA),A
+        INC	H                       ; update transfer address
+        LD	A,(D.BFBA)              ; read FDC record register
+        INC	A                       ; next record
+        LD	(D.BFBA),A              ; update FDC record register
+        BIT	7,D                     ; 8 sector per track media ?
+        JR	NZ,J$7B55               ; yep,
+        CP	9+1                     ; record on track ?
+        RET	C                       ; yep, quit
+J$7B55:	CP	8+1                     ; record on track ?
+        RET	C                       ; yep, quit
+        LD	A,1                     ; record = 1
+        LD	(D.BFBA),A              ; update FDC record register
         BIT	6,D                     ; double sided media ?
-        JR	Z,J.7B6C                ; nope, next cylinder
-        BIT	2,D
-        JR	NZ,J.7B6C
-        SET	2,D
+        JR	Z,J.7B6C                ; nope, select next cylinder, side 0
+        BIT	2,D                     ; side = 1 ?
+        JR	NZ,J.7B6C               ; yep, select next cylinder, side 0
+        SET	2,D                     ; side = 1
         LD	A,D
-        LD	(D.BFBC),A
+        LD	(D.BFBC),A              ; update drive, side, motor
         RET
 
-J.7B6C:	RES	2,D
+J.7B6C:	RES	2,D                     ; side = 0
         LD	A,D
-        LD	(D.BFBC),A
-        INC	C
-X01AB:  CALL	X01DD
-        LD	A,51H
-        LD	(D.BFB8),A
+        LD	(D.BFBC),A              ; update drive, side, motor
+        INC	C                       ; next cylinder
+X01AB:  CALL	X01DD                   ; wait for FDC command to finish
+        LD	A,51H		        ; STEP-IN, update track register, no head load, no track verify, step rate = 1
+        LD	(D.BFB8),A              ; execute FDC command
         EX	(SP),HL
-        EX	(SP),HL
-        JR	J$7B92
+        EX	(SP),HL                 ; wait
+        JR	J$7B92                  ; execute seek command
 
-X01B7:	BIT	0,E
-        RET	NZ
-X01BA:  CALL	X01E4
-        LD	A,C
-        LD	(D.BFBB),A
+;          Subroutine reseek to cylinder
+;             Inputs  ________________________
+;             Outputs ________________________
+
+X01B7:	BIT	0,E                     ; even try ?
+        RET	NZ                      ; nope, quit
+X01BA:  CALL	X01E4                   ; seek to cylinder 0
+        LD	A,C                     ; cylinder
+        LD	(D.BFBB),A              ; update FDC data register
         EX	(SP),HL
+        EX	(SP),HL                 ; wait
+        LD	A,11H			; SEEK, no head load, no track verify, step rate = 1
+J$7B8D:	LD	(D.BFB8),A              ; execute FDC command
         EX	(SP),HL
-        LD	A,11H
-J$7B8D:	LD	(D.BFB8),A
-        EX	(SP),HL
-        EX	(SP),HL
+        EX	(SP),HL                 ; wait
+
+; execute seek command
 
 X01CA:
-J$7B92:	CALL	X01DD
+J$7B92:	CALL	X01DD                   ; wait for FDC command to finish
         BIT	0,(IX+8)                ; write sector flag ?
         RET	Z                       ; nope, quit
-        PUSH	BC
-        LD	BC,0DFCH
+
+; wait for head settle, before sector write operation
+
+        PUSH	BC                      ; store
+        LD	BC,0DFCH                ; timer =
 J$7B9E:	DEC	BC
         LD	A,B
-        OR	C
-        JR	NZ,J$7B9E
-        POP	BC
+        OR	C                       ; timer finished ?
+        JR	NZ,J$7B9E               ; nope wait
+        POP	BC                      ; restore
         RET
 
-X01DD:  LD	A,(D.BFB8)
-        RRA
-        JR	C,X01DD
+;          Subroutine wait for FDC command to finish
+;             Inputs  ________________________
+;             Outputs ________________________
+
+X01DD:  LD	A,(D.BFB8)              ; read FDC status register
+        RRA                             ; FDC command finished ?
+        JR	C,X01DD                 ; nope, wait
         RET
 
-X01E4:  CALL	X01DD
-        LD	A,01H
-        JR	J$7B8D
+;          Subroutine seek to cylinder 0
+;             Inputs  ________________________
+;             Outputs ________________________
+
+X01E4:  CALL	X01DD                   ; wait for FDC command to finish
+        LD	A,01H                   ; RESTORE, no head load, no track verify, step rate = 1
+        JR	J$7B8D                  ; execute seek command
 
         .DEPHASE
 
 S79C8   EQU     $-I$79C8
 
+;          Subroutine DSKFMT
+;             Inputs  ________________________
+;             Outputs ________________________
 
-DSKFMT:	PUSH	HL
-        POP	IY
-        DEC	A
-        LD	E,A
+DSKFMT:	PUSH	HL                      ; store start of format work area
+        POP	IY                      ; restore start of format work area
+        DEC	A                       ; format choice 0 based
+        LD	E,A                     ; store format choice
         LD	A,3
-        CP	E
+        CP	E                       ; format choice valid ?
         LD	A,12
-        RET	C
+        RET	C                       ; nope, quit with BAD PARAMETER error
         LD	A,B
-        CP	18H
+        CP	HIGH 12*SECLEN          ; size of format work area big enough ? (BUG: should be 12*SECLEN+32)
         LD	A,14
-        RET	C
+        RET	C                       ; nope, quit with NOT ENOUGH MEMORY error
         LD	A,D
-        AND	01H
-        LD	(IY+9),A
-        PUSH	HL
+        AND	01H                     ; ?? force drive id (BUG: should validate)
+        LD	(IY+9),A                ; store format drive id
+        PUSH	HL                      ; store start of format work area
         LD	BC,32
         ADD	HL,BC
         LD	(IY+5),L
-        LD	(IY+6),H
+        LD	(IY+6),H                ; store start of format data area
         LD	D,0
-        LD	B,5
-        LD	HL,I$7D01
+        LD	B,5                     ; bytes per entry = 5
+        LD	HL,I$7D01               ; table with format choice data
 J$7BDC:	ADD	HL,DE
         DJNZ	J$7BDC
-        POP	DE
+        POP	DE                      ; restore start of format work area
         LD	BC,5
-        LDIR
-        CALL	INIHRD
+        LDIR                            ; copy format choice data
+        CALL	INIHRD                  ; initialize disk controller hardware
         XOR	A
-        LD	(IX+4),A
-        LD	(IX+5),A
-        LD	A,(IY+9)
-        LD	DE,0
-        LD	BC,0*256+0FFH
-        CALL	C.769C                  ; prepare for disk i/o operation
-        RET	C
+        LD	(IX+4),A                ; ?? current cylinder drive 0 = 0 (BUG: falsely assumes that IX does point to driver workarea, eg GETWRK is missing)
+        LD	(IX+5),A                ; ?? current cylinder drive 1 = 0 (BUG: falsely assumes that IX does point to driver workarea, eg GETWRK is missing)
+        LD	A,(IY+9)                ; format drive id
+        LD	DE,0                    ; sector number = 0
+        LD	BC,0*256+0FFH           ; number of sectors = 0, media descriptor =
+        CALL	C.769C                  ; setup for disk operation
+        RET	C                       ; error, quit (BUG: OTHER error not translated to DSKFMT value)
         CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
         LD	E,2                     ; at index mark
@@ -1345,376 +1432,372 @@ J$7BDC:	ADD	HL,DE
         LD	E,0                     ; not at index mark
         CALL	C.7E67                  ; wait for index mark status
         RET	C                       ; time out, quit
-        LD	C,(IY+2)
-        LD	B,9
-        LD	DE,0
-J$7C14:	PUSH	DE
-        PUSH	BC
-        LD	A,(IY+9)
-        CALL	C.769C                  ; prepare for disk i/o operation
-        LD	A,6
-        JR	C,J$7C2E
-        LD	(IY+7),D
-        LD	L,(IY+5)
-        LD	H,(IY+6)
-        PUSH	HL
-        CALL	C.7D8D
-        POP	HL
-J$7C2E:	POP	BC
-        POP	DE
-        JR	NC,J$7C3C
-        PUSH	AF
-        LD	A,(IY+9)
-        LD	D,A
-        POP	AF
-        PUSH	DE
-        JP	J.74AD                  ; DSKIO finish
+        LD	C,(IY+2)                ; media descriptor
+        LD	B,9                     ; number of sectors = 9
+        LD	DE,0                    ; sector number = 0
 
-J$7C3C:	PUSH	DE
-        PUSH	BC
-        LD	A,D
-        OR	E
-        JR	Z,J.7C4D
-        PUSH	HL
-        LD	HL,27
-        SBC	HL,DE
-        POP	HL
-        JR	C,J.7C4D
-        DEC	DE
-        INC	B
-J.7C4D:	XOR	A
+J$7C14:	PUSH	DE                      ; store sector number
+        PUSH	BC                      ; store number of sectors, media descriptor
+        LD	A,(IY+9)                ; format drive id
+        CALL	C.769C                  ; setup for disk operation
+        LD	A,6
+        JR	C,J$7C2E                ; error, quit with SEEK error
+        LD	(IY+7),D                ; store media flags
+        LD	L,(IY+5)
+        LD	H,(IY+6)                ; start of format data area
+        PUSH	HL                      ; store start of format data area
+        CALL	C.7D8D                  ; format track
+        POP	HL                      ; restore start of format data area
+J$7C2E:	POP	BC                      ; restore number of sectors, media descriptor
+        POP	DE                      ; restore sector number
+        JR	NC,J$7C3C               ; no error,
+        PUSH	AF                      ; store error
         LD	A,(IY+9)
-        CALL	DSKIO
-        LD	A,4
-        POP	BC
-        POP	DE
-        RET	C
-        PUSH	HL
-        LD	HL,315
-        BIT	0,C
-        JR	Z,J$7C62
-        ADD	HL,HL
+        LD	D,A                     ; format drive id
+        POP	AF                      ; restore error
+        PUSH	DE                      ; store drive id
+        JP	J.74AD                  ; finish disk operation
+
+J$7C3C:	PUSH	DE                      ; store sector number
+        PUSH	BC                      ; store number of sectors, media descriptor
+        LD	A,D
+        OR	E                       ; track 0 ?
+        JR	Z,J.7C4D                ; yep, do 9 sectors
+        PUSH	HL                      ; store transfer address
+        LD	HL,27
+        SBC	HL,DE                   ; track > 3 ?
+        POP	HL                      ; restore transfer address
+        JR	C,J.7C4D                ; yep, do 9 sectors
+        DEC	DE                      ; sector number - 1
+        INC	B                       ; 10 sectors
+J.7C4D:	XOR	A                       ; operation = read
+        LD	A,(IY+9)                ; format drive id
+        CALL	DSKIO                   ; disk operation
+        LD	A,4                     ; DATA (CRC) error
+        POP	BC                      ; restore number of sectors, media descriptor
+        POP	DE                      ; restore sector number
+        RET	C                       ; error, quit
+        PUSH	HL                      ; store transfer address
+        LD	HL,315                  ; sector number cylinder 35
+        BIT	0,C                     ; single sided media ?
+        JR	Z,J$7C62                ; nope,
+        ADD	HL,HL                   ; sector number cylinder 35
 J$7C62:	AND	A
-        SBC	HL,DE
-        POP	HL
-        JR	NC,J$7C89
-        PUSH	DE
-        PUSH	BC
-        PUSH	HL
-        LD	B,1
-        LD	HL,7
-        BIT	0,C
-        JR	Z,J$7C77
-        LD	HL,16
+        SBC	HL,DE                   ; cylinder < 35 ?
+        POP	HL                      ; restore transfer address
+        JR	NC,J$7C89               ; yep,
+        PUSH	DE                      ; store sector number
+        PUSH	BC                      ; store number of sectors, media descriptor
+        PUSH	HL                      ; store transfer address
+        LD	B,1                     ; number of sectors = 1
+        LD	HL,9-2
+        BIT	0,C                     ; single sided media ?
+        JR	Z,J$7C77                ; yep,
+        LD	HL,18-2
 J$7C77:	AND	A
         EX	DE,HL
         SBC	HL,DE
-        EX	DE,HL
-        POP	HL
-        XOR	A
-        LD	A,(IY+9)
-        CALL	DSKIO
-        LD	A,4
-        POP	BC
-        POP	DE
-        RET	C
+        EX	DE,HL                   ; sector number = 
+        POP	HL                      ; restore transfer address
+        XOR	A                       ; operation = read
+        LD	A,(IY+9)                ; format drive id
+        CALL	DSKIO                   ; disk operation
+        LD	A,4                     ; DATA (CRC) error
+        POP	BC                      ; restore number of sectors, media descriptor
+        POP	DE                      ; restore sector number
+        RET	C                       ; error, quit
 J$7C89:	LD	H,0
-        LD	L,B
+        LD	L,B                     ; number of sectors per track
         ADD	HL,DE
-        EX	DE,HL
+        EX	DE,HL                   ; update sector number to next track
         LD	A,(IY+4)
-        SUB	D
-        JR	NZ,J$7C14
+        SUB	D                       ; finished all sectors ?
+        JR	NZ,J$7C14               ; nope, next track
         LD	A,(IY+3)
-        SUB	E
-        JP	NZ,J$7C14
+        SUB	E                       ; finished all sectors ?
+        JP	NZ,J$7C14               ; nope, next track
         LD	L,(IY+5)
-        LD	H,(IY+6)
-        PUSH	HL
+        LD	H,(IY+6)                ; start of format data area
+        PUSH	HL                      ; store start of format data area
         LD	BC,12*SECLEN
 J$7CA5:	LD	(HL),0
         INC	HL
         DEC	BC
         LD	A,B
         OR	C
-        JR	NZ,J$7CA5
+        JR	NZ,J$7CA5               ; clear format data area
         LD	L,(IY+0)
-        LD	H,(IY+1)
-        POP	DE
-        PUSH	DE
+        LD	H,(IY+1)                ; pointer to BPB
+        POP	DE                      ; restore start of format data area
+        PUSH	DE                      ; store start of format data area
         LD	BC,001EH
-        LDIR
+        LDIR                            ; copy BPB to boot sector
         LD	HL,I$7E82
         LD	BC,S7E82
-        LDIR
-        POP	HL
-        PUSH	HL
-        LD	A,(IY+2)
+        LDIR                            ; copy MSX boot loader to boot sector
+        POP	HL                      ; restore start of format data area
+        PUSH	HL                      ; store start of format data area
+        LD	A,(IY+2)                ; media descriptor
         INC	H
-        INC	H
-        LD	(HL),A
+        INC	H                       ; to 1st FAT sector of 1st FAT
+        LD	(HL),A                  ; 1st FAT entry = media descriptor
         INC	HL
-        DEC	(HL)
+        DEC	(HL)                    ; high nibble 1st FAT entry = 0FH, low nibble 2nd FAT entry = 0FH
         INC	HL
-        DEC	(HL)
+        DEC	(HL)                    ; 2nd FAT entry = FFxH
         INC	H
         INC	H
         INC	H
+        INC	H                       ; to sector of next FAT (assume 2 sector FAT)
+        CP	0F9H                    ; double sided, 80 tracks media ?
+        JR	NZ,J$7CD8               ; nope, 2 FAT sectors
         INC	H
-        CP	0F9H
-        JR	NZ,J$7CD8
-        INC	H
-        INC	H
-J$7CD8:	DEC	(HL)
+        INC	H                       ; to sector of next FAT
+J$7CD8:	DEC	(HL)                    ; 2nd FAT entry = FFxH
         DEC	HL
-        DEC	(HL)
+        DEC	(HL)                    ; high nibble 1st FAT entry = 0FH, low nibble 2nd FAT entry = 0FH
         DEC	HL
-        LD	(HL),A
-        POP	HL
-        PUSH	HL
-        LD	B,12
-        LD	C,A
-        LD	A,(IY+9)
-        LD	DE,0
-        SCF
-        CALL	DSKIO
-        POP	HL
-        RET	C
+        LD	(HL),A                  ; 1st FAT entry = media descriptor
+        POP	HL                      ; restore start of format data area
+        PUSH	HL                      ; store start of format data area
+        LD	B,12                    ; number of sectors = 12
+        LD	C,A                     ; media descriptor
+        LD	A,(IY+9)                ; format drive id
+        LD	DE,0                    ; sector number = 0
+        SCF                             ; operation = write
+        CALL	DSKIO                   ; disk operation
+        POP	HL                      ; restore start of format data area
+        RET	C                       ; error, quit (BUG: OTHER error not translated to DSKFMT value)
         LD	BC,7*SECLEN
-        ADD	HL,BC
-        LD	B,2
-        LD	C,(IY+2)
-        LD	DE,12
-        LD	A,(IY+9)
-        SCF
-        JP	DSKIO
+        ADD	HL,BC                   ; root directory sector for sure
+        LD	B,2                     ; number of sectors = 2
+        LD	C,(IY+2)                ; media descriptor
+        LD	DE,12                   ; sector number = 12
+        LD	A,(IY+9)                ; format drive id
+        SCF                             ; operation = write
+        JP	DSKIO                   ; disk operation and quit (BUG: OTHER error not translated to DSKFMT value)
 
-I$7D01:	DEFW	I$7D15
-        DEFB	0FCH
-        DEFW	0168H
+I$7D01:	DEFW	I$7D15                  ; pointer to BPB
+        DEFB	0FCH                    ; media descriptor
+        DEFW	1*40*9                  ; number of sectors
 
-        DEFW	I$7D33
-        DEFB	0FDH
-        DEFW	02D0H
+        DEFW	I$7D33                  ; pointer to BPB
+        DEFB	0FDH                    ; media descriptor
+        DEFW	2*40*9                  ; number of sectors
 
-        DEFW	I$7D51
-        DEFB	0F8H
-        DEFW	02D0H
+        DEFW	I$7D51                  ; pointer to BPB
+        DEFB	0F8H                    ; media descriptor
+        DEFW	1*80*9                  ; number of sectors
 
-        DEFW	I$7D6F
-        DEFB	0F9H
-        DEFW	05A0H
+        DEFW	I$7D6F                  ; pointer to BPB
+        DEFB	0F9H                    ; media descriptor
+        DEFW	2*80*9                  ; number of sectors
 
-I$7D15:	DEFB	0EBH
-        DEFB	0FEH
-        DEFB	090H
-        DEFB	"MSX_01  "
-        DEFW	512
-        DEFB	1
-        DEFW	1
-        DEFB	2
-        DEFW	64
-        DEFW	0168H
-        DEFB	0FCH
-        DEFW	2
-        DEFW	9
-        DEFW	1
-        DEFW	0
+I$7D15:	DEFB	0EBH,0FEH               ; x86, JMP +0100H
+        DEFB	090H                    ; x86, NOP
+        DEFB	"MSX_01  "              ; OEM identifier
+        DEFW	512                     ; number of bytes per sector
+        DEFB	1                       ; sectors per cluster
+        DEFW	1                       ; reserved sectors
+        DEFB	2                       ; number of FATs
+        DEFW	64                      ; number of root directory entries
+        DEFW	1*40*9                  ; number of sectors
+        DEFB	0FCH                    ; media descriptor
+        DEFW	2                       ; number of sectors per FAT
+        DEFW	9                       ; number of sectors per track
+        DEFW	1                       ; number of heads
+        DEFW	0                       ; number of hidden sectors
 
-I$7D33:	DEFB	0EBH
-        DEFB	0FEH
-        DEFB	090H
-        DEFB	"MSX_02  "
-        DEFW	512
-        DEFB	2
-        DEFW	1
-        DEFB	2
-        DEFW	112
-        DEFW	02D0H
-        DEFB	0FDH
-        DEFW	2
-        DEFW	9
-        DEFW	2
-        DEFW	0
+I$7D33:	DEFB	0EBH,0FEH               ; x86, JMP +0100H
+        DEFB	090H                    ; x86, NOP
+        DEFB	"MSX_02  "              ; OEM identifier
+        DEFW	512                     ; number of bytes per sector
+        DEFB	2                       ; sectors per cluster
+        DEFW	1                       ; reserved sectors
+        DEFB	2                       ; number of FATs
+        DEFW	112                     ; number of root directory entries
+        DEFW	2*40*9                  ; number of sectors
+        DEFB	0FDH                    ; media descriptor
+        DEFW	2                       ; number of sectors per FAT
+        DEFW	9                       ; number of sectors per track
+        DEFW	2                       ; number of heads
+        DEFW	0                       ; number of hidden sectors
 
-I$7D51:	DEFB	0EBH
-        DEFB	0FEH
-        DEFB	090H
-        DEFB	"MSX_03  "
-        DEFW	512
-        DEFB	2
-        DEFW	1
-        DEFB	2
-        DEFW	112
-        DEFW	02D0H
-        DEFB	0F8H
-        DEFW	2
-        DEFW	9
-        DEFW	1
-        DEFW	0
+I$7D51:	DEFB	0EBH,0FEH               ; x86, JMP +0100H
+        DEFB	090H                    ; x86, NOP
+        DEFB	"MSX_03  "              ; OEM identifier
+        DEFW	512                     ; number of bytes per sector
+        DEFB	2                       ; sectors per cluster
+        DEFW	1                       ; reserved sectors
+        DEFB	2                       ; number of FATs
+        DEFW	112                     ; number of root directory entries
+        DEFW	1*80*9                  ; number of sectors
+        DEFB	0F8H                    ; media descriptor
+        DEFW	2                       ; number of sectors per FAT
+        DEFW	9                       ; number of sectors per track
+        DEFW	1                       ; number of heads
+        DEFW	0                       ; number of hidden sectors
 
-I$7D6F:	DEFB	0EBH
-        DEFB	0FEH
-        DEFB	090H
-        DEFB	"MSX_04  "
-        DEFW	512
-        DEFB	2
-        DEFW	1
-        DEFB	2
-        DEFW	112
-        DEFW	05A0H
-        DEFB	0F9H
-        DEFW	3
-        DEFW	9
-        DEFW	2
-        DEFW	0
+I$7D6F:	DEFB	0EBH,0FEH               ; x86, JMP +0100H
+        DEFB	090H                    ; x86, NOP
+        DEFB	"MSX_04  "              ; OEM identifier
+        DEFW	512                     ; number of bytes per sector
+        DEFB	2                       ; sectors per cluster
+        DEFW	1                       ; reserved sectors
+        DEFB	2                       ; number of FATs
+        DEFW	112                     ; number of root directory entries
+        DEFW	2*80*9                  ; number of sectors
+        DEFB	0F9H                    ; media descriptor
+        DEFW	3                       ; number of sectors per FAT
+        DEFW	9                       ; number of sectors per track
+        DEFW	2                       ; number of heads
+        DEFW	0                       ; number of hidden sectors
 
-;          Subroutine __________________________
+;          Subroutine format track
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.7D8D:	LD	D,1
-        LD	A,4EH
+C.7D8D:	LD	D,1                     ; record = 1
+        LD	A,4EH                   ; GAP byte
         LD	B,80
-        CALL	C.7E7D
-        CALL	C.7E7A
-        LD	A,0F6H
+        CALL	C.7E7D                  ; generate format data
+        CALL	C.7E7A                  ; generate pre sync format data
+        LD	A,0F6H                  ; index sync
         LD	B,3
-        CALL	C.7E7D
-        LD	(HL),0FCH
+        CALL	C.7E7D                  ; generate format data
+        LD	(HL),0FCH               ; index address mark (IAM)
         INC	HL
-        LD	A,4EH
+        LD	A,4EH                   ; GAP data
         LD	B,50
-        CALL	C.7E7D
-J$7DAA:	CALL	C.7E7A
-        LD	A,0F5H
+        CALL	C.7E7D                  ; generate format data
+J$7DAA:	CALL	C.7E7A                  ; generate pre sync format data
+        LD	A,0F5H                  ; data mark sync
         LD	B,3
-        CALL	C.7E7D
-        LD	(HL),0FEH
+        CALL	C.7E7D                  ; generate format data
+        LD	(HL),0FEH               ; id address mark (IDAM)
         INC	HL
-        CALL	C.77B8
-        LD	A,(D.7FB9)
-        LD	(HL),A
+        CALL	C.77B8                  ; wait for FDC command to finish
+        LD	A,(D.7FB9)              ; read FDC cylinder register
+        LD	(HL),A                  ; cylinder
         INC	HL
-        LD	A,(IY+7)
-        AND	04H
+        LD	A,(IY+7)                ; media flags
+        AND	04H                     ; side
         RRCA
         RRCA
-        LD	(HL),A
+        LD	(HL),A                  ; side
         INC	HL
-        LD	(HL),D
+        LD	(HL),D                  ; record
         INC	HL
-        LD	(HL),2
+        LD	(HL),2                  ; record size id (512 bytes)
         INC	HL
-        LD	(HL),0F7H
+        LD	(HL),0F7H               ; generate CRC16
         INC	HL
-        LD	A,4EH
+        LD	A,4EH                   ; GAP data
         LD	B,22
-        CALL	C.7E7D
-        CALL	C.7E7A
-        LD	A,0F5H
+        CALL	C.7E7D                  ; generate format data
+        CALL	C.7E7A                  ; generate pre sync format data
+        LD	A,0F5H                  ; data mark sync
         LD	B,3
-        CALL	C.7E7D
-        LD	(HL),0FBH
+        CALL	C.7E7D                  ; generate format data
+        LD	(HL),0FBH               ; data address mark (DAM)
         INC	HL
         LD	BC,SECLEN
-J$7DE7:	LD	(HL),40H
+J$7DE7:	LD	(HL),40H                ; default sector data
         INC	HL
         DEC	BC
         LD	A,B
         OR	C
         JR	NZ,J$7DE7
-        LD	(HL),0F7H
+        LD	(HL),0F7H               ; generate CRC16
         INC	HL
         LD	B,84
-        LD	A,4EH
-        CALL	C.7E7D
+        LD	A,4EH                   ; GAP data
+        CALL	C.7E7D                  ; generate format data
         INC	D
         LD	A,9
-        CP	D
-        JR	NC,J$7DAA
-        LD	(HL),0FFH
-        LD	(IY+8),5
-J$7E05:	CALL	C.77B8
+        CP	D                       ; finsihed all record ?
+        JR	NC,J$7DAA               ; nope, next record
+        LD	(HL),0FFH               ; end marker format data
+        LD	(IY+8),5                ; retries = 5
+J$7E05:	CALL	C.77B8                  ; wait for FDC command to finish
         LD	HL,I$7E3E
-        PUSH	HL
+        PUSH	HL                      ; after this, return here
         LD	L,(IY+5)
-        LD	H,(IY+6)
+        LD	H,(IY+6)                ; start of format data area
         CALL	DISINT                  ; EXTBIO: broadcast interrupts disabled
         DI
-        LD	BC,D.7FBC
-        LD	DE,D.7FBB
+        LD	BC,D.7FBC               ; IRQ/DRQ status register
+        LD	DE,D.7FBB               ; FDC data register
         LD	A,0F4H                  ; WRITE TRACK, 15 ms delay
         LD	(D.7FB8),A		; execute FDC command
 J$7E21:	LD	A,(HL)
-        INC	A
-        JP	Z,J.7E32
-J$7E26:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-        JP	M,J$7E26
-        LD	A,(HL)
-        LD	(DE),A
+        INC	A                       ; end of format data ?
+        JP	Z,J.7E32                ; yep,
+J$7E26:	LD	A,(BC)                  ; IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+        JP	M,J$7E26                ; no DRQ, wait
+        LD	A,(HL)                  ; read byte from format data
+        LD	(DE),A                  ; write byte to FDC
         INC	HL
-        JP	J$7E21
+        JP	J$7E21                  ; next byte
 
-J.7E32:	LD	A,(BC)
-        ADD	A,A
-        RET	C
-        JP	M,J.7E32
-        LD	A,4EH
-        LD	(DE),A
-        JP	J.7E32
+J.7E32:	LD	A,(BC)                  ; read IRQ/DRQ status register
+        ADD	A,A                     ; IRQ ?
+        RET	C                       ; yep, quit
+        JP	M,J.7E32                ; no DRQ, wait
+        LD	A,4EH                   ; GAP data
+        LD	(DE),A                  ; write byte to FDC
+        JP	J.7E32                  ; next
 
-I$7E3E:	LD	A,(D.7FB8)		; read command status
+I$7E3E:	LD	A,(D.7FB8)              ; read FDC status register
         AND	7CH                     ; ignore not ready, DRQ, busy
-        PUSH	AF
-        JR	NZ,J$7E4A
+        PUSH	AF                      ; store error state
+        JR	NZ,J$7E4A               ; error, handle error
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-J$7E4A:	POP	AF
-        RET	Z
-        LD	B,A
-        BIT	6,B
-        LD	A,00H
-        JR	NZ,J$7E55
-        LD	A,10H
-J$7E55:	DEC	(IY+8)
-        JR	NZ,J$7E05
-J$7E5A:	PUSH	AF
+J$7E4A:	POP	AF                      ; restore error state
+        RET	Z                       ; no error, quit
+        LD	B,A                     ; store error state
+        BIT	6,B                     ; write protect ?
+        LD	A,0
+        JR	NZ,J$7E55               ; yep, WRITE PROTECT error
+        LD	A,16                    ; OTHER error
+J$7E55:	DEC	(IY+8)                  ; finished all retries ?
+        JR	NZ,J$7E05               ; nope, next try
+J$7E5A:	PUSH	AF                      ; store error
         EI
         CALL	ENAINT                  ; EXTBIO: broadcast interrupts enabled
-        POP	AF
+        POP	AF                      ; restore error
         LD	HL,D.7FBC
         LD	(HL),0			; deselect drive, side 0, motor off
         SCF
         RET
 
-
-;          Subroutine __________________________
+;          Subroutine wait for index mark status
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
-C.7E67:	LD	BC,65535
-J$7E6A:	LD	A,(D.7FB8)		; read command status
+C.7E67:	LD	BC,65535                ; timer = 66536
+J$7E6A:	LD	A,(D.7FB8)              ; read FDC status register
         AND	02H                     ; index mark
-        CP	E
-        RET	Z
+        CP	E                       ; correct state ?
+        RET	Z                       ; yep, quit
         DEC	BC
         LD	A,B
-        OR	C
-        JR	NZ,J$7E6A
+        OR	C                       ; timer finished ?
+        JR	NZ,J$7E6A               ; nope, wait
         LD	A,2
-        JR	J$7E5A
+        JR	J$7E5A                  ; quit with NOT READY error
 
-;          Subroutine __________________________
+;          Subroutine generate pre sync format data
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
 C.7E7A:	XOR	A
         LD	B,12
 
-;          Subroutine __________________________
+;          Subroutine generate format data
 ;             Inputs  ________________________
 ;             Outputs ________________________
 
@@ -1722,6 +1805,8 @@ C.7E7D:	LD	(HL),A
         INC	HL
         DJNZ	C.7E7D
         RET
+
+; MSX boot loader
 
 I$7E82:
         .PHASE	0C01EH

@@ -144,7 +144,7 @@ J6F24:  CP      ":"                     ; device seperator ?
 J6F2E:  LD      E,D
         POP     HL
         XOR     A                       ; Zx set
-        LD      A,0FFH                  ; device code for CAS
+        LD      A,0FFH                  ; device id = CAS
         CALL    H.NODE                  ; hook device name parser: no device specified
         RET
 
@@ -176,13 +176,13 @@ J6F4A:  CALL    MAKUPL                  ; get char uppercase
 J6F59:  LD      A,(DE)
         OR      A                       ; name in table also ends ?
         JP      P,J6F63                 ; nope, this is not it!
-        POP     HL                      ; yep, A=device code
+        POP     HL                      ; yep, A = device id
         POP     HL
         POP     DE
         OR      A                       ; Zx reset
         RET
 
-J6F63:  OR      A                       ; already at device code ?
+J6F63:  OR      A                       ; already at device id ?
         JP      M,J6F59                 ; yep, found device!
 J6F67:  LD      A,(DE)
         ADD     A,A
@@ -208,19 +208,19 @@ I6F87:  DEFW    C71C7                   ; CAS jumptable
         DEFW    C7182                   ; GRP jumptable
 
 ;       Subroutine      i/o function dispatcher
-;       Inputs          A = function, HL = i/o channel pointer
+;       Inputs          A = function, E = file mode, HL = pointer to I/O channel
 ;       Outputs         ________________________
 
 GENDSP:
 C6F8F:  CALL    H.GEND
-        PUSH    HL
-        PUSH    DE
-        PUSH    AF
+        PUSH    HL                      ; store pointer to I/O channel
+        PUSH    DE                      ; store file mode
+        PUSH    AF                      ; store function
         LD      DE,4
         ADD     HL,DE
-        LD      A,(HL)			; device code
-        CP      0FCH                    ; i/o channel device a internal device ?
-        JP      C,EXTDFN                ; nope, start i/o function in expansion ROM
+        LD      A,(HL)			; device id
+        CP      0FCH                    ; internal BASIC device ?
+        JP      C,EXTDFN                ; nope, execute i/o function in expansion ROM
         LD      A,0FFH
         SUB     (HL)
         ADD     A,A
@@ -230,16 +230,16 @@ C6F8F:  CALL    H.GEND
         LD      E,(HL)
         INC     HL
         LD      D,(HL)
-        POP     AF                      ; functioncode
+        POP     AF                      ; restore function
         LD      L,A
         LD      H,0
         ADD     HL,DE
         LD      E,(HL)
         INC     HL
-        LD      D,(HL)
+        LD      D,(HL)                  ; address device function handler
         EX      DE,HL
-        POP     DE                      ; file mode
-        EX      (SP),HL                 ; i/o channel control block
+        POP     DE                      ; restore file mode
+        EX      (SP),HL                 ; store device function handler, restore pointer to I/O channel
         RET
 
 ;       Subroutine      CSAVE statement
@@ -585,8 +585,8 @@ C71A2:  DEFW    J71B6                   ; open, check if output/append and open
 J71B6:  CALL    C72CD                   ; bad filename error if in random i/o mode
         CP      1			; sequential input mode ?
         JP      Z,DERNMF                ; yep, bad filename error
-J71BE:  LD      (PTRFIL),HL             ; redirect interpreter input/output device to i/o channel
-        LD      (HL),E			; update i/o channel file mode
+J71BE:  LD      (PTRFIL),HL             ; update BASIC interpreter I/O channel
+        LD      (HL),E			; update I/O channel file mode
 J71C2:  RET
 
 ;       Subroutine      sequential output (CRT device)
@@ -610,7 +610,7 @@ C71C7:  DEFW    C71DB                   ; open,
         DEFW    J727C                   ; backup
 
 ;       Subroutine      open (CAS device)
-;       Inputs          HL = i/o channel pointer, E = file mode
+;       Inputs          HL = I/O channel pointer, E = file mode
 ;       Outputs         ________________________
 
 C71DB:  push    hl                      ; store pointer to channel
@@ -632,27 +632,27 @@ C71DB:  push    hl                      ; store pointer to channel
         call    A7125			; write file header to cassete
 A71F7:  pop     de                      ; restore file mode
         pop     hl                      ; restore pointer to channel
-        jr      J71BE                   ; redir interpreter input/output to i/o channel, update file mode
+        jr      J71BE                   ; redir interpreter input/output to I/O channel, update file mode
 
 ; sequential input mode
 
 A71FB:  ld      c,0EAH			; header type = ASCII file
         call    A70B8			; read correct file header from cassete
         call    TAPIOF			; stop tape for input
-        jr      A71F7                   ; restore, redir interpreter input/output to i/o channel, update file mode
+        jr      A71F7                   ; restore, redir interpreter input/output to I/O channel, update file mode
 
 ;       Subroutine      close (CAS device)
-;       Inputs          HL = i/o channel pointer
+;       Inputs          HL = I/O channel pointer
 ;       Outputs         ________________________
 
 J7205:  ld      a,(hl)
         cp      1			; sequential input mode ?
         jr      z,A7225			; yep, clear saved input and quit
         ld      a,01AH                  ; EOF
-        push    hl                      ; store pointer to i/o channel
-        call    A728B			; put in i/o channel buffer
+        push    hl                      ; store pointer to I/O channel
+        call    A728B			; put in I/O channel buffer
         call    z,A722F			; buffer full, write buffer to tape
-        pop     hl                      ; restore pointer to i/o channel
+        pop     hl                      ; restore pointer to I/O channel
         call    A7281                   ; get current position in channel buffer, current position = 0
         jr      z,A7225                 ; buffer is empty (EOF already written), clear saved input and quit
         push    hl                      ; store pointer to channel buffer
@@ -668,11 +668,11 @@ A7225:  xor     a
         ret
 
 ;       Subroutine      sequential output (CAS device)
-;       Inputs          HL = i/o channel pointer, C = character
+;       Inputs          HL = I/O channel pointer, C = character
 ;       Outputs         ________________________
 
 J722A:  ld      a,c
-        call    A728B			; put in i/o channel buffer
+        call    A728B			; put in I/O channel buffer
         ret     nz			; buffer not full, quit
 A722F:  xor     a
         call    C72F8			; start tape for output
@@ -684,7 +684,7 @@ A7235:  ld      a,(hl)
         jp      TAPOOF                  ; stop tape for output and quit
 
 ;       Subroutine      sequential input (CAS device)
-;       Inputs          HL = i/o channel pointer
+;       Inputs          HL = I/O channel pointer
 ;       Outputs         A = character, Cx set if EOF
 
 C723F:  ex      de,hl                   ; store pointer to channel
@@ -717,7 +717,7 @@ A7260:  ld      c,a
         ret                             ; return with Cx set
 
 ;       Subroutine      eof (CAS device)
-;       Inputs          HL = i/o channel pointer
+;       Inputs          HL = I/O channel pointer
 ;       Outputs         ________________________
 
 J726D:  call    C723F                   ; sequential input (CAS device)
@@ -729,7 +729,7 @@ J726D:  call    C723F                   ; sequential input (CAS device)
         jp      CONIA                   ; convert signed byte to integer and store in DAC
 
 ;       Subroutine      backup (CAS device)
-;       Inputs          HL = i/o channel pointer, C = character
+;       Inputs          HL = I/O channel pointer, C = character
 ;       Outputs         ________________________
 
 J727C:  ld      hl,CASPRV
@@ -737,7 +737,7 @@ J727C:  ld      hl,CASPRV
         ret
 
 ;       Subroutine      get current position in channel buffer, current position = 0
-;       Inputs          HL = i/o channel pointer
+;       Inputs          HL = I/O channel pointer
 ;       Outputs         A = C = current position, Zx set if empty buffer
 
 A7281:  ld      bc,6
@@ -747,7 +747,7 @@ A7281:  ld      bc,6
         ld      (hl),0                  ; update current position = 0
         jr      A72A1                   ; return pointer to channel buffer
 
-;       Subroutine      put in i/o channel buffer
+;       Subroutine      put in I/O channel buffer
 ;       Inputs          A = character
 ;       Outputs         ________________________
 
@@ -767,7 +767,7 @@ A728B:  ld      e,a                     ; store character
         ret
 
 ;       Subroutine      increase current position in channel buffer
-;       Inputs          HL = i/o channel pointer
+;       Inputs          HL = I/O channel pointer
 ;       Outputs         A = previous position, Zx set if buffer was empty
 
 A729B:  ld      bc,6

@@ -52,52 +52,65 @@ D.FFFF  equ     0FFFFH
         
         defs    0016FH-$,0
 
-C016F:  CALL    C01AD
-        JR      NZ,A01C6
-        PUSH    HL
-        CALL    C0199
-        EX      (SP),HL
-        CALL    C7FBE
-        JR      J018D
+; RDSLT, handle expanded slot (with fix)
 
-C017E:  CALL    C01AD
-        JP      NZ,A01E1
-        POP     DE
-        PUSH    HL
-        CALL    C0199
-        EX      (SP),HL
-        CALL    C7FC4
-J018D:  EX      (SP),HL
-        PUSH    AF
+C016F:  CALL    C01AD                   ; slot = primairy slot 0, page = 0 ?
+        JR      NZ,A01C6                ; nope, use normal method
+        PUSH    HL                      ; store address
+        CALL    C0199                   ; enable BASIC ROM in page 1
+        EX      (SP),HL                 ; store orginal primairy slot register, orginal secundairy slot register, restore address
+        CALL    C7FBE                   ; read from primairy slot 0
+        JR      J018D                   ; restore slot registers
+
+; WRSLT, handle expanded slot (with fix)
+
+C017E:  CALL    C01AD                   ; slot = primairy slot 0, page = 0 ?
+        JP      NZ,A01E1                ; nope, use normal method
+        POP     DE                      ; restore byte
+        PUSH    HL                      ; store address
+        CALL    C0199                   ; enable BASIC ROM in page 1
+        EX      (SP),HL                 ; store orginal primairy slot register, orginal secundairy slot register, restore address
+        CALL    C7FC4                   ; write to primairy slot 0
+J018D:  EX      (SP),HL                 ; store address, restore orginal primairy slot register, orginal secundairy slot register
+        PUSH    AF                      ; store byte
         LD      A,L
-        OUT     (0A8H),A
+        OUT     (0A8H),A                ; restore primairy slot register
         LD      A,H
-        LD      (D.FFFF),A
-        POP     AF
-        POP     HL
+        LD      (D.FFFF),A              ; restore secundairy slot register
+        POP     AF                      ; restore byte
+        POP     HL                      ; restore address
         RET
+
+;       Subroutine      enable BASIC ROM in page 1
+;       Inputs          ________________________
+;       Outputs         ________________________
 
 C0199:  PUSH    AF
         LD      A,(D.FFFF)
         CPL
-        LD      H,A
-        AND     0F3H
+        LD      H,A                     ; store current secundairy slot register
+        AND     0F3H                    ; page 1 = secundairy slot 0
         LD      (D.FFFF),A
         IN      A,(0A8H)
-        LD      L,A
-        AND     0F3H
+        LD      L,A                     ; store current primairy slot register
+        AND     0F3H                    ; page 1 = primairy slot 0
         OUT     (0A8H),A
         POP     AF
         RET
 
+;       Subroutine      slot = primairy slot 0, page = 0 ?
+;       Inputs          ________________________
+;       Outputs         ________________________
+
 C01AD:  INC     D
-        DEC     D
-        RET     NZ
-        LD      B,A
+        DEC     D                       ; update primairy slot mask = primairy slot 0 ?
+        RET     NZ                      ; nope, quit
+        LD      B,A                     ; store slot id
         LD      A,E
-        CP      3
-        LD      A,B
+        CP      00000011b               ; select page mask = page 0 ?
+        LD      A,B                     ; restore slot id
         RET
+
         ENDIF
 
 ;       Subroutine      RDSLT
@@ -105,70 +118,70 @@ C01AD:  INC     D
 ;       Outputs         ________________________
 
 RDSLT:
-A01B6:  call    A027E                   ; calculate masks
+A01B6:  call    A027E                   ; calculate slot masks
 
         IF	SLOTFIX EQ 1
-        jp      m,C016F
+        jp      m,C016F                 ; expanded slot, handle (with fix)
         ELSE
         jp      m,A01C6                 ; expanded slot, handle
         ENDIF
 
         in      a,(0A8H)
-        ld      d,a
+        ld      d,a                     ; store primairy slot register
         and     c                       ; clear slot of page
-        or      b                       ; set new slot
+        or      b                       ; update slot of page
         call    RDPRIM                  ; read byte
-        ld      a,e
+        ld      a,e                     ; byte
         ret
-;
-A01C6:  push    hl
+
+A01C6:  push    hl                      ; store address
         call    A02A3                   ; store and change secundairy slot register
-        ex      (sp),hl
-        push    bc
+        ex      (sp),hl                 ; store orginal secundairy slot register, restore address
+        push    bc                      ; store primairy slot register
         call    A01B6                   ; do a RDSLT for primary slot
-        jr      A01EC
+        jr      A01EC                   ; restore secundairy slot register
 
 ;       Subroutine      WRSLT
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 WRSLT:
-A01D1:  push    de
-        call    A027E                   ; calculate masks
+A01D1:  push    de                      ; store byte
+        call    A027E                   ; calculate slot masks
 
         IF	SLOTFIX EQ 1
-        jp      m,C017E
+        jp      m,C017E                 ; expanded slot, handle (with fix)
         ELSE
         jp      m,A01E1                 ; expanded slot, handle
         ENDIF
 
-        pop     de
+        pop     de                      ; restore byte
         in      a,(0A8H)
-        ld      d,a
+        ld      d,a                     ; store primairy slot register
         and     c                       ; clear slot of page
-        or      b                       ; set new slot
+        or      b                       ; update slot of page
         jp      WRPRIM                  ; write byte
-;
-A01E1:  ex      (sp),hl
-        push    hl
+
+A01E1:  ex      (sp),hl                 ; store address, restore byte
+        push    hl                      ; store byte
         call    A02A3                   ; store and change secundairy slot register
-        pop     de
-        ex      (sp),hl
-        push    bc
+        pop     de                      ; restore byte
+        ex      (sp),hl                 ; store orginal secundairy slot register, restore address
+        push    bc                      ; store primairy slot register
         call    A01D1                   ; do a WRSLT for primairy slot
-A01EC:  pop     bc
-        ex      (sp),hl
-        push    af
-        ld      a,b
-        and     03FH
-        or      c                       ; slot of sec. slotreg
-        out     (0A8H),a
-        ld      a,l
-        ld      (D.FFFF),a              ; restore secundairy slot register
-        ld      a,b
-        out     (0A8H),a                ; restore prim. slotreg
-        pop     af
-        pop     hl
+A01EC:  pop     bc                      ; restore primairy slot register
+        ex      (sp),hl                 ; store address, restore orginal secundairy slot register
+        push    af                      ; store byte
+        ld      a,b                     ; primairy slot register
+        and     00111111b               ; clear slot of page 3
+        or      c                       ; update slot of page 3
+        out     (0A8H),a                ;
+        ld      a,l                     ; orginal secundairy slot register
+        ld      (D.FFFF),a              ; update secundairy slot register
+        ld      a,b                     ; orginal primairy slot register
+        out     (0A8H),a                ; update primairy slot register
+        pop     af                      ; restore byte
+        pop     hl                      ; restore address
         ret
 
 ;       Subroutine      CALBAS
@@ -176,7 +189,7 @@ A01EC:  pop     bc
 ;       Outputs         ________________________
 
 CALBAS:
-A01FF:  ld      iy,(EXPTBL+0-1)         ; slotid mainrom
+A01FF:  ld      iy,(EXPTBL+0-1)         ; slot id BIOS ROM
         jr      A0217                   ; CALSLT
 
 ;       Subroutine      CALLF
@@ -184,75 +197,75 @@ A01FF:  ld      iy,(EXPTBL+0-1)         ; slotid mainrom
 ;       Outputs         ________________________
 
 CALLF:
-A0205:  ex      (sp),hl
+A0205:  ex      (sp),hl                 ; store HL, restore return address
+        push    af                      ; store AF
+        push    de                      ; store DE
+        ld      a,(hl)                  ; slot id
         push    af
-        push    de
-        ld      a,(hl)
-        push    af
-        pop     iy                      ; slotid
+        pop     iy                      ; slot id in IYH
         inc     hl
         ld      e,(hl)
         inc     hl
         ld      d,(hl)
-        inc     hl
+        inc     hl                      ; address
         push    de
-        pop     ix                      ; adres
-        pop     de
-        pop     af
-        ex      (sp),hl
+        pop     ix                      ; address in IX
+        pop     de                      ; restore DE
+        pop     af                      ; restore AF
+        ex      (sp),hl                 ; store new return address, restore HL
 
 ;       Subroutine      CALSLT
-;       Inputs          ________________________
+;       Inputs          IX = address subroutine, IYH = slot id
 ;       Outputs         ________________________
 
 CALSLT:
 A0217:  exx
         ex      af,af'                  ; alternative set
-        push    iy
-        pop     af                      ; A = slotid
-        push    ix
-        pop     hl                      ; HL = address
-        call    A027E                   ; calculate masks
+        push    iy                      ; store slot id
+        pop     af                      ; restore slot id
+        push    ix                      ; store address subroutine
+        pop     hl                      ; restore address subroutine
+        call    A027E                   ; calculate slot masks
         jp      m,A022E                 ; expanded slot, handle
         in      a,(0A8H)
-        push    af
-        and     c
-        or      b
+        push    af                      ; store primairy slot register
+        and     c                       ; clear slot of page
+        or      b                       ; update slot of page
         exx
-        jp      CLPRIM
-;
+        jp      CLPRIM                  ; call subroutine in slot
+
 A022E:  call    A02A3                   ; store and change secundairy slot register
-        push    af
-        pop     iy
-        push    hl
-        push    bc
+        push    af                      ; store slot id
+        pop     iy                      ; restore slot id
+        push    hl                      ; store orginal secundairy slot register
+        push    bc                      ; store orginal primairy slot register
         ld      c,a
-        ld      b,0
-        ld      a,l
-        and     h
-        or      d
+        ld      b,0                     ; primairy slot
+        ld      a,l                     ; orginal secundairy slot
+        and     h                       ; clear slot of page
+        or      d                       ; update slot of page
         ld      hl,SLTTBL
         add     hl,bc
-        ld      (hl),a                  ; update secundairy slot register copy in SLTTBL
-        push    hl
+        ld      (hl),a                  ; update SLTTBL
+        push    hl                      ; store pointer in SLTTBL
         ex      af,af'
         exx
         call    A0217                   ; do a CALSLT with primairy slot
         exx
         ex      af,af'
-        pop     hl
-        pop     bc
-        pop     de
-        ld      a,b
-        and     03FH
-        or      c
+        pop     hl                      ; restore pointer in SLTTBL
+        pop     bc                      ; restore orginal primairy slot register
+        pop     de                      ; restore orginal secundairy slot register
+        ld      a,b                     ; orginal primairy slot register
+        and     03FH                    ; clear slot of page 3
+        or      c                       ; update slot of page 3
         di
         out     (0A8H),a
-        ld      a,e
-        ld      (D.FFFF),a
-        ld      a,b
-        out     (0A8H),a
-        ld      (hl),e                  ; update secundairy slot register copy in SLTTBL
+        ld      a,e                     ; orginal secundairy slot register
+        ld      (D.FFFF),a              ; update secundairy slot register
+        ld      a,b                     ; orginal primairy slot register
+        out     (0A8H),a                ; update primairy slot register
+        ld      (hl),e                  ; update SLTTBL
         ex      af,af'
         exx
         ret
@@ -262,41 +275,41 @@ A022E:  call    A02A3                   ; store and change secundairy slot regis
 ;       Outputs         ________________________
 
 ENASLT:
-A025E:  call    A027E                   ; calculate masks
+A025E:  call    A027E                   ; calculate slot masks
         jp      m,A026B                 ; expanded slot, handle
-        in      a,(0A8H)
-        and     c
-        or      b
-        out     (0A8H),a
+        in      a,(0A8H)                ; primairy slot register
+        and     c                       ; clear slot of page
+        or      b                       ; update slot of page
+        out     (0A8H),a                ; update primairy slot register
         ret
-;
-A026B:  push    hl
+
+A026B:  push    hl                      ; store address
         call    A02A3                   ; store and change secundairy slot register
         ld      c,a
-        ld      b,0
-        ld      a,l
-        and     h
-        or      d
+        ld      b,0                     ; primairy slot
+        ld      a,l                     ; orginal secundairy slot register
+        and     h                       ; clear slot of page
+        or      d                       ; update slot of page
         ld      hl,SLTTBL
         add     hl,bc
-        ld      (hl),a                  ; update secundairy slot register copy in SLTTBL
-        pop     hl
-        ld      a,c
+        ld      (hl),a                  ; update SLTTBL
+        pop     hl                      ; restore address
+        ld      a,c                     ; restore slot id
         jr      A025E                   ; ENASLT for primairy slot
 
-;       Subroutine      calculate masks
-;       Inputs          A=slotid, HL=adres
-;       Outputs         P set if expanded slot, A=slotid, D=PPPPPPPP, E=page select mask
-;                       B=primairy slot OR mask, C=page clear mask
+;       Subroutine      calculate slot masks
+;       Inputs          A = slotid, HL = address
+;       Outputs         Sx set if expanded slot, A = slot id, D = update primairy slot mask, E = select page mask
+;                       B = update primairy slot of page mask, C = clear page mask
 
 A027E:  di
-        push    af
+        push    af                      ; store slot id
         ld      a,h
         rlca
         rlca
-        and     003H                    ; page
+        and     00000011b               ; page number
         ld      e,a
-        ld      a,0C0H
+        ld      a,11000000b
 A0288:  rlca
         rlca
         dec     e
@@ -304,36 +317,36 @@ A0288:  rlca
         ld      e,a                     ; e = page select AND mask
         cpl
         ld      c,a                     ; c = page clear AND mask
-        pop     af
-        push    af
-        and     003H                    ; primairy slot
-        inc     a                       ; +1
-        ld      b,a
+        pop     af                      ; restore slot id
+        push    af                      ; store slot id
+        and     00000011b               ; primairy slot
+        inc     a
+        ld      b,a                     ; primairy slot counter
         ld      a,0-01010101b
 A0299:  add     a,01010101b
-        djnz    A0299
-        ld      d,a                     ; d = primairy slot OR mask (all pages)
-        and     e
-        ld      b,a                     ; b = primairy slot OR mask (page of address)
-        pop     af
+        djnz    A0299                   ; calculate update primairy slot OR mask
+        ld      d,a                     ; store update primairy slot
+        and     e                       ; select page mask
+        ld      b,a                     ; store update primairy slot of page
+        pop     af                      ; restore slot id
         and     a                       ; flag expanded slot
         ret
 
 ;       Subroutine      store and change secundairy slot register
-;       Inputs          A=slotid, D=primairy slot OR mask (all pages), E=page select AND mask
-;       Outputs         A=slotid primairy slot
+;       Inputs          A = slot id, D = update primairy slot mask, E = select page mask
+;       Outputs         A = slot id primairy slot, L = orginal secundairy slot register, B = primairy slot register
 
-A02A3:  push    af
-        ld      a,d                     ; primairy slot OR mask (all pages)
-        and     0C0H
-        ld      c,a                     ; primairy slot OR mask (page 3)
-        pop     af
-        push    af
+A02A3:  push    af                      ; store slot id
+        ld      a,d                     ; update primairy slot mask
+        and     11000000b               ; page 3
+        ld      c,a                     ; update primairy slot mask page 3
+        pop     af                      ; restore slot id
+        push    af                      ; store slot id
         ld      d,a                     ; store slotid
         in      a,(0A8H)
         ld      b,a                     ; store primairy slot register
-        and     03FH
-        or      c
+        and     00111111b               ; clear slot page 3
+        or      c                       ; update slot page 3
         out     (0A8H),a                ; make secundairy slot register accessable
         ld      a,d
         rrca
@@ -343,10 +356,10 @@ A02A3:  push    af
         ld      a,0-01010101b
 A02BB:  add     a,01010101b
         dec     d
-        jp      p,A02BB                 ; secundairy slot OR mask (all pages)
-        and     e
-        ld      d,a                     ; secundairy slot OR mask (page of address)
-        ld      a,e
+        jp      p,A02BB                 ; calculate update secundairy slot mask
+        and     e                       ; select page mask
+        ld      d,a                     ; update secundairy slot mask page
+        ld      a,e                     ; select page mask
         cpl
         ld      h,a                     ; page clear mask
         ld      a,(D.FFFF)
@@ -354,11 +367,11 @@ A02BB:  add     a,01010101b
         ld      l,a                     ; store currrent secundairy slot register
         and     h                       ; clear page
         or      d                       ; set new slot
-        ld      (D.FFFF),a
+        ld      (D.FFFF),a              ; update secundairy slot register
         ld      a,b
         out     (0A8H),a                ; restore primairy slot register (switch back page 3)
-        pop     af
-        and     003H
+        pop     af                      ; restore slot id
+        and     00000011b               ; primairy slot
         ret
 
 ; END   SUBTTL  SLOT

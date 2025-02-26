@@ -75,65 +75,67 @@ J55A7:  _RST    CHRGTR                  ; get next BASIC character
 ;       Outputs         ________________________
 
 CALLS:
-C55A8:  LD      DE,PROCNM
-        LD      B,15 
+C55A8:  LD      DE,PROCNM               ; CALL statement name buffer
+        LD      B,16-1                  ; buffer size left counter
 J55AD:  LD      A,(HL)
-        AND     A
-        JR      Z,J55BE                 ; end of line, end of name
-        CP      ":"
-        JR      Z,J55BE                 ; statement seperator, end of name
-        CP      "("
-        JR      Z,J55BE                 ; parameter, end of name
+        AND     A                       ; end of BASIC line ?
+        JR      Z,J55BE                 ; yep, end of name
+        CP      ":"                     ; BASIC statement seperator ?
+        JR      Z,J55BE                 ; yep, end of name
+        CP      "("                     ; parameter indicator ?
+        JR      Z,J55BE                 ; yep, end of name
         LD      (DE),A
         INC     DE
         INC     HL
-        DJNZ    J55AD
+        DJNZ    J55AD                   ; next statement name character
 J55BE:  LD      A,B
-        CP      15
-        JR      Z,J55D8                 ; no name, syntax error
+        CP      16-1                    ; empty statement name ?
+        JR      Z,J55D8                 ; yep, syntax error
 J55C3:  XOR     A
-        LD      (DE),A
+        LD      (DE),A                  ; statement name end marker
         DEC     DE
         LD      A,(DE)
-        CP      " "
-        JR      Z,J55C3                 ; remove trailing spaces and place endmarker in name
-        LD      B,64
+        CP      " "                     ; statement name end with space ?
+        JR      Z,J55C3                 ; yep, remove space from statement name
+        LD      B,4*4*4                 ; extension page counter
         LD      DE,SLTATR
-J55D0:  LD      A,(DE)
-J55D1:  AND     20H
-        JR      NZ,J55DB                ; expansion ROM has statement handler, try it
+J55D0:  LD      A,(DE)                  ; attributes extension page
+J55D1:  AND     20H                     ; has CALL statement handler ?
+        JR      NZ,J55DB                ; yep, execute CALL statement handler
 J55D5:  INC     DE
-        DJNZ    J55D0                   ; next page/slot
+        DJNZ    J55D0                   ; next extension page
 J55D8:  JP      SNERR                   ; syntax error
 
-J55DB:  PUSH    BC
+; execute CALL statement handler
+
+J55DB:  PUSH    BC                      ; store extension page counter
+        PUSH    DE                      ; store pointer in SLTATR
+        PUSH    HL                      ; store BASIC pointer
+        CALL    ATRSL2                  ; translate extension page counter to address and slot id
+        PUSH    AF                      ; store slot id
+        LD      C,A                     ; slot id
+        LD      L,4                     ; offset CALL statement entry
+        CALL    RDWEXP                  ; read word from extension ROM
         PUSH    DE
-        PUSH    HL
-        CALL    ATRSL2                  ; translate SLTATR loopvar to address and slotid
-        PUSH    AF
-        LD      C,A
-        LD      L,4                     ; statement entry offset
-        CALL    RDWEXP                  ; read expansion ROM entry
-        PUSH    DE
-        POP     IX
-        POP     IY
-        POP     HL
+        POP     IX                      ; IX =  CALL statement handler address
+        POP     IY                      ; IYH = slot id
+        POP     HL                      ; restore BASIC pointer
         DEC     HL
-        _RST    CHRGTR                  ; end of statement ?
-        CALL    CALSLT                  ; call statement handler
-        POP     DE
-        POP     BC
-        JR      C,J55D5                 ; statement not recognized, try next
-        RET                             ; statement recognized, quit
+        _RST    CHRGTR                  ; get current BASIC character
+        CALL    CALSLT                  ; execute CALL statement handler
+        POP     DE                      ; restore pointer in SLTATR
+        POP     BC                      ; restore extension page counter
+        JR      C,J55D5                 ; statement not recognized, try next extension page
+        RET                             ; statement handled, quit
 
 ; external device handler
 
 EXTDEV:
-J55F8:  POP     HL
+J55F8:  POP     HL                      ; restore pointer to device name
         LD      A,B
-        CP      16
-        JR      C,J5600
-        LD      B,15                    ; device name length is max 15
+        CP      16-1+1                  ; size of device name to long ?
+        JR      C,J5600                 ; nope, continue
+        LD      B,16-1                  ; use maximium device name length
 
 J5600:
 
@@ -162,72 +164,72 @@ J5603:  CALL    MAKUPL                  ; get char uppercase
         INC     DE
         DJNZ    J5603                   ; copy device name in PROCNM
         XOR     A
-        LD      (DE),A                  ; zero terminator
-        LD      B,64
+        LD      (DE),A                  ; device name end marker
+        LD      B,4*4*4                 ; extension page counter
         LD      DE,SLTATR
-J5612:  LD      A,(DE)
-        AND     40H
-        JR      NZ,J561D                ; has device entry, try it
+J5612:  LD      A,(DE)                  ; attributes extension page
+        AND     40H                     ; has BASIC device handler ?
+        JR      NZ,J561D                ; yep, execute BASIC device handler
 J5617:  INC     DE
-        DJNZ    J5612                   ; next page
+        DJNZ    J5612                   ; next extension page
 J561A:  JP      DERNMF                  ; device name not recognized, bad filename error
 
-J561D:  PUSH    BC
+J561D:  PUSH    BC                      ; store extension page counter
+        PUSH    DE                      ; store pointer in SLTATR
+        CALL    ATRSL2                  ; translate extension page counter to address and slotid
+        PUSH    AF                      ; store slot id
+        LD      C,A                     ; slot id
+        LD      L,6                     ; offset BASIC device entry
+        CALL    RDWEXP                  ; read word from extension ROM
         PUSH    DE
-        CALL    ATRSL2                  ; translate SLTATR loopvar to address and slotid
-        PUSH    AF
-        LD      C,A
-        LD      L,6                     ; device entry offset
-        CALL    RDWEXP                  ; read expansion ROM entry
-        PUSH    DE
-        POP     IX
-        POP     IY
-        LD      A,0FFH                  ; check if device name recognized
-        CALL    CALSLT                  ; call device handler
-        POP     DE
-        POP     BC
-        JR      C,J5617                 ; device name not recognized, try next
-        LD      C,A                     ; relative device code
-        LD      A,40H
+        POP     IX                      ; IX = BASIC device handler
+        POP     IY                      ; IYH = slot id
+        LD      A,0FFH                  ; function = device inquire
+        CALL    CALSLT                  ; execute device handler
+        POP     DE                      ; restore pointer in SLTATR
+        POP     BC                      ; restore extension page counter
+        JR      C,J5617                 ; device name not recognized, try next extension page
+        LD      C,A                     ; relative device id
+        LD      A,4*4*4
         SUB     B
         ADD     A,A
         ADD     A,A
-        OR      C                       ; calculate device code
-        CP      9                       ; device code in the internal diskdrive device code range ?
+        OR      C                       ; calculate device id
+        CP      9                       ; device id in the disk drive device id range ?
         JR      C,J561A                 ; yep, bad filename error
-        CP      0FCH                    ; device code in the internal device code range ?
+        CP      0FCH                    ; device id in the internal device id range ?
         JR      NC,J561A                ; yep, bad filename error
-        POP     HL
-        POP     DE
+        POP     HL                      ; restore BASIC pointer
+        POP     DE                      ; restore file specification length left
         AND     A                       ; Cx reset
         RET
 
-;       Subroutine      i/o function dispatcher for expansion ROM
+;       Subroutine      i/o function dispatcher for extension ROM
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 EXTDFN:
-J564A:  PUSH    BC
-        PUSH    AF
+J564A:  PUSH    BC                      ; store BC
+        PUSH    AF                      ; store device id
         RRA
         RRA
-        AND     3FH
-        CALL    ATRSLI                  ; translate SLTATR entrynumber to address and slotid
-        PUSH    AF
-        LD      C,A
-        LD      L,6
-        CALL    RDWEXP
+        AND     3FH                     ; translate device id to SLTATR entry
+        CALL    ATRSLI                  ; translate SLTATR entry number to address and slot id
+        PUSH    AF                      ; store slot id
+        LD      C,A                     ; slot id
+        LD      L,6                     ; offset BASIC device entry
+        CALL    RDWEXP                  ; read word from extension ROM
         PUSH    DE
-        POP     IX
-        POP     IY
-        POP     AF
+        POP     IX                      ; IX = BASIC device handler
+        POP     IY                      ; IYH = slot id
+        POP     AF                      ; restore device id
         AND     03H
-        LD      (DEVICE),A
-        POP     BC
-        POP     AF
-        POP     DE
-        POP     HL
-        JP      CALSLT
+        LD      (DEVICE),A              ; update relative device id
+        POP     BC                      ; restore BC
+        POP     AF                      ; store function
+        POP     DE                      ; store file mode
+        POP     HL                      ; store pointer to I/O channel
+        JP      CALSLT                  ; execute BASIC device handler
 
 ; END	SUBTTL	MSXEXP
 

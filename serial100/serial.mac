@@ -512,7 +512,7 @@ I423A:  DEFW    C424E                   ; function open
 C424E:  LD      C,127                   ; receive buffer size
         CALL    C4260                   ; RS232.OPEN
         JR      C,J4259                 ; error,
-        LD      (PTRFIL),HL
+        LD      (PTRFIL),HL		; update BASIC interpreter I/O channel
         RET
 
 J4259:  DEC     A

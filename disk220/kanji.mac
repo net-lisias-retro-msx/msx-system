@@ -61,7 +61,7 @@ BUFLIN  EQU     5284H                   ; decode BASIC line
 PTRGET  EQU     5EA4H                   ; locate variable
 STRINI  EQU     6627H                   ; allocate temporary string
 FRESTR  EQU     67D0H                   ; free temporary string with type check
-CLSALL  EQU     6C1CH                   ; close all i/o channels
+CLSALL  EQU     6C1CH                   ; close all I/O channels
 
 
 IF247   EQU     0F247H                  ; unused DOS2 workspace, used because SLTWKR entry already used by DOS2
@@ -652,7 +652,7 @@ J43B6:  CALL    C442D                   ; calculate and set kanji screenwidth
         LD      (SWPTMP+0),HL           ; save BASIC pointer
         CALL    C422A                   ; nothing (was hook EXTBIO)
         LD      IX,CLSALL
-        CALL    C41FE                   ; close all i/o channels
+        CALL    C41FE                   ; close all I/O channels
         CALL    C6800                   ; initialize MSX-JE (when available)
         CALL    C,C7474                 ; no MSX-JE, initialize own simple japanese input frontend processor (do nothing)
         PUSH    AF                      ; store MSX-JE found
@@ -674,13 +674,13 @@ J43B6:  CALL    C442D                   ; calculate and set kanji screenwidth
         LD      (I4468-I445B+HOLD8),A
         LD      A,H
         LD      (I4470-I445B+HOLD8),A   ; OLDTXT for CONT
-        XOR     A                       ; number of user i/o channels = 0
-        LD      (MAXFIL),A              ; update user i/o channels
+        XOR     A                       ; number of user I/O channels = 0
+        LD      (MAXFIL),A              ; update user I/O channels
         LD      HL,BUF
-        LD      (FILTAB),HL             ; temporary i/o channel table in BUF
+        LD      (FILTAB),HL             ; temporary I/O channel table in BUF
         LD      HL,BUF+2
-        LD      (BUF+0),HL              ; pointer to system i/o channel
-        LD      (HL),A                  ; i/o channel closed
+        LD      (BUF+0),HL              ; pointer to system I/O channel
+        LD      (HL),A                  ; I/O channel closed
         LD      HL,HOLD8
         LD      IX,NEWSTT
         JP      C41FE                   ; execute BASIC routine in HOLD8 (to reinitialize buffers)

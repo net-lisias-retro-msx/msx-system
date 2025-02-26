@@ -113,19 +113,19 @@ _MSXCP	MACRO	X,Y
         SUBTTL	DSKCOM
 
 
-;       Subroutine      redirect interpreter input if i/o channel specified
+;       Subroutine      evaluate I/O channel number, update BASIC interpreter I/O channel and check for compatible input file mode
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 FILINP:
-C6D55:  LD      C,1			; required file mode = sequential input
+C6D55:  LD      C,1			; compatible file mode = sequential input
 
-;       Subroutine      redirect interpreter input/output if i/o channel specified
-;       Inputs          ________________________
+;       Subroutine      evaluate I/O channel number, update BASIC interpreter I/O channel and check for compatible file mode
+;       Inputs          C = compatible file mode
 ;       Outputs         ________________________
 
 FILGET:
-C6D57:  CP      "#"			; i/o channel indicator ?
+C6D57:  CP      "#"                     ; I/O channel indicator ?
         RET     NZ			; nope, quit
         PUSH    BC			; store required file mode
         CALL    GTBYTC                  ; skip basic char and evaluate byte operand
@@ -133,7 +133,7 @@ C6D57:  CP      "#"			; i/o channel indicator ?
         DEFB    ","                     ; check for ,
         LD      A,E
         PUSH    HL			; store BASIC pointer
-        CALL    SETFIL                  ; redirect interpreter input/output to i/o channel
+        CALL    SETFIL                  ; redirect interpreter input/output to I/O channel
         LD      A,(HL)			; file mode
         POP     HL			; restore BASIC pointer
         POP     BC			; restore required file mode
@@ -149,167 +149,179 @@ J6D76:  JP      NZ,DERBFN               ; nope, bad filenumber
 J6D79:  LD      A,(HL)			; BASIC character
         RET
 
-;       Subroutine      close system i/o channel and load HL from (TEMP)
+;       Subroutine      close system I/O channel and load HL from (TEMP)
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 PRGFIN:
 C6D7B:  LD      BC,GTMPRT               ; load BASIC pointer from (TEMP)
         PUSH    BC
-        XOR     A			; i/o channel = 0 (system)
-        JP      CLSFIL                  ; close i/o channel
+        XOR     A			; I/O channel = 0 (system)
+        JP      CLSFIL                  ; close I/O channel
 
 FILIND:
 J6D83:  _RST    GETYPR                  ; get DAC type
-        LD      BC,DOASIG
-        LD      DE,2C20H
+        LD      BC,DOASIG               ; after line input = 
+        LD      DE,256*',' + ' '        ; seperator1 = comma, seperator2 = space
         JR      NZ,J6DA3                ; not a string,
-        LD      E,D
+        LD      E,D                     ; seperator1 = comma, seperator2 = comma
         JR      J6DA3
+
+
+;       Subroutine      LINE INPUT I/O channel
+;       Inputs          ________________________
+;       Outputs         ________________________
 
 DLINE:
 J6D8F:  LD      BC,FINPRT
-        PUSH    BC
-        CALL    FILINP                  ; redirect interpreter input if i/o channel specified
+        PUSH    BC                      ; after this, end BASIC interpreter redirect
+        CALL    FILINP                  ; evaluate I/O channel number, update BASIC interpreter I/O channel and check for compatible input file mode
         CALL    PTRGET                  ; locate variable
         CALL    CHKSTR                  ; check if string
-        PUSH    DE
-        LD      BC,LETCON
-        XOR     A
-        LD      D,A
-        LD      E,A
-J6DA3:  PUSH    AF
-        PUSH    BC
-        PUSH    HL
+        PUSH    DE                      ; store pointer to variable
+        LD      BC,LETCON               ; after line input = assign to variable
+        XOR     A                       ; DAC type = string
+        LD      D,A                     ; seperator1 = none
+        LD      E,A                     ; seperator2 = none
+
+J6DA3:  PUSH    AF                      ; store DAC type
+        PUSH    BC                      ; store after line input routine
+        PUSH    HL                      ; store BASIC pointer
 J6DA6:  CALL    INDSKC                  ; get sequential input
         JP      C,DERRPE                ; error, input past end error
-        CP      20H
-        JR      NZ,J6DB4
+        CP      ' '                     ; space ?
+        JR      NZ,J6DB4                ; nope, continue
         INC     D
-        DEC     D
-        JR      NZ,J6DA6
-J6DB4:  CP      22H
-        JR      NZ,J6DC6
+        DEC     D                       ; seperator1 = none ?
+        JR      NZ,J6DA6                ; yep, skip
+J6DB4:  CP      '"'                     ; string indicator ?
+        JR      NZ,J6DC6                ; nope,
         LD      A,E
-        CP      2CH
-        LD      A,22H
-        JR      NZ,J6DC6
-        LD      D,A
-        LD      E,A
+        CP      ','                     ; seperator2 = comma (numeric) ?
+        LD      A,'"'
+        JR      NZ,J6DC6                ; nope,
+        LD      D,A                     ; seperator1 = string indicator
+        LD      E,A                     ; seperator2 = string indicator
         CALL    INDSKC                  ; get sequential input
-        JR      C,J6E0D
-J6DC6:  LD      HL,BUF
-        LD      B,0FFH
-J6DCB:  LD      C,A
+        JR      C,J6E0D                 ; error,
+J6DC6:  LD      HL,BUF                  ; pointer in buffer
+        LD      B,255                   ; buffer left counter
+J6DCB:  LD      C,A                     ; store character
         LD      A,D
-        CP      22H
-        LD      A,C
-        JR      Z,J6DFC
-        CP      0DH
-        PUSH    HL
-        JR      Z,J6E27
-        POP     HL
-        CP      0AH
-        JR      NZ,J6DFC
-J6DDC:  LD      C,A
+        CP      '"'                     ; seperator1 = string indicator ?
+        LD      A,C                     ; restore character
+        JR      Z,J6DFC                 ; yep,
+        CP      0DH                     ; cr ?
+        PUSH    HL                      ; store pointer in buffer
+        JR      Z,J6E27                 ; yep, handle end of line
+        POP     HL                      ; restore pointer in buffer
+        CP      0AH                     ; lf ?
+        JR      NZ,J6DFC                ; nope,
+J6DDC:  LD      C,A                     ; store character
         LD      A,E
-        CP      2CH
-        LD      A,C
-        CALL    NZ,C6E61
+        CP      ','                     ; seperator2 = comma (numeric) ?
+        LD      A,C                     ; restore character
+        CALL    NZ,C6E61                ; nope, put character in buffer, finish if buffer full
         CALL    INDSKC                  ; get sequential input
-        JR      C,J6E0D
-        CP      0AH
-        JR      Z,J6DDC
-        CP      0DH
-        JR      NZ,J6DFC
+        JR      C,J6E0D                 ; error,
+        CP      0AH                     ; lf ?
+        JR      Z,J6DDC                 ; yep, next
+        CP      0DH                     ; cr ?
+        JR      NZ,J6DFC                ; nope,
         LD      A,E
-        CP      20H
-        JR      Z,J6E08
-        CP      2CH
-        LD      A,0DH
-        JR      Z,J6E08
-J6DFC:  OR      A
-        JR      Z,J6E08
-        CP      D
-        JR      Z,J6E0D
-        CP      E
-        JR      Z,J6E0D
-        CALL    C6E61
+        CP      ' '                     ; seperator2 = space ?
+        JR      Z,J6E08                 ; yep, ignore
+        CP      ','                     ; seperator2 = comma ?
+        LD      A,0DH                   ; cr
+        JR      Z,J6E08                 ; yep, ignore
+
+J6DFC:  OR      A                       ; end marker ?
+        JR      Z,J6E08                 ; yep, ignore
+        CP      D                       ; seperator1 ?
+        JR      Z,J6E0D                 ; yep,
+        CP      E                       ; seperator2 ?
+        JR      Z,J6E0D                 ; yep,
+        CALL    C6E61                   ; put character in buffer, finish if buffer full
 J6E08:  CALL    INDSKC                  ; get sequential input
-        JR      NC,J6DCB
-J6E0D:  PUSH    HL
-        CP      22H
-        JR      Z,J6E16
-        CP      20H
-        JR      NZ,J6E41
+        JR      NC,J6DCB                ; no error, next
+
+J6E0D:  PUSH    HL                      ; store pointer in buffer
+        CP      '"'                     ; string indicator ?
+        JR      Z,J6E16                 ; yep, ignore
+        CP      ' '                     ; space ?
+        JR      NZ,J6E41                ; nope, finish
 J6E16:  CALL    INDSKC                  ; get sequential input
-        JR      C,J6E41
-        CP      20H
-        JR      Z,J6E16
-        CP      2CH
-        JR      Z,J6E41
-        CP      0DH
-        JR      NZ,J6E30
+        JR      C,J6E41                 ; error, finish
+        CP      ' '                     ; space ?
+        JR      Z,J6E16                 ; yep, ignore
+        CP      ','                     ; comma ?
+        JR      Z,J6E41                 ; yep, finish
+        CP      0DH                     ; cr ?
+        JR      NZ,J6E30                ; nope, backup character and finish
+
 J6E27:  CALL    INDSKC                  ; get sequential input
-        JR      C,J6E41
-        CP      0AH
-        JR      Z,J6E41
-J6E30:  LD      C,A
-        CALL    ISDDEV                  ; current i/o channel a diskdrive device ?
-        JR      NC,J6E3C                ; nope,
+        JR      C,J6E41                 ; error, finish
+        CP      0AH                     ; lf ?
+        JR      Z,J6E41                 ; yep, finish
+
+; backup character and finish
+
+J6E30:  LD      C,A                     ; store character
+        CALL    ISDDEV                  ; is BASIC interpreter I/O channel a disk device ?
+        JR      NC,J6E3C                ; nope, use device dispatcher
         CALL    H.BAKU                  ; backup for disk hook
         JP      DERIER                  ; internal error (should not return to here)
 
-J6E3C:  LD      A,18                    ; function backup
+J6E3C:  LD      A,18                    ; function = backup
         CALL    GENDSP                  ; i/o function dispatcher
 
 	_MSXCP	NOSKCR,6E41H
 
-J6E41:  POP     HL
-J6E42:  LD      (HL),00H
+J6E41:  POP     HL                      ; restore pointer in buffer
+J6E42:  LD      (HL),0                  ; end marker
         LD      HL,BUFMIN
         LD      A,E
-        SUB     20H
-        JR      Z,J6E53
-        LD      B,0
+        SUB     ' '                     ; seperator2 = space ?
+        JR      Z,J6E53                 ; yep,
+        LD      B,0                     ; end character = none
         CALL    STRLT3                  ; analyze string with specified endmaker (1st char is skipped) and create temporary stringdescriptor
-        POP     HL
+        POP     HL                      ; restore BASIC pointer
         RET
 
 J6E53:  _RST    GETYPR                  ; get DAC type
-        PUSH    AF
+        PUSH    AF                      ; store DAC type
         _RST    CHRGTR                  ; get next BASIC character
-        POP     AF
-        PUSH    AF
+        POP     AF                      ; restore DAC type
+        PUSH    AF                      ; store DAC type
         CALL    C,FIN                   ; not a double real, convert text to number
-        POP     AF
+        POP     AF                      ; restore DAC type
         CALL    NC,FIN                  ; double real, convert text to number
-        POP     HL
+        POP     HL                      ; restore BASIC pointer
         RET
 
-;       Subroutine      __________________________
+;       Subroutine      put character in buffer, finish if buffer full
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C6E61:  OR      A
-        RET     Z
-        LD      (HL),A
-        INC     HL
-        DEC     B
-        RET     NZ
-        POP     AF
-        JP      J6E42
-
-; bad filename error
+C6E61:  OR      A                       ; end marker ?
+        RET     Z                       ; yep, quit
+        LD      (HL),A                  ; put character in buffer
+        INC     HL                      ; update pointer in buffer
+        DEC     B                       ; update buffer count
+        RET     NZ                      ; buffer not full, quit
+        POP     AF                      ; discard return address
+        JP      J6E42                   ; finish
 
 	_MSXCP	DERNMF,6E6BH
+
+; bad filename error
 
 J6E6B:  LD      E,56
         DEFB    001H			; LD BC,xxxx, trick to skip next instruction
 
-; file already open error
-
 	_MSXCP	DERFAO,6E6EH
+
+; file already open error
 
 J6E6E:  LD      E,54
         DEFB    001H			; LD BC,xxxx, trick to skip next instruction
@@ -326,9 +338,9 @@ DERFNF:
 J6E74:  LD      E,53
         DEFB    001H			; LD BC,xxxx, trick to skip next instruction
 
-; file not open error
-
 	_MSXCP	DERFNO,6E77H
+
+; file not open error
 
 J6E77:  LD      E,59
         DEFB    001H			; LD BC,xxxx, trick to skip next instruction
@@ -345,9 +357,9 @@ DERBFN:
 J6E7D:  LD      E,52
         DEFB    001H			; LD BC,xxxx, trick to skip next instruction
 
-; internal error
-
 	_MSXCP	DERIER,6E80H
+
+; internal error
 
 J6E80:  LD      E,51
         DEFB    001H			; LD BC,xxxx, trick to skip next instruction
@@ -358,13 +370,13 @@ DERRPE:
 J6E83:  LD      E,55
         DEFB    001H			; LD BC,xxxx, trick to skip next instruction
 
-; sequential i/o only error
-
 	_MSXCP	DERSOO,6E86H
+
+; sequential i/o only error
 
 J6E86:  LD      E,58
         XOR     A
-        LD      (NLONLY),A              ; end loading BASIC program, do not close i/o channels = false
+        LD      (NLONLY),A              ; end loading BASIC program, do not close I/O channels = false
         LD      (FLBMEM),A
         JP      ERROR
 
@@ -375,7 +387,7 @@ J6E86:  LD      E,58
 	_MSXCP	BSAVE,6E92H
 
 C6E92:  CALL    FILEVL                  ; evaluate filespecification
-        PUSH    DE                      ; store device code
+        PUSH    DE                      ; store device id
         _RST    SYNCHR
         DEFB    ","                     ; check for ,
         CALL    C6F0B                   ; evaluate BLOAD/BSAVE address operand
@@ -398,8 +410,8 @@ C6E92:  CALL    FILEVL                  ; evaluate filespecification
         EX      DE,HL
         LD      (SAVENT),HL
         EX      DE,HL                   ; store execute address
-J6EB9:  POP     BC                      ; start address
-        POP     DE                      ; device code
+J6EB9:  POP     BC                      ; restore start address
+        POP     DE                      ; restore device id
         PUSH    HL
         PUSH    BC
         LD      A,D
@@ -433,7 +445,7 @@ C6EC6:  CALL    FILEVL                  ; evaluate filespecification
 J6EE3:  CALL    C6F0B                   ; evaluate BLOAD/BSAVE address operand (offset)
         LD      B,D
         LD      C,E                     ; offset
-J6EE8:  POP     DE                      ; device code
+J6EE8:  POP     DE                      ; restore device id
         PUSH    HL                      ; store BASIC pointer
         PUSH    BC                      ; store offset
         LD      A,D
@@ -450,16 +462,16 @@ J6EE8:  POP     DE                      ; device code
 J6EF4:  LD      A,(RUNBNF)
         OR      A                       ; execute after load ?
         JR      Z,J6F06                 ; nope, close channel and quit
-        XOR     A			; i/o channel = 0 (system)
-        CALL    CLSFIL                  ; close i/o channel 0
+        XOR     A			; I/O channel = 0 (system)
+        CALL    CLSFIL                  ; close I/O channel 0
         LD      HL,POPHR2
         PUSH    HL                      ; after this, retore BASIC pointer and continue
         LD      HL,(SAVENT)             ; execute address
         JP      (HL)                    ; start code
 
 J6F06:  POP     HL                      ; restore BASIC pointer
-        XOR     A			; i/o channel = 0 (system)
-        JP      CLSFIL                  ; close i/o channel 0
+        XOR     A			; I/O channel = 0 (system)
+        JP      CLSFIL                  ; close I/O channel 0
 
 ;       Subroutine      evaluate BLOAD/BSAVE address operand
 ;       Inputs          ________________________

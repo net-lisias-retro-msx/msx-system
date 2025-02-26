@@ -490,7 +490,7 @@ T424A:  dw      A425E                   ; OPEN (BASIC)
 A425E:  ld      c,127                   ; buffersize 127
         call    A426A                   ; OPEN
         jp      c,A4476                 ; bad filename error
-        ld      (PTRFIL),hl
+        ld      (PTRFIL),hl		; update BASIC interpreter I/O channel
         ret
 
 ;         Subroutine RS232 open

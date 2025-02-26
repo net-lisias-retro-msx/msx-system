@@ -407,9 +407,9 @@ I$760D:	POP	BC			; restore number of sectors
 	BIT	4,E			; record not found ?
 	LD	A,8
 	RET	NZ			; yep, quit with record not found error
-	BIT	3,E			; CRC error ?
+	BIT	3,E			; crc error ?
 	LD	A,4
-	RET	NZ			; yep, quit with data (crc) error
+	RET	NZ			; yep, quit with DATA (CRC) error
 	LD	A,12
 	RET				; quit with other error
 
@@ -563,9 +563,9 @@ I$76FF:	POP	BC			; restore number of sectors
 	BIT	4,E			; record not found ?
 	LD	A,8
 	RET	NZ			; yep, quit with record not found error
-	BIT	3,E			; CRC error ?
+	BIT	3,E			; crc error ?
 	LD	A,4
-	RET	NZ			; yep, quit with data (crc) error
+	RET	NZ			; yep, quit with DATA (CRC) error
 	LD	A,12
 	RET				; quit with other error
 

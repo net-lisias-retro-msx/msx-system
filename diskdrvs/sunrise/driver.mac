@@ -89,6 +89,7 @@ INIHRD:
         PUSH	IX
         LD	A,1
         LD	(04104H),A		; enable IDE registers
+
 J$69BA:	LD	A,(EXBRSA)
         OR	A
         PUSH	AF
@@ -109,7 +110,7 @@ J$6B31:	CALL	C.6B03                  ; embedded string to interpreter output
         LD	IX,TMPWRK		; use 6 last bytes of TRPTBL temporary
         XOR	A
         LD	(IX+4),A
-J$6BCF:	LD	(IX+5),A
+	LD	(IX+5),A
         CALL	C.6CB7			; wait for device 0 to become ready
         JR	NC,J.6BF2		; no timeout, continue
         CALL	C.6B03                  ; embedded string to interpreter output
@@ -189,7 +190,7 @@ J$6C96:	LD	L,10H
         CALL	C.6CDE			; identify device 1
         JR	C,J$6C85		; error, quit
         LD	(IX+4),A
-J$6CA2:	XOR	A
+	XOR	A
         LD	(D.7E06),A		; select device 0
         RET	
 
@@ -244,7 +245,7 @@ J$6CBA:	EI
 ;	     Outputs ________________________
 
 C.6CDE:	CALL	C.7652			; wait for ready
-J$6CE1:	JR	C,J.6D27		; timeout,
+	JR	C,J.6D27		; timeout,
         LD	A,L
         LD	(D.7E06),A		; select device
         EX	(SP),HL
@@ -302,7 +303,7 @@ J$6D71:	LD	A,08H			; DEVICE RESET
         HALT	
         LD	A,0A1H			; IDENTIFY PACKET DEVICE
 J$6D7B:	LD	E,A
-J$6D7C:	CALL	C.7652			; wait for ready
+	CALL	C.7652			; wait for ready
         LD	BC,050CH		; pio flow control, mode 4
 J$6D82:	LD	A,03H
         LD	(D.7E01),A		; set transfer mode subcommand
@@ -316,7 +317,7 @@ J$6D82:	LD	A,03H
         CALL	C.7614			; get command status
         POP	BC
         JR	NC,J$6D9E		; ok, continue
-J$6D99:	DEC	C
+	DEC	C
         DJNZ	J$6D82			; timeout or error, try slower pio mode
         LD	C,0			; use pio default mode
 J$6D9E:	LD	A,C
@@ -419,7 +420,6 @@ J$6E33:	LD	A,(HL)
         LD	A,10
         RST	OUTDO
         RET
-
 
 J$6E44:	LD	A,(D.C000+1)
         AND	1FH
@@ -540,7 +540,7 @@ C.6F2A:	CALL	C.6B03                  ; embedded string to interpreter output
         DEFB	",Mode "
         DEFB	0
 
-J$6F34:	PUSH	IY
+	PUSH	IY
         POP	AF
         RST	OUTDO
         LD	A,":"
@@ -557,7 +557,7 @@ C.6F3D:	PUSH	AF
         CALL	GETWRK		; get workarea pointer
         LD	(HL),0FFH
         LD	D,H
-J$6F46:	LD	E,L
+	LD	E,L
         INC	DE
         LD	BC,48-1
         LDIR			; clear
@@ -589,7 +589,7 @@ J$6F46:	LD	E,L
         PUSH	HL
         LD	A,(TMPWRK+5)	; devicecode device 1
         LD	E,1		; ide slave
-J$6F7A:	CALL	C.6F84
+	CALL	C.6F84
         POP	AF
         ADD	A,C
 J$6F7F:	LD	L,A
@@ -855,7 +855,7 @@ J.708C:	LD	A,(IY+0)
         JR	NZ,C.70D0		; it is not, do not use partition!
         EXX	
         INC	C
-        LD	(IX),B			; device codebyte
+        LD	(IX),B			; device idbyte
         EXX	
 
 ;	  Subroutine __________________________
@@ -1020,7 +1020,7 @@ J$7154:	PUSH	DE
         PUSH	BC
         PUSH	IX
         JR	C,J$7192	; sector write
-        LD	A,(IX+0)	; device code
+        LD	A,(IX+0)	; device id
         CALL	C.7535		; absolute sector read
 J$718D:	POP	IX
         POP	BC
@@ -1030,7 +1030,7 @@ J$718D:	POP	IX
 J$7192:	LD	A,(IX+7)
         BIT	7,A		; partition writeprotected ?
         JR	Z,J$71A1	; yep, error
-        LD	A,(IX+0)	; device code
+        LD	A,(IX+0)	; device id
         CALL	C.74D2		; absolute sector write
         JR	J$718D		; quit
 
@@ -1286,7 +1286,6 @@ J$7345:	INC	HL
         RET	
 
 ; SCSI-BIOS 7F86 (TermAct)
-
 
 J$734E:	LD	D,0			; target status = GOOD
         AND	A
@@ -2121,7 +2120,7 @@ D$7F50:	DEFB	8,8,0		; DEL key (no driveletter assignment)
 
         DEFB	"ID"		; IDE-BIOS indentifier
 	DEFB	23H		; version 2.3
-        JP	J$7352		; initialise SCSI controller
+        JP	J$7352		; initialize SCSI controller
 ?.7F86:	JP	J$734E		; terminate hdd actions
 ?.7F89:	JP	C.7535		; read logical blocks
 ?.7F8C:	JP	C.74D2		; write logical blocks
@@ -2132,7 +2131,7 @@ D$7F50:	DEFB	8,8,0		; DEL key (no driveletter assignment)
 ?.7F9B:	JP	J$735A		; mode select
 ?.7F9E:	JP	J$735B		; format unit
 ?.7FA1:	JP	J$7354		; test unit ready
-?.7FA4:	JP	J$6B31		; initialise
+?.7FA4:	JP	J$6B31		; initialize
 ?.7FA7:	JP	C.6F3D		; install workspace
 ?.7FAA:	JP	C.70ED		; clear line
 ?.7FAD:	JP	J$735C		; verify

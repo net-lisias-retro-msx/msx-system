@@ -1119,7 +1119,7 @@ J4039:  CALL    H.PRGE                  ; hook program ends
         OR      A                       ; in ERROR handling routine ?
         LD      E,21
         JR      NZ,ERROR                ; yep, no resume error
-J404C:  JP      ENDCON                  ; END without closing i/o channels, clearing
+J404C:  JP      ENDCON                  ; END without closing I/O channels, clearing
 
 J404F:  LD      HL,(DATLIN)
         LD      (CURLIN),HL
@@ -1169,7 +1169,7 @@ J406D:  LD      E,13
 
 J406F:  CALL    H.ERRO                  ; hook start of the BASIC error routine
         XOR     A
-        LD      (NLONLY),A              ; end loading BASIC program, do not close i/o channels = false
+        LD      (NLONLY),A              ; end loading BASIC program, do not close I/O channels = false
         LD      HL,(VLZADR)
         LD      A,H
         OR      L
@@ -1288,7 +1288,7 @@ J411E:  POP     BC
 READY:
 J411F:  CALL    TOTEXT                  ; force text screenmode
         CALL    FINLPT                  ; end printeroutput
-        CALL    PRGFIN                  ; close i/o channel 0 and load HL from (TEMP)
+        CALL    PRGFIN                  ; close I/O channel 0 and load HL from (TEMP)
         CALL    H.READ                  ; hook prompt ready
         CALL    CRDONZ                  ; fresh line to interpreter output
         LD      HL,REDDY                ; "Ok" message
@@ -1318,8 +1318,8 @@ J4134:  CALL    H.MAIN                  ; hook start main loop
         LD      A," "                   ; not found, new line indicator
 J415B:  _RST    OUTDO                   ; lineindicator to interpreter output
         LD      (AUTFLG),A              ; store line exist status
-J415F:  CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
-        JR      NZ,J4170                ; yep, get line from i/o channel
+J415F:  CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
+        JR      NZ,J4170                ; yep, get line from I/O channel
         CALL    PINLIN                  ; get line from keyboard
         JR      NC,J4173                ; not aborted, continue
         XOR     A
@@ -1337,7 +1337,7 @@ J4173:  _RST    CHRGTR                  ; get next BASIC character
         PUSH    AF			; store line has line number
         CALL    LINGET                  ; collect line number
         JR      NC,J4184                ; line number ok,
-        CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         JP      Z,SNERR                 ; nope, syntax error
 J4184:  CALL    C4514                   ; skip space chars
         LD      A,(AUTFLG)
@@ -1470,11 +1470,11 @@ J4237:  CALL    H.FINI
         POP     DE			; restore pointer to BASIC line
         CALL    C4257                   ; setup BASIC line links from this point
         LD      HL,(PTRFIL)
-        LD      (TEMP2),HL              ; store interpreter input/output i/o channel
+        LD      (TEMP2),HL              ; store BASIC interpreter I/O channel
         CALL    RUNC                    ; initialize interpreter, BASIC pointer at start of program
         CALL    H.FINE
         LD      HL,(TEMP2)
-        LD      (PTRFIL),HL             ; restore interpreter input/output i/o channel
+        LD      (PTRFIL),HL             ; restore BASIC interpreter I/O channel
         JP      MAIN                    ; main loop
 
 ;       Subroutine      setup BASIC line links
@@ -2015,8 +2015,8 @@ J4538:  CALL    C3FE6                   ; search FOR block on stack
         DEFB    00EH                    ; LD C,xx, trick to skip next instruction
 J4554:  POP     DE
         EX      DE,HL
-        LD      C,12
-        CALL    GETSTK                  ; check if enough stackspace for 12 words
+        LD      C,12                    ; words = 12
+        CALL    GETSTK                  ; check if enough stackspace
         PUSH    HL
         LD      HL,(ENDFOR)
         EX      (SP),HL
@@ -2486,8 +2486,8 @@ J47AA:  CALL    CLEARC                  ; initialize interpreter
 ;       Outputs         ________________________
 
 GOSUB:
-C47B2:  LD      C,3
-        CALL    GETSTK                  ; check if enough stackspace for 3 words
+C47B2:  LD      C,3                     ; words = 3
+        CALL    GETSTK                  ; check if enough stackspace
         CALL    LINGET                  ; collect line number
         POP     BC
         PUSH    HL                      ; store BASIC pointer
@@ -2656,8 +2656,8 @@ J4865:  _RST    CHRGTR                  ; get next BASIC character
         JR      J4864                   ; next
 
 LETCON:
-J487B:  POP     AF
-        ADD     A,3
+J487B:  POP     AF                      ; restore DAC type
+        ADD     A,3                     ; to DAC type
         JR      J4892
 
 ;       Subroutine      LET statement
@@ -2668,13 +2668,15 @@ LET:
 C4880:  CALL    PTRGET                  ; locate variable
         _RST    SYNCHR
         DEFB    0EFH                    ; check for =
-        LD      (TEMP),DE               ; store variable address
-        PUSH    DE
+        LD      (TEMP),DE               ; store pointer to variable
+        PUSH    DE                      ; store pointer to variable
         LD      A,(VALTYP)
         PUSH    AF                      ; store variable type
         CALL    FRMEVL                  ; evaluate expression
-        POP     AF
-J4892:  EX      (SP),HL
+        POP     AF                      ; restore variable type
+J4892:  EX      (SP),HL                 ; store BASIC pointer, restore pointer to variable
+
+INPCOM:
 J4893:  LD      B,A
         LD      A,(VALTYP)
         CP      B
@@ -2686,11 +2688,11 @@ J48A1:  LD      DE,DAC
         CP      2                       ; integer ?
         JR      NZ,J48AB
         LD      DE,DAC+2                ; yep, use DAC+2
-J48AB:  PUSH    HL
+J48AB:  PUSH    HL                      ; store pointer to variable
         CP      3                       ; string ?
         JR      NZ,J48DE                ; nope, just copy value in variable
         LD      HL,(DAC+2)
-        PUSH    HL
+        PUSH    HL                      ; store pointer to string descriptor
         INC     HL
         LD      E,(HL)
         INC     HL
@@ -2700,7 +2702,7 @@ J48AB:  PUSH    HL
         JR      C,J48D2                 ; string in KBUF, copy in string storage area
         LD      HL,(STREND)
         _RST    DCOMPR
-        POP     DE                      ; stringdescriptor
+        POP     DE                      ; restore pointer to string descriptor
         JR      NC,J48DA                ; string in programtext, no need to copy
         LD      HL,DSCTMP-1
         _RST    DCOMPR
@@ -2709,15 +2711,15 @@ J48AB:  PUSH    HL
         _RST    DCOMPR
         JR      C,J48DA                 ; no temporary result string descriptor, no need to copy
 J48D1:  DEFB    03EH                    ; LD A,xx, trick to skip next instruction
-J48D2:  POP     DE                      ;
+J48D2:  POP     DE                      ; restore pointer to string descriptor
         CALL    FRETMS                  ; free descriptor if temporary and on top of heap
         EX      DE,HL
         CALL    STRCPY                  ; copy string to new temporary string
 J48DA:  CALL    FRETMS                  ; free descriptor if temporary and on top of heap
         EX      (SP),HL
 J48DE:  CALL    VMOVE                   ; HL=DE (valtyp)
-        POP     DE
-        POP     HL
+        POP     DE                      ; restore pointer to variable
+        POP     HL                      ; restore BASIC pointer
         RET
 
 ;       Subroutine      ON statement
@@ -2952,7 +2954,7 @@ J4A0E:  CALL    DATA                    ; skip to end of statement
 
 LPRINT:
 C4A1D:  LD      A,1
-        LD      (PRTFLG),A              ; interpreter output to printer
+        LD      (PRTFLG),A              ; BASIC interpreter output = printer
         JR      J4A29
 
 ;       Subroutine      PRINT statement
@@ -2960,12 +2962,12 @@ C4A1D:  LD      A,1
 ;       Outputs         ________________________
 
 PRINT:
-C4A24:  LD      C,2                     ; requested file mode = output
-        CALL    FILGET                  ; redirect interpreter output if i/o channel specified
+C4A24:  LD      C,2                     ; compatible file mode = sequential output
+        CALL    FILGET                  ; redirect interpreter output if I/O channel specified
 J4A29:  DEC     HL
         _RST    CHRGTR                  ; end of statement ?
         CALL    Z,CRDO                  ; yep, newline to interpreter output
-J4A2E:  JP      Z,FINPRT                ; return interpreter output to screen and quit
+J4A2E:  JP      Z,FINPRT                ; end BASIC interpreter redirect
         CP      0E4H
         JP      Z,PRINUS                ; USING token,
         CP      0DBH
@@ -2988,11 +2990,11 @@ J4A2E:  JP      Z,FINPRT                ; return interpreter output to screen an
         LD      HL,(DAC+2)
         INC     (HL)
         CALL    H.PRTF
-        CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         JR      NZ,J4A89                ; yep,
         LD      HL,(DAC+2)
         LD      A,(PRTFLG)
-        OR      A                       ; interpreter output to screen ?
+        OR      A                       ; BASIC interpreter output to screen ?
         JR      Z,J4A77                 ; yep,
         LD      A,(LPTPOS)
         ADD     A,(HL)
@@ -3016,13 +3018,13 @@ J4A8D:  CALL    Z,STRPRT                ; free string and string to interpreter 
 
 J4A94:  CALL    H.COMP
         LD      BC,8
-        LD      HL,(PTRFIL)		; pointer to interpreter i/o channel
+        LD      HL,(PTRFIL)		; BASIC interpreter I/O channel
         ADD     HL,BC			; +8
-        CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         LD      A,(HL)			; position in buffer
         JR      NZ,J4ABF                ; yep,
         LD      A,(PRTFLG)
-        OR      A                       ; interpreter output to screen ?
+        OR      A                       ; BASIC interpreter output to screen ?
         JR      Z,J4AB1                 ; yep,
         LD      A,(LPTPOS)
         CP      238
@@ -3045,17 +3047,17 @@ J4AC6:  PUSH    AF
         DEFB    ")"                     ; check for )
         DEC     HL
         POP     AF
-        SUB     0DFH
+        SUB     0DFH                    ; SPC( token ?
         PUSH    HL
-        JR      Z,J4AEF
+        JR      Z,J4AEF                 ; yep,
         LD      BC,8
-        LD      HL,(PTRFIL)
+        LD      HL,(PTRFIL)		; BASIC interpreter I/O channel
         ADD     HL,BC			; +8
-        CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         LD      A,(HL)			; position in buffer
         JR      NZ,J4AEF                ; yep,
         LD      A,(PRTFLG)
-        OR      A                       ; interpreter output to screen ?
+        OR      A                       ; BASIC interpreter output to screen ?
         JP      Z,J4AEC                 ; yep,
         LD      A,(LPTPOS)		; printer position in line
         JR      J4AEF
@@ -3073,7 +3075,7 @@ J4AFA:  POP     HL
         _RST    CHRGTR                  ; get next BASIC character
         JP      J4A2E
 
-;       Subroutine      return interpreter output to screen
+;       Subroutine      end BASIC interpreter redirect
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -3081,11 +3083,11 @@ J4AFA:  POP     HL
 
 C4AFF:  CALL    H.FINP
         XOR     A
-        LD      (PRTFLG),A              ; interpreter output to screen
+        LD      (PRTFLG),A              ; BASIC interpreter output = screen
         PUSH    HL
         LD      H,A
         LD      L,A
-        LD      (PTRFIL),HL             ; interpreter input/output device = keyboard/screen
+        LD      (PTRFIL),HL             ; BASIC interpreter I/O channel = none (end redirect)
         POP     HL
         RET
 
@@ -3098,40 +3100,42 @@ C4B0E:  CP      85H                     ; next character INPUT token ?
         JP      NZ,GLINE                ; nope, graphics LINE statement
         _RST    SYNCHR
         DEFB    085H                    ; check for INPUT token
-        CP      "#"                     ; bufferid follows ?
-        JP      Z,DLINE                 ; yep, LINEINPUT for files
-        CALL    C4B7B
+        CP      "#"                     ; I/O channel indicator ?
+        JP      Z,DLINE                 ; yep, LINE INPUT for I/O channel
+        CALL    C4B7B                   ; optional input prompt string to interpreter output
         CALL    PTRGET                  ; locate variable
         CALL    CHKSTR                  ; check if string
-        PUSH    DE
-        PUSH    HL
-        CALL    INLIN
-        POP     DE
-        POP     BC
+        PUSH    DE                      ; store pointer to variable
+        PUSH    HL                      ; store BASIC pointer
+        CALL    INLIN                   ; get input line
+        POP     DE                      ; restore BASIC pointer
+        POP     BC                      ; restore pointer to variable
         JP      C,STPEND                ; aborted,
-        PUSH    BC
-        PUSH    DE
-        LD      B,0
+        PUSH    BC                      ; store pointer to variable
+        PUSH    DE                      ; store BASIC pointer
+        LD      B,0                     ; end character = none
         CALL    STRLT3                  ; analyze string with specified endmaker (1st char is skipped) and create temporary stringdescriptor
-        POP     HL
-        LD      A,3
+        POP     HL                      ; restore BASIC pointer
+        LD      A,3                     ; DAC type = string
         JP      J4892
 
 I4B3A:  DEFB    "?Redo from start",13,10,0
 
 J4B4D:  CALL    H.TRMN
         LD      A,(FLGINP)
-J4B53:  OR      A
-        JP      NZ,J404F
+        OR      A                       ; READ statement ?
+        JP      NZ,J404F                ; yep, update CURLIN with DATA line number and quit with syntax error
         POP     BC
-        LD      HL,I4B3A
+        LD      HL,I4B3A                ; redo message
         CALL    STROUT                  ; message to interpreter output
         LD      HL,(SAVTXT)             ; restore BASIC pointer to start of INPUT statement
         RET
 
-J4B62:  CALL    FILINP                  ; redirect interpreter input if i/o channel specified
+; INPUT for I/O channel
+
+J4B62:  CALL    FILINP                  ; evaluate I/O channel number, update BASIC interpreter I/O channel and check for compatible input file mode
         PUSH    HL                      ; store BASIC pointer
-        LD      HL,BUFMIN
+        LD      HL,BUFMIN               ; before BUF
         JP      J4B9B
 
 ;       Subroutine      INPUT statement
@@ -3139,17 +3143,17 @@ J4B62:  CALL    FILINP                  ; redirect interpreter input if i/o chan
 ;       Outputs         ________________________
 
 INPUT:
-C4B6C:  CP      "#"                     ; bufferid follows ?
-        JR      Z,J4B62                 ; yep,
-        PUSH    HL
-        PUSH    AF
+C4B6C:  CP      "#"                     ; I/O channel indicator ?
+        JR      Z,J4B62                 ; yep, INPUT for I/O channel
+        PUSH    HL                      ; store BASIC pointer
+        PUSH    AF                      ; store BASIC character
         CALL    TOTEXT                  ; force text screenmode
-        POP     AF
-        POP     HL
-        LD      BC,I4B8B
-        PUSH    BC
+        POP     AF                      ; restore BASIC character
+        POP     HL                      ; restore BASIC pointer
+        LD      BC,C4B8B
+        PUSH    BC                      ; after this, continue with INPUT
 
-;       Subroutine      __________________________
+;       Subroutine      optional input prompt string to interpreter output
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -3159,21 +3163,23 @@ C4B7B:  CP      '"'                     ; inputprompt specified ?
         CALL    STRLTI                  ; analyze string with " as endmarker (1st char is skipped) and create temporary stringdescriptor
         _RST    SYNCHR
         DEFB    ";"                     ; check for ;
-        PUSH    HL
+        PUSH    HL                      ; store BASIC pointer
         CALL    STRPRT                  ; free string and string to interpreter output
-        POP     HL
+        POP     HL                      ; restore BASIC pointer
         RET
 
-I4B8B:  PUSH    HL
-        CALL    QINLIN
-        POP     BC
+; INPUT continued
+
+C4B8B:  PUSH    HL                      ; store BASIC pointer
+        CALL    QINLIN                  ; get input line with question mark
+        POP     BC                      ; restore BASIC pointer
         JP      C,STPEND                ; aborted,
         INC     HL
         LD      A,(HL)
-        OR      A
+        OR      A                       ; empty input line ?
         DEC     HL
-        PUSH    BC
-        JP      Z,J485A                 ; skip to end of statement
+        PUSH    BC                      ; store BASIC pointer
+        JP      Z,J485A                 ; yep, skip to end of statement
 J4B9B:  LD      (HL),","
         JR      J4BA4
 
@@ -3182,41 +3188,45 @@ J4B9B:  LD      (HL),","
 ;       Outputs         ________________________
 
 READ:
-C4B9F:  PUSH    HL
-        LD      HL,(DATPTR)
-        DEFB    0F6H                    ; XOR 0AFH, trick to skip next instruction
+C4B9F:  PUSH    HL                      ; store BASIC pointer
+        LD      HL,(DATPTR)             ; DATA pointer
+        DEFB    0F6H                    ; XOR 0AFH (set READ statement flag), trick to skip next instruction
+
+; entry point for INPUT
+
 J4BA4:  XOR     A
-        LD      (FLGINP),A
-        EX      (SP),HL
+        LD      (FLGINP),A              ; clear READ statement flag
+        EX      (SP),HL                 ; store DATA pointer, restore BASIC pointer
         DEFB    001H                    ; LD BC,xxxx, trick to skip next instruction
 J4BAA:  _RST    SYNCHR
         DEFB    ","                     ; check for ,
         CALL    PTRGET                  ; locate variable
-        EX      (SP),HL
-        PUSH    DE
+        EX      (SP),HL                 ; store BASIC pointer, restore DATA pointer
+        PUSH    DE                      ; store pointer to variable
         LD      A,(HL)
         CP      ","
         JR      Z,J4BD1
         LD      A,(FLGINP)
-J4BB9:  OR      A
-        JP      NZ,J4C40
+J4BB9:  OR      A                       ; READ statement ?
+        JP      NZ,J4C40                ; yep,
         LD      A,"?"
         _RST    OUTDO                   ; "?" to interpreter output
-        CALL    QINLIN
-        POP     DE
-        POP     BC
+        CALL    QINLIN                  ; get input line with question mark
+        POP     DE                      ; restore pointer to variable
+        POP     BC                      ; restore BASIC pointer
         JP      C,STPEND                ; aborted,
         INC     HL
         LD      A,(HL)
         DEC     HL
         OR      A
-        PUSH    BC
+        PUSH    BC                      ; store BASIC pointer
         JP      Z,J485A                 ; skip to end of statement
-        PUSH    DE
-J4BD1:  CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        PUSH    DE                      ; store pointer to variable
+
+J4BD1:  CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         JP      NZ,FILIND               ; yep,
         _RST    GETYPR                  ; get DAC type
-        PUSH    AF
+        PUSH    AF                      ; store DAC type
         JR      NZ,J4BFD                ; not a string,
         _RST    CHRGTR                  ; get next BASIC character
         LD      D,A
@@ -3224,76 +3234,76 @@ J4BD1:  CALL    ISFLIO                  ; interpreter input/output redirected to
         CP      '"'
         JR      Z,J4BEE
         LD      A,(FLGINP)
-        OR      A
-        LD      D,A
-        JR      Z,J4BEB
-        LD      D,":"
-J4BEB:  LD      B,","
+        OR      A                       ; READ statement ?
+        LD      D,A                     ; end character2 = none
+        JR      Z,J4BEB                 ; nope,
+        LD      D,":"                   ; end character2 = statement seperator
+J4BEB:  LD      B,","                   ; end character1 = comma
         DEC     HL
 J4BEE:  CALL    STRLT2                  ; analyse string with specified endmarkers (1st char is skipped) and create temporary stringdescriptor
 
 DOASIG:
-J4BF1:  POP     AF
-        ADD     A,3
-        EX      DE,HL
-        LD      HL,I4C05
-        EX      (SP),HL
-        PUSH    DE
-        JP      J4893
+J4BF1:  POP     AF                      ; restore DAC type
+        ADD     A,3                     ; to DAC type
+        EX      DE,HL                   ; store BASIC pointer
+        LD      HL,C4C05
+        EX      (SP),HL                 ; store subroutine, restore pointer to variable
+        PUSH    DE                      ; store BASIC pointer
+        JP      INPCOM                  ; assign value to variable
 
 J4BFD:  _RST    CHRGTR                  ; get next BASIC character
         LD      BC,DOASIG
-        PUSH    BC
+        PUSH    BC                      ; after this,
         JP      FIN                     ; convert text to number
 
-I4C05:  DEC     HL
+C4C05:  DEC     HL
         _RST    CHRGTR                  ; end of statement ?
         JR      Z,J4C0E			; yep,
-        CP      ","
-        JP      NZ,J4B4D
-J4C0E:  EX      (SP),HL
+        CP      ","                     ; seperator character ?
+        JP      NZ,J4B4D                ; nope,
+J4C0E:  EX      (SP),HL                 ; store DATA pointer, restore BASIC pointer
         DEC     HL
         _RST    CHRGTR                  ; end of statement ?
         JP      NZ,J4BAA		; nope,
-        POP     DE
+        POP     DE                      ; restore DATA pointer
         LD      A,(FLGINP)
-        OR      A
-        EX      DE,HL
-        JP      NZ,RESFIN               ; set new DATA pointer and quit
-        PUSH    DE
-        CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        OR      A                       ; READ statement ?
+        EX      DE,HL                   ; to DATA pointer
+        JP      NZ,RESFIN               ; yep, set new DATA pointer and quit
+        PUSH    DE                      ; store BASIC pointer
+        CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         JR      NZ,J4C2B                ; yep, skip extra ignored
         LD      A,(HL)
-        OR      A
+        OR      A                       ; DATA ends ?
 
 ;       Subroutine      __________________________
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C4C25:  LD      HL,I4C2F
+C4C25:  LD      HL,I4C2F                ; message = extra ignored
         CALL    NZ,STROUT               ; nope, message to interpreter output
-J4C2B:  POP     HL
-        JP      FINPRT                  ; return interpreter output to screen
+J4C2B:  POP     HL                      ; restore BASIC pointer
+        JP      FINPRT                  ; end BASIC interpreter redirect
 
 I4C2F:  DEFB    "?Extra ignored",13,10,0
 
-J4C40:  CALL    DATA
-        OR      A
-        JR      NZ,J4C57
+J4C40:  CALL    DATA                    ; skip to end of statement
+        OR      A                       ; end of line ?
+        JR      NZ,J4C57                ; nope,
         INC     HL
         LD      A,(HL)
         INC     HL
-        OR      (HL)
+        OR      (HL)                    ; end of program ?
         LD      E,4
         JP      Z,ERROR                 ; yep, out of data error
         INC     HL
         LD      E,(HL)
         INC     HL
-        LD      D,(HL)
-        LD      (DATLIN),DE
+        LD      D,(HL)                  ; line number
+        LD      (DATLIN),DE             ; update DATA line number
 J4C57:  _RST    CHRGTR                  ; get next BASIC character
-        CP      84H
-        JR      NZ,J4C40
+        CP      84H                     ; DATA token ?
+        JR      NZ,J4C40                ; nope,
         JP      J4BD1
 
 ;       Subroutine      evaluate = expression
@@ -3335,40 +3345,40 @@ C4C65:  LD      D,0                     ; current precedence level 0
 ;       Outputs         ________________________
 
 LPOPER:
-C4C67:  PUSH    DE
-        LD      C,1
-        CALL    GETSTK                  ; check if enough stackspace for 1 word
+C4C67:  PUSH    DE                      ; store current precedence level
+        LD      C,1                     ; word = 1
+        CALL    GETSTK                  ; check if enough stackspace
         CALL    H.FRME
         CALL    EVAL                    ; evaluate factor
 TSTOP:
-I4C73:  LD      (TEMP2),HL
-J4C76:  LD      HL,(TEMP2)
-        POP     BC
-        LD      A,(HL)
-        LD      (TEMP3),HL
+I4C73:  LD      (TEMP2),HL              ; store BASIC pointer
+J4C76:  LD      HL,(TEMP2)              ; restore BASIC pointer
+        POP     BC                      ; restore current precedence level
+        LD      A,(HL)                  ; get BASIC character
+        LD      (TEMP3),HL              ; store BASIC pointer
         CP      0EEH                    ; token EEH or above ?
         RET     C                       ; nope, quit (expression ends)
         CP      0F1H                    ; math operator ?
         JR      C,J4CE4                 ; nope, relational operators (EEH-F0H)
         SUB     0F1H
-        LD      E,A
+        LD      E,A                     ; store math operator (0 based)
         JR      NZ,J4C93                ; not a addition
         LD      A,(VALTYP)
         CP      3                       ; string ?
-        LD      A,E
+        LD      A,E                     ; restore math operator (0 based)
         JP      Z,CAT                   ; yep, concat strings
 J4C93:  CP      0FDH-0F1H               ; token FDH-FFH ?
         RET     NC                      ; yep, quit
         LD      HL,I3D3B                ; table for math operator precedence level
         LD      D,0
         ADD     HL,DE
-        LD      A,B
+        LD      A,B                     ; current precedence level
         LD      D,(HL)
         CP      D                       ; same or smaller precedence level ?
-        RET     NC                      ; yep,
+        RET     NC                      ; yep, quit
 J4CA0:  PUSH    BC                      ; store current precedence level
         LD      BC,J4C76
-        PUSH    BC                      ; return
+        PUSH    BC                      ; after this, return
         LD      A,D
         CALL    H.NTPL
         CP      51H
@@ -3391,7 +3401,7 @@ J4CB3:  LD      HL,DAC+2
         PUSH    HL
         LD      HL,(DAC+4)
         PUSH    HL
-J4CD5:  ADD     A,3
+J4CD5:  ADD     A,3                     ; to DAC type
         LD      C,E
         LD      B,A
         PUSH    BC
@@ -3618,11 +3628,11 @@ J4E15:  CP      0EDH                    ; POINT token ?
         _RST    CHRGTR                  ; get next BASIC character
         _RST    SYNCHR
         DEFB    "("                     ; check for (
-        CP      "#"
-        JR      NZ,J4E53                ; no fileid, varptr for variables
+        CP      "#"                     ; I/O channel indicator ?
+        JR      NZ,J4E53                ; nope, varptr for variables
         CALL    GTBYTC                  ; skip basic char and evaluate byte operand
         PUSH    HL			; store BASIC pointer
-        CALL    FILIDX                  ; get pointer to i/o channel
+        CALL    FILIDX                  ; get pointer to I/O channel
         EX      DE,HL
         POP     HL			; restore BASIC pointer
         JR      J4E56
@@ -4092,8 +4102,8 @@ J5069:  LD      A,80H
         LD      (TEMP3),HL
         POP     AF
         CALL    DOCNVF                  ; convert to DAC to new type
-        LD      C,4
-        CALL    GETSTK                  ; check if enough stackspace for 4 words
+        LD      C,4                     ; words = 4
+        CALL    GETSTK                  ; check if enough stackspace
         LD      HL,-8
         ADD     HL,SP
         LD      SP,HL
@@ -4415,7 +4425,7 @@ C521F:  CALL    INTFR2
 
 LLIST:
 C5229:  LD      A,1
-        LD      (PRTFLG),A              ; interpreter output to printer
+        LD      (PRTFLG),A              ; BASIC interpreter output = printer
 
 ;       Subroutine      LIST statement
 ;       Inputs          ________________________
@@ -4437,7 +4447,7 @@ J5236:  LD      HL,0FFFFH
         LD      A,B
         OR      C                       ; end of program ?
         JP      Z,READY                 ; yep, ok and main loop
-        CALL    ISFLIO                  ; interpreter input/output redirected to i/o channel ?
+        CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
         CALL    Z,ISCNTC                ; nope, handle CTRL/STOP or STOP pressed
         PUSH    BC                      ; store start of next line
         LD      C,(HL)
@@ -5095,15 +5105,15 @@ C558C:  LD      A,(HL)			; get BASIC character
 	_MSXCP	GETYPR,5597H
 
 C5597:  LD      A,(VALTYP)
-        CP      8
-        JR      NC,J55A3
+        CP      8                       ; double float ?
+        JR      NC,J55A3                ; yep,
         SUB     3
-        OR      A
-        SCF
+        OR      A                       ; set Zx if string, set Sx if integer
+        SCF                             ; set Cx
         RET
 
-J55A3:  SUB     3
-        OR      A
+J55A3:  SUB     3                       ; A = 5
+        OR      A                       ; reset Zx, reset Cx, reset Sx
         RET
 
 ; END	SUBTTL	BINTRP

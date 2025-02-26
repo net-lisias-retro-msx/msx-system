@@ -352,10 +352,10 @@ STRINI  equ     06627H          ; allocate temp string
 GETSPA  equ     0668EH          ; allocate stringspace
 FRESTR  equ     067D0H          ; free temporary string
 FILEVL  equ     06A0EH          ; evaluate filespecification
-FILIDX  equ     06A6DH          ; get i/o channel pointer
-OPNFIL  equ     06AFAH          ; open i/o channel
-CLSFIL  equ     06B24H          ; close i/o channel
-CLSALL  equ     06C1CH          ; close all i/o channels
+FILIDX  equ     06A6DH          ; get I/O channel pointer
+OPNFIL  equ     06AFAH          ; open I/O channel
+CLSFIL  equ     06B24H          ; close I/O channel
+CLSALL  equ     06C1CH          ; close all I/O channels
 NOSKCR  equ     06E41H          ; resume character putback routine
 BSAVE   equ     06E92H          ; start of BSAVE routine
 BLOAD   equ     06EC6H          ; start of BLOAD routine
@@ -4929,7 +4929,7 @@ A5C16:  ld      hl,T72AE
         ld      de,0000EH
         add     hl,de
         ld      (hl),a
-        call    A5F5F                   ; setup i/o channels
+        call    A5F5F                   ; setup I/O channels
                                         ; disable XFER..
 A5C60:  ld      a,0C9H
 A5C62:  ld      (XF368+0),a
@@ -5318,7 +5318,7 @@ A5EE8:  ld      a,l
         ld      (HIMEM),hl              ; adjust HIMEM
         ld      de,-(2*256+2*9+2*2)
         add     hl,de
-        ld      (FILTAB),hl             ; 1 user i/o channel + 1 system i/o channel
+        ld      (FILTAB),hl             ; 1 user I/O channel + 1 system I/O channel
         ex      de,hl
         ld      hl,(MEMSIZ)
         add     hl,bc
@@ -5338,7 +5338,7 @@ A5F3B:  ld      (STKTOP),hl
         inc     hl
         inc     hl
         inc     hl
-        ld      a,2                     ; 2 i/o channels
+        ld      a,2                     ; 2 I/O channels
 A5F4B:  ex      de,hl
         ld      (hl),e
         inc     hl
@@ -5346,9 +5346,9 @@ A5F4B:  ex      de,hl
         inc     hl
         ex      de,hl
         ld      bc,7
-        ld      (hl),b                  ; i/o channel not open
+        ld      (hl),b                  ; I/O channel not open
         add     hl,bc
-        ld      (hl),b                  ; clear i/o channel flags
+        ld      (hl),b                  ; clear I/O channel flags
         ld      bc,256+9-7
         add     hl,bc
         dec     a
@@ -6463,7 +6463,7 @@ A65C4:  ret     nz
         and     a
         jp      z,A7315
         ld      ix,CLSALL
-        call    A731E                   ; close all i/o channels
+        call    A731E                   ; close all I/O channels
         call    TOTEXT
         call    ERAFNK
         jp      A5A11                   ; start MSXDOS
@@ -6620,7 +6620,7 @@ A66A0:  pop     bc
         pop     hl
         ret
 
-;       Subroutine      get pointer to i/o channel (H.GETP)
+;       Subroutine      get pointer to I/O channel (H.GETP)
 ;       Inputs          
 ;       Outputs         ________________________
 
@@ -6675,7 +6675,7 @@ A66CD:  add     hl,sp
         pop     af
         ret
 
-;       Subroutine      open i/o channel (H.NULO)
+;       Subroutine      open I/O channel (H.NULO)
 ;       Inputs          
 ;       Outputs         ________________________
 
@@ -6855,7 +6855,7 @@ A6813:  ld      (hl),b
         jr      nz,A6813                ; clear CR byte and Rx bytes
         ret
 
-;       Subroutine      input from i/o channel (H.INDS)
+;       Subroutine      input from I/O channel (H.INDS)
 ;       Inputs          
 ;       Outputs         ________________________
 
@@ -6946,7 +6946,7 @@ A6882:  add     hl,sp
         ld      (hl),c
         ret
 
-;       Subroutine      output to i/o channel (H.FILO)
+;       Subroutine      output to I/O channel (H.FILO)
 ;       Inputs          
 ;       Outputs         ________________________
 
@@ -6994,7 +6994,7 @@ A68CB:  call    A718F                   ; random block write
         pop     hl
         ret
 
-;       Subroutine      close i/o channel for diskdevices (H.NTFL)
+;       Subroutine      close I/O channel for diskdevices (H.NTFL)
 ;       Inputs          
 ;       Outputs         ________________________
 
@@ -7053,10 +7053,10 @@ A690E:  call    A7380                   ; take control from caller
         and     a
         sbc     hl,de
         call    A718B
-        ld      (NLONLY),a              ; not loading basic program, close i/o channels when requested
+        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
         pop     hl
         ld      ix,CLSFIL
-        jp      A731E                   ; close i/o channel
+        jp      A731E                   ; close I/O channel
 
 ;       Subroutine      Binary Load  (H.BINL)
 ;       Inputs          
@@ -7068,7 +7068,7 @@ A6939:  ld      ix,M739A                ; quit loading & start (headloop/executi
         pop     af
         jp      z,A7199
         ld      ix,CLSALL
-        call    A731E                   ; close all i/o channels
+        call    A731E                   ; close all I/O channels
         ld      hl,(YF353)
         push    hl
         call    A67FE
@@ -7111,7 +7111,7 @@ A6939:  ld      ix,M739A                ; quit loading & start (headloop/executi
         ld      a,(FILNAM+0)
         and     a
         ret     nz
-        ld      (NLONLY),a              ; not loading basic program, close i/o channels when requested
+        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
         ld      hl,T69B9
         ld      de,BUF+10
         ld      bc,5
@@ -7188,10 +7188,10 @@ A6A23:  pop     de
         push    hl
         push    bc
         push    af
-        xor     a                       ; i/o channel 0
+        xor     a                       ; I/O channel 0
         ld      e,2                     ; output mode
         ld      ix,OPNFIL
-        call    A731E                   ; open i/o channel
+        call    A731E                   ; open I/O channel
         ld      a,0FEH
         call    A69C7                   ; write byte to FCB (bsave file id)
         pop     af
@@ -7218,7 +7218,7 @@ A6A5D:  ld      a,0FFH
         ld      (FLBMEM),a              ; raw mode
         xor     a
         ld      ix,CLSFIL
-        call    A731E                   ; close i/o channel
+        call    A731E                   ; close I/O channel
         jp      A6EF8
 
 A6A6D:  call    A7165
@@ -7283,10 +7283,10 @@ A6AD0:  pop     de
         push    bc
         ld      a,0FFH
         ld      (FLBMEM),a              ; raw mode
-        xor     a                       ; i/o channel 0
+        xor     a                       ; I/O channel 0
         ld      e,1                     ; input mode
         ld      ix,OPNFIL
-        call    A731E                   ; open i/o channel
+        call    A731E                   ; open I/O channel
         ld      de,(YF353)
         call    A69D0                   ; read byte from FCB
         cp      0FEH
@@ -7507,7 +7507,7 @@ A6C49:  call    A7380                   ; take control from caller
         jp      z,A7318
         push    hl
         ld      ix,FILIDX
-        call    A731E                   ; get i/o channel pointer
+        call    A731E                   ; get I/O channel pointer
         ld      e,l
         ld      d,h
         jp      z,A7300
@@ -8091,7 +8091,7 @@ A700D:  ld      bc,00021H
         ld      ix,CONINT
         call    A731E                   ; convert to byte
         ld      ix,FILIDX
-        call    A731E                   ; get i/o channel pointer
+        call    A731E                   ; get I/O channel pointer
         jp      c,A7315
         jp      z,A7300
         pop     bc
@@ -8302,11 +8302,11 @@ A71B4:  ld      e,046H
 A71B7:  ld      e,047H
         ld      bc,00000H
         xor     a
-        ld      (NLONLY),a              ; not loading basic program, close i/o channels when requested
+        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
         ld      (FLBMEM),a              ; ascii mode
         push    de
         ld      ix,CLSFIL
-        call    A731E                   ; close i/o channel
+        call    A731E                   ; close I/O channel
         pop     de
         ld      ix,ERROR                ; BASIC error
         jp      A731E

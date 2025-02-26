@@ -261,7 +261,7 @@ I74FF:	POP	BC                      ; restore number of sectors
         RET	NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT	3,E                     ; crc error ?
         LD	A,4
-        RET	NZ                      ; yep, quit with CRC error
+        RET	NZ                      ; yep, quit with DATA (CRC) error
         LD	A,12                    ; OTHER error
         RET
 
@@ -409,7 +409,7 @@ I75EB:	POP	BC                      ; restore number of sectors
         RET	NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT	3,E                     ; crc error ?
         LD	A,4
-        RET	NZ                      ; yep, quit with CRC error
+        RET	NZ                      ; yep, quit with DATA (CRC) error
         LD	A,12                    ; OTHER error
         RET
 
@@ -1238,7 +1238,7 @@ J7AEF:	BIT	5,E                     ; write fault ?
         RET	NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT	3,E                     ; crc error ?
         LD	A,4
-        RET	NZ                      ; yep, quit with CRC error
+        RET	NZ                      ; yep, quit with DATA (CRC) error
         LD	A,16                    ; OTHER error
         RET
 
@@ -1289,7 +1289,7 @@ J7B3B:	BIT	5,E                     ; write fault ?
         RET	NZ                      ; yep, quit with RECORD NOT FOUND error
         BIT	3,E                     ; crc error ?
         LD	A,4
-        RET	NZ                      ; yep, quit with CRC error
+        RET	NZ                      ; yep, quit with DATA (CRC) error
         LD	A,16                    ; OTHER error
         RET
 
@@ -1711,7 +1711,7 @@ X008A:  CALL	X00FF                   ; reseek cylinder
         JR	NZ,J7DFF                ; yep, quit with RECORD NOT FOUND error
         BIT	3,E                     ; crc error ?
         LD	A,4
-        JR	NZ,J7DFF                ; yep, quit with CRC error
+        JR	NZ,J7DFF                ; yep, quit with DATA (CRC) error
         LD	A,12                    ; OTHER error
         JR	J7DFF                   ; quit
 
@@ -1901,7 +1901,7 @@ Y0074:  CALL	Y0113                   ; reseek cylinder
         JR	NZ,J7F33                ; yep, quit with RECORD NOT FOUND error
         BIT	3,E                     ; crc error ?
         LD	A,4
-        JR	NZ,J7F33                ; yep, quit with CRC error
+        JR	NZ,J7F33                ; yep, quit with DATA (CRC) error
         LD	A,12                    ; OTHER error
         JR	J7F33                   ; quit
 

@@ -113,19 +113,19 @@ _MSXCP	MACRO	X,Y
         SUBTTL	DSKCOM
 
 
-;       Subroutine      redirect interpreter input if i/o channel specified
+;       Subroutine      redirect interpreter input if I/O channel specified
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 FILINP:
 C6D55:  LD      C,1			; required file mode = sequential input
 
-;       Subroutine      redirect interpreter input/output if i/o channel specified
+;       Subroutine      redirect interpreter input/output if I/O channel specified
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 FILGET:
-C6D57:  CP      "#"			; i/o channel indicator ?
+C6D57:  CP      "#"			; I/O channel indicator ?
         RET     NZ			; nope, quit
         PUSH    BC			; store required file mode
         CALL    GTBYTC                  ; skip basic char and evaluate byte operand
@@ -133,7 +133,7 @@ C6D57:  CP      "#"			; i/o channel indicator ?
         DEFB    ","                     ; check for ,
         LD      A,E
         PUSH    HL			; store BASIC pointer
-        CALL    SETFIL                  ; redirect interpreter input/output to i/o channel
+        CALL    SETFIL                  ; redirect interpreter input/output to I/O channel
         LD      A,(HL)			; file mode
         POP     HL			; restore BASIC pointer
         POP     BC			; restore required file mode
@@ -149,15 +149,15 @@ J6D76:  JP      NZ,DERBFN               ; nope, bad filenumber
 J6D79:  LD      A,(HL)			; BASIC character
         RET
 
-;       Subroutine      close system i/o channel and load HL from (TEMP)
+;       Subroutine      close system I/O channel and load HL from (TEMP)
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 PRGFIN:
 C6D7B:  LD      BC,GTMPRT               ; load BASIC pointer from (TEMP)
         PUSH    BC
-        XOR     A			; i/o channel = 0 (system)
-        JP      CLSFIL                  ; close i/o channel
+        XOR     A			; I/O channel = 0 (system)
+        JP      CLSFIL                  ; close I/O channel
 
 FILIND:
 J6D83:  _RST    GETYPR                  ; get DAC type
@@ -170,7 +170,7 @@ J6D83:  _RST    GETYPR                  ; get DAC type
 DLINE:
 J6D8F:  LD      BC,FINPRT
         PUSH    BC
-        CALL    FILINP                  ; redirect interpreter input if i/o channel specified
+        CALL    FILINP                  ; redirect interpreter input if I/O channel specified
         CALL    PTRGET                  ; locate variable
         CALL    CHKSTR                  ; check if string
         PUSH    DE
@@ -255,7 +255,7 @@ J6E27:  CALL    INDSKC                  ; get sequential input
         CP      0AH
         JR      Z,J6E41
 J6E30:  LD      C,A
-        CALL    ISDDEV                  ; current i/o channel a diskdrive device ?
+        CALL    ISDDEV                  ; current I/O channel a diskdrive device ?
         JR      NC,J6E3C                ; nope,
         CALL    H.BAKU                  ; backup for disk hook
         JP      DERIER                  ; internal error (should not return to here)
@@ -364,7 +364,7 @@ J6E83:  LD      E,55
 
 J6E86:  LD      E,58
         XOR     A
-        LD      (NLONLY),A              ; end loading BASIC program, do not close i/o channels = false
+        LD      (NLONLY),A              ; end loading BASIC program, do not close I/O channels = false
         LD      (FLBMEM),A
         JP      ERROR
 
@@ -375,7 +375,7 @@ J6E86:  LD      E,58
 	_MSXCP	BSAVE,6E92H
 
 C6E92:  CALL    FILEVL                  ; evaluate filespecification
-        PUSH    DE                      ; store device code
+        PUSH    DE                      ; store device id
         _RST    SYNCHR
         DEFB    ","                     ; check for ,
         CALL    C6F0B                   ; evaluate BLOAD/BSAVE address operand
@@ -399,7 +399,7 @@ C6E92:  CALL    FILEVL                  ; evaluate filespecification
         LD      (SAVENT),HL
         EX      DE,HL                   ; store execute address
 J6EB9:  POP     BC                      ; start address
-        POP     DE                      ; device code
+        POP     DE                      ; device id
         PUSH    HL
         PUSH    BC
         LD      A,D
@@ -433,7 +433,7 @@ C6EC6:  CALL    FILEVL                  ; evaluate filespecification
 J6EE3:  CALL    C6F0B                   ; evaluate BLOAD/BSAVE address operand (offset)
         LD      B,D
         LD      C,E                     ; offset
-J6EE8:  POP     DE                      ; device code
+J6EE8:  POP     DE                      ; device id
         PUSH    HL                      ; store BASIC pointer
         PUSH    BC                      ; store offset
         LD      A,D
@@ -450,16 +450,16 @@ J6EE8:  POP     DE                      ; device code
 J6EF4:  LD      A,(RUNBNF)
         OR      A                       ; execute after load ?
         JR      Z,J6F06                 ; nope, close channel and quit
-        XOR     A			; i/o channel = 0 (system)
-        CALL    CLSFIL                  ; close i/o channel 0
+        XOR     A			; I/O channel = 0 (system)
+        CALL    CLSFIL                  ; close I/O channel 0
         LD      HL,POPHR2
         PUSH    HL                      ; after this, retore BASIC pointer and continue
         LD      HL,(SAVENT)             ; execute address
         JP      (HL)                    ; start code
 
 J6F06:  POP     HL                      ; restore BASIC pointer
-        XOR     A			; i/o channel = 0 (system)
-        JP      CLSFIL                  ; close i/o channel 0
+        XOR     A			; I/O channel = 0 (system)
+        JP      CLSFIL                  ; close I/O channel 0
 
 ;       Subroutine      evaluate BLOAD/BSAVE address operand
 ;       Inputs          ________________________

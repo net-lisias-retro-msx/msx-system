@@ -291,8 +291,8 @@ H.ERRO  EQU     0FFB1H
         EXTRN   CRFIN
         EXTRN   DIRDO
         EXTRN   TRPHDL
-        EXTRN   TRPEXE
-        EXTRN   TRPRSM
+        EXTRN   GOTRP
+        EXTRN   RSTTRP
         EXTRN   FILINP
         EXTRN   FILGET
         EXTRN   FILIND
@@ -1113,7 +1113,7 @@ J4039:  CALL    H.PRGE                  ; hook program ends
         OR      A                       ; in ERROR handling routine ?
         LD      E,21
         JR      NZ,ERROR                ; yep, no resume error
-J404C:  JP      ENDCON                  ; END without closing i/o channels, clearing
+J404C:  JP      ENDCON                  ; END without closing I/O channels, clearing
 
 J404F:  LD      HL,(DATLIN)
         LD      (CURLIN),HL
@@ -1276,7 +1276,7 @@ J411E:  POP     BC
 READY:
 J411F:  CALL    TOTEXT                  ; force text screenmode
         CALL    FINLPT                  ; end printeroutput
-        CALL    PRGFIN                  ; close i/o channel 0 and load HL from (TEMP)
+        CALL    PRGFIN                  ; close I/O channel 0 and load HL from (TEMP)
         CALL    H.READ                  ; hook prompt ready
 	CALL    C7BE8                   ; MSX2 patch: display prompt
 	DEFS	4134H-$,0		; keep code aligned
@@ -2103,7 +2103,7 @@ C4601:  CALL    H.NEWS
         CALL    ISCNTC                  ; check CTRL-STOP
         LD      A,(ONGSBF)
         OR      A                       ; trap occured ?
-        CALL    NZ,TRPEXE               ; yep, handle trap
+        CALL    NZ,GOTRP               ; yep, handle trap
 
 NEWSTN:
 J4612:  EI
@@ -2558,7 +2558,7 @@ J4831:  LD      SP,HL
         JR      Z,J4845                 ; nope,
         LD      A,(HL)
         AND     01H                     ; trap enabled ?
-        CALL    NZ,TRPRSM               ; yep, unpause trap
+        CALL    NZ,RSTTRP               ; yep, unpause trap
 J4845:  POP     BC
         LD      HL,NEWSTT
         EX      (SP),HL                 ; after this, execute new statement
@@ -2923,7 +2923,7 @@ C4A1D:  LD      A,1
 
 PRINT:
 C4A24:  LD      C,2                     ; requested filemode = output
-        CALL    FILGET                  ; redirect interpreter output if i/o channel specified
+        CALL    FILGET                  ; redirect interpreter output if I/O channel specified
 J4A29:  DEC     HL
         _RST    CHRGTR                  ; end of statement ?
         CALL    Z,CRDO                  ; yep, newline to interpreter output
@@ -3090,7 +3090,7 @@ J4B53:  OR      A
         LD      HL,(SAVTXT)
         RET
 
-J4B62:  CALL    FILINP                  ; redirect interpreter input if i/o channel specified
+J4B62:  CALL    FILINP                  ; redirect interpreter input if I/O channel specified
         PUSH    HL                      ; save BASIC pointer
         LD      HL,BUFMIN
         JP      J4B9B
@@ -3581,7 +3581,7 @@ J4E15:  CP      0EDH                    ; POINT token ?
         JR      NZ,J4E53                ; no fileid, varptr for variables
         CALL    GTBYTC                  ; skip basic char and evaluate byte operand
         PUSH    HL
-        CALL    FILIDX                  ; get i/o channel pointer
+        CALL    FILIDX                  ; get I/O channel pointer
         EX      DE,HL
         POP     HL
         JR      J4E56

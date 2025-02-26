@@ -302,12 +302,12 @@ I75A2:	POP	BC
         JP	NZ,J7571		; next try
         SCF	
         LD	E,A
-        BIT	4,E
+        BIT	4,E                     ; record not found ?
         LD	A,8
-        RET	NZ			; record not found, return RECORD NOT FOUND error
+        RET	NZ			; yep, quit with RECORD NOT FOUND error
         BIT	3,E
         LD	A,4
-        RET	NZ			; CRC, return CRC error
+        RET	NZ			; yep, quit with DATA (CRC) error
         LD	A,12			; Lost data, return OTHER error
         RET	
 
@@ -422,12 +422,12 @@ I7669:	POP	BC
         JP	NZ,J7624		; next try
         SCF	
         LD	E,A
-        BIT	4,E
+        BIT	4,E                     ; record not found ?
         LD	A,8
-        RET	NZ			; record not found, return RECORD NOT FOUND error
-        BIT	3,E
+        RET	NZ			; yep, quit with RECORD NOT FOUND error
+        BIT	3,E                     ; crc error ?
         LD	A,4
-        RET	NZ			; CRC, return CRC error
+        RET	NZ			; yep, quit with DATA (CRC) error
         LD	A,12			; Lost data, return OTHER error
         RET
 

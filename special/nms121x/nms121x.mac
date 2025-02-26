@@ -614,8 +614,9 @@ I42BE:  DEFW    C42D2                   ; BASIC device open
 C42D2:  LD      C,127
         CALL    C42E4                   ; RS232.OPEN
         JR      C,J42DD                 ; error,
-        LD      (PTRFIL),HL
+        LD      (PTRFIL),HL		; update BASIC interpreter I/O channel
         RET
+
 J42DD:  DEC     A
         JP      Z,J4512                 ; illegal open mode, Bad filename error (BASIC)
         JP      J4524                   ; File already open error (BASIC)

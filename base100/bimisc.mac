@@ -193,16 +193,16 @@ C6250:  CALL    REASON                  ; check if enough stackspace left
 ;       Outputs         BC = destination start, DE = source start, HL = source start
 
 BLTUC:
-C6253:  PUSH    BC
-        EX      (SP),HL
-        POP     BC
-J6256:  _RST    DCOMPR
-        LD      A,(HL)
-        LD      (BC),A
-        RET     Z
-        DEC     BC
-        DEC     HL
-        JR      J6256
+C6253:  PUSH    BC                      ; store source end
+        EX      (SP),HL                 ; store destination end, restore source end
+        POP     BC                      ; restore destination end
+J6256:  _RST    DCOMPR                  ; source start reached ?
+        LD      A,(HL)                  ; byte from source
+        LD      (BC),A                  ; byte to destination
+        RET     Z                       ; yep, quit
+        DEC     BC                      ; update destination
+        DEC     HL                      ; update source
+        JR      J6256                   ; next
 
 ;       Subroutine      check if enough stackspace
 ;       Inputs          C = number of words
@@ -293,7 +293,7 @@ C62A1:  CALL    H.CLEA
 ;       Remark          CLEAR2 is not the offical name
 
 CLEAR2:
-C62A7:  CALL    C636E                   ; clear trap variables
+C62A7:  CALL    INITRP                  ; clear trap variables
         LD      B,26
         LD      HL,DEFTBL
         CALL    H.LOPD
@@ -313,11 +313,11 @@ J62B2:  LD      (HL),8
         LD      HL,(VARTAB)
         LD      (ARYTAB),HL             ; begin of arrayvariables space = begin of variable space (no variables) 
         LD      (STREND),HL             ; end of basicprogram workarea = begin of variable space (no array variables)
-        CALL    CLSALL                  ; close all i/o channels
+        CALL    CLSALL                  ; close all I/O channels
         LD      A,(NLONLY)
         AND     01H                     ; loading BASIC program ?
         JR      NZ,STKINI		; yep,
-        LD      (NLONLY),A              ; nope, do not close i/o channels = false
+        LD      (NLONLY),A              ; nope, do not close I/O channels = false
 
 ;       Subroutine      initialize stack
 ;       Inputs          ________________________
@@ -342,7 +342,7 @@ J62F0:  CALL    H.STKE
         LD      HL,TEMPST
         LD      (TEMPPT),HL             ; clear stringdescriptor stack
         CALL    FINLPT                  ; end printeroutput
-        CALL    FINPRT                  ; return interpreter output to screen
+        CALL    FINPRT                  ; end BASIC interpreter redirect
         XOR     A
         LD      H,A
         LD      L,A
@@ -589,7 +589,7 @@ C63EA:  RET     NZ                      ; not end of statement, quit (which gene
         XOR     A
         LD      (ONEFLG),A              ; not in ERROR handler routine anymore
         PUSH    AF
-        CALL    Z,CLSALL                ; close all i/o channels (?? should be CALL CLSALL ??)
+        CALL    Z,CLSALL                ; close all I/O channels (?? should be CALL CLSALL ??)
         POP     AF			; reset STOP flag (indicate END statement)
 
 CONSTP:
@@ -800,7 +800,7 @@ C64AF:  JP      Z,CLEARC                ; end of statement, initialize interpret
         LD      A,(MAXFIL)
 J64E5:  ADD     HL,BC
         DEC     A
-        JP      P,J64E5                 ; next i/o channel
+        JP      P,J64E5                 ; next I/O channel
         POP     BC                      ; new top address
         DEC     HL                      ; new top of string heap
 J64EC:  LD      A,L
@@ -827,8 +827,8 @@ J64EC:  LD      A,L
         LD      (MEMSIZ),HL             ; new top of string heap
         POP     HL                      ; restore BASIC pointer
         CALL    CLEARC                  ; initialize interpreter
-        LD      A,(MAXFIL)              ; number of i/o channels
-        CALL    ALCFIL                  ; allocate i/o channels
+        LD      A,(MAXFIL)              ; number of I/O channels
+        CALL    ALCFIL                  ; allocate I/O channels
         LD      HL,(TEMP)               ; restore BASIC pointer
         JP      NEWSTT                  ; execute new statement
 

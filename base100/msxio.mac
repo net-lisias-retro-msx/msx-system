@@ -471,7 +471,7 @@ A042C:  push    hl                      ; store BASIC pointer
         jr      nc,A043F                ; nope, terminate BASIC program
         ld      hl,TRPTBL+10*3
         di                              ; disable maskable interrupts (make sure trap flags are not changed)
-        call    C0EF1                   ; raise CTRL-STOP trap
+        call    REQTRP                  ; raise CTRL-STOP trap
         ei                              ; enable maskable interrupts
         pop     hl                      ; restore BASIC pointer
         ret
@@ -2216,14 +2216,14 @@ A0C3C:  push    hl
         ld      (STATFL),a              ; store VDP status register
         and     00100000B               ; sprite collision flag set ?
         ld      hl,TRPTBL+11*3
-        call    nz,C0EF1                ; yep, raise SPRITE trap
+        call    nz,REQTRP               ; yep, raise SPRITE trap
         ld      hl,(INTCNT)
         dec     hl
         ld      a,h
         or      l                       ; interval couter finished ?
         jr      nz,A0C73                ; nope, skip
         ld      hl,TRPTBL+17*3
-        call    C0EF1                   ; raise INTERVAL trap
+        call    REQTRP                  ; raise INTERVAL trap
         ld      hl,(INTVAL)             ; reload INTCNT
 A0C73:  ld      (INTCNT),hl
         ld      hl,(JIFFY)
@@ -2275,19 +2275,19 @@ A0C82:  rr      c                       ; voice active ?
         ld      c,a
         rrca                            ; spacebar being pressed ?
         ld      hl,TRPTBL+12*3
-        call    c,C0EF1                 ; yep, raise STRIG0 trap
+        call    c,REQTRP                ; yep, raise STRIG0 trap
         rl      c                       ; firebutton 2 B being pressed ?
         ld      hl,TRPTBL+16*3
-        call    c,C0EF1                 ; yep, raise STRIG4 trap
+        call    c,REQTRP                ; yep, raise STRIG4 trap
         rl      c
         ld      hl,TRPTBL+14*3
-        call    c,C0EF1                 ; yep, raise STRIG2 trap
+        call    c,REQTRP                ; yep, raise STRIG2 trap
         rl      c
         ld      hl,TRPTBL+15*3
-        call    c,C0EF1                 ; yep, raise STRIG3 trap
+        call    c,REQTRP                ; yep, raise STRIG3 trap
         rl      c
         ld      hl,TRPTBL+13*3
-        call    c,C0EF1                 ; yep, raise STRIG1 trap
+        call    c,REQTRP                ; yep, raise STRIG1 trap
         xor     a
         ld      (CLIKFL),a              ; reset key click flag
         call    A0D12                   ; scan keyboard
@@ -3216,16 +3216,16 @@ A1452:  ld      c,a                     ; store keyboard row
         ei                              ; enable maskable interrupts
         ret
 
-;       Subroutine      ISFLIO (interpreter input/output redirected to i/o channel ?)
+;       Subroutine      ISFLIO (                  ; is BASIC interpreter I/O redirected to I/O channel ?)
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 ISFLIO:
 A145F:  call    H.ISFL                  ; hook
         push    hl
-        ld      hl,(PTRFIL)		; pointer to interpreter i/o channel
+        ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
         ld      a,l
-        or      h			; interpreter input/output redirected to i/o channel ?
+        or      h			; I/O channel = none (no redirect) ?
         pop     hl
         ret
 

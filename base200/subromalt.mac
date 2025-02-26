@@ -9237,7 +9237,7 @@ A3BD6:	push	hl
         ld	(iy+003H),a
         ld	(iy+005H),a
         ld	(iy+006H),a
-        ld	(PTRFIL),hl
+        ld	(PTRFIL),hl		; update BASIC interpreter I/O channel
         ld	(hl),e
         ret
 ;

@@ -12,6 +12,7 @@
 BDOS	EQU	0F37DH
 SNSMAT	EQU	0141H
 
+BASENT  EQU     4022H
 C$4029	EQU	4029H
 I$C000	EQU	0C000H
 
@@ -25,8 +26,11 @@ PROCNM	EQU	0FD89H
 
 D$7FF0  EQU     07FF0H          ; segment select
 D.7FF8  EQU     07FF8H          ; data register (R/W)
-D.7FF9  EQU     07FF9H          ; status register (R) b7 = I/O (0 = input, 1 = output), b6 = C/D (0 = C, 1 = D), b5 MSG (1 = MSG), b4 SEL (1 = SEL), b3 = ?, b0 = REQ
-                                ; control register (W)
+D.7FF9  EQU     07FF9H          ; status register (R) b7 = I/O (0 = input, 1 = output), b6 = C/D (0 = C, 1 = D), b5 MSG (1 = MSG), b4 BSY, b3 = ?, b0 = REQ
+                                ; control register (W) b3 = SEL
+
+D.BFF8  EQU     D.7FF8+4000H
+D.BFF9  EQU     D.7FF9+4000H
 
 MYSIZE	EQU	5
                                 ; +0, SASI OP code
@@ -35,23 +39,25 @@ MYSIZE	EQU	5
                                 ; +3, force 1st read to fail
                                 ; +4, format choice
 
+SECLEN  EQU     512
+
 ; DPB for 32 MB HD
 
 DEFDPB	EQU	$-1
 
-I$7405: DEFB	0FEH
-        DEFW	512		; sectorsize
-        DEFB	00FH
-        DEFB	004H
-        DEFB	00FH		; 16 sectors/cluster
-        DEFB	005H
-        DEFW	1		; FAT at 1
-        DEFB	2		; 2 FATs
-        DEFB	240		; 240 entries
+I$7405: DEFB	0FEH            ; media descriptor
+        DEFW	512		; bytes per sector
+        DEFB	00FH            ; root directory entries per sector = 16
+        DEFB    4               ; directory shift
+        DEFB	00FH		; sectors/cluster = 16
+        DEFB	5               ; cluster shift
+        DEFW	1		; 1st FAT sector
+        DEFB	2		; number of FATs
+        DEFB	240		; number of root directory entries
         DEFW	40		; first data sector
-        DEFW	4086		; # of clusters+1
-        DEFB	12		; size of FAT
-        DEFW	25		; first rootdir sector
+        DEFW	4085+1		; # of clusters+1
+        DEFB	12		; number of sectors per FAT
+        DEFW	25		; first root directory sector
 
 
 ;	 Subroutine DSKIO
@@ -61,12 +67,17 @@ I$7405: DEFB	0FEH
 DSKIO:
 C$7417:	EI
         JP	NC,J$7428               ; sector read operation, handle
-        CALL	C.760E		        ; get driver workarea
+
+; DSKIO, write operation
+
+        CALL	C.760E		        ; get pointer to driver work area
         LD	(IX+3),00H              ; reset force 1st read fail
         LD	(IX+0),0AH              ; OP code = WRITE(6)
         JR	J$743A
 
-J$7428:	CALL	C.760E		        ; get driver workarea
+; DSKIO, read operation
+
+J$7428:	CALL	C.760E		        ; get pointer to driver work area
         XOR	A
         CP	(IX+3)                  ; force 1st read to fail ?
         LD	(IX+3),A                ; reset force 1st read fail
@@ -74,51 +85,57 @@ J$7428:	CALL	C.760E		        ; get driver workarea
         SCF
         RET	NZ		        ; yep, quit with NOT READY ERROR
         LD	(IX+0),08H              ; OP code = READ(6)
+
 J$743A:	LD	A,(IX+1)
         CP	2                       ; block size determined ?
-        LD	A,0CH
+        LD	A,12
         CCF
         RET	C		        ; nope, quit with OTHER ERROR
-        CALL	C.7531                  ; translate sectornumber and issue command
+        CALL	C.7531                  ; translate sector number and issue command
         RET	C                       ; error, quit
         LD	A,H
         AND	A		        ; page 2 or 3 transfer ?
-        JP	M,J.7491	        ; yep,
-        CALL	C$7965                  ; install routine in $SECBUF
-        CALL	C$79A8                  ; execute routine in $SECBUF
+        JP	M,J.7491	        ; yep, direct transfer
+        CALL	C$7965                  ; install routine in sector buffer
+        CALL	C$79A8                  ; execute routine in sector buffer
         RET	C                       ; error, quit
         INC	B
-        DEC	B                       ; sectors left ?
-        RET	Z                       ; nope, quit
+        DEC	B                       ; finshed all sectors ?
+        RET	Z                       ; yep, quit
         LD	A,H
         AND	A                       ; page 2 or 3 transfer ?
-        JP	M,J.7491                ; yep,
+        JP	M,J.7491                ; yep, direct transfer
         LD	A,(IX+0)
         CP	0AH		        ; OP code = WRITE(6) ?
         JR	Z,J$747A	        ; yep,
-        PUSH	HL
-        LD	HL,($SECBUF)
+
+; read operation via sector buffer
+
+        PUSH	HL                      ; store transfer address
+        LD	HL,($SECBUF)            ; transfer address = sector buffer
         CALL	C.749B                  ; read/write sector
-        POP	HL
+        POP	HL                      ; restore transfer address
         RET	C                       ; error, quit
-        PUSH	BC
-        EX	DE,HL
-        LD	HL,($SECBUF)
-        LD	BC,512
-        CALL	XFER                    ; copy from $SECBUF to page 0/1
-        POP	BC
-        EX	DE,HL
+        PUSH	BC                      ; store number of sectors
+        EX	DE,HL                   ; destination = transfer address
+        LD	HL,($SECBUF)            ; source = sector buffer
+        LD	BC,SECLEN               ; size = sector size
+        CALL	XFER                    ; transfer
+        POP	BC                      ; restore number of sectors
+        EX	DE,HL                   ; new transfer address
         JR	J.7495                  ; next sector
 
-J$747A:	PUSH	BC
-        LD	DE,($SECBUF)
-        LD	BC,512
-        CALL	XFER                    ; copy from page 0/1 to $SECBUF
-        PUSH	HL
-        LD	HL,($SECBUF)
+; write operation via sector buffer
+
+J$747A:	PUSH	BC                      ; store number of sectors
+        LD	DE,($SECBUF)            ; destination = sector buffer
+        LD	BC,SECLEN               ; size = sector size
+        CALL	XFER                    ; transfer
+        PUSH	HL                      ; store new transfer address
+        LD	HL,($SECBUF)            ; transfer address = sector buffer
         CALL	C.749B                  ; read/write sector
-        POP	HL
-        POP	BC
+        POP	HL                      ; restore new transfer address
+        POP	BC                      ; restore number of sectors
         RET	C                       ; error, quit
         JR	J.7495                  ; next sector
 
@@ -134,72 +151,77 @@ J.7495:	DJNZ	J.7491                  ; next sector
 
 C.749B:	PUSH	BC                      ; store number of sectors
         CALL	C.751D                  ; wait for data phase
-        JR	Z,J.74F8                ; timeout or no data phase,
-        LD	B,64
-        LD	DE,D.7FF8
+        JR	Z,J.74F8                ; time out or no data phase, read operation status and quit with appropriate error
+        LD	B,SECLEN/8              ; counter for 256 bytes
+        LD	DE,D.7FF8               ; HDC data register
         LD	A,(IX+0)
         CP	0AH			; OP code = WRITE(6) ?
         JR	Z,J.74D2		; yep,
-J$74AD:	LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        DJNZ	J$74AD
-        CALL	C.751D                  ; wait for data phase
-        JR	Z,J.74F8                ; timeout or no data phase,
-        LD	B,64
-J$74C2:	LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        LD	A,(DE)
-        LD	(HL),A
-        INC	HL
-        DJNZ	J$74C2
-        JR	J$74F5
 
-J.74D2:	LD	A,(HL)
-        LD	(DE),A
+; read sector
+
+J$74AD:	LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        DJNZ	J.74D2
+        DJNZ	J$74AD                  ; next
         CALL	C.751D                  ; wait for data phase
-        JR	Z,J.74F8                ; timeout or no data phase,
-        LD	B,64
-J$74E7:	LD	A,(HL)
-        LD	(DE),A
+        JR	Z,J.74F8                ; time out or no data phase, read operation status and quit with appropriate error
+        LD	B,SECLEN/8              ; counter for 256 bytes
+J$74C2:	LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        DJNZ	J$74E7
+        DJNZ	J$74C2                  ; next
+        JR	J$74F5                  ; finish
+
+; write sector
+
+J.74D2:	LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        DJNZ	J.74D2                  ; next
+        CALL	C.751D                  ; wait for data phase
+        JR	Z,J.74F8                ; time out or no data phase, read operation status and quit with appropriate error
+        LD	B,SECLEN/8              ; counter for 256 bytes
+J$74E7:	LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
+        INC	HL
+        DJNZ	J$74E7                  ; next
 
 J$74F5:	POP	BC                      ; restore number of sectors
         AND	A                       ; operation succesfull
@@ -211,56 +233,56 @@ J.74F8:	POP	BC                      ; restore number of sectors
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.74F9:	CALL	C.7506                  ; read byte (status)
-        LD	E,A
-        CALL	C.7506                  ; read byte (message)
+C.74F9:	CALL	C.7506                  ; read byte from HDC (status)
+        LD	E,A                     ; store status
+        CALL	C.7506                  ; read byte from HDC (message)
         OR	E                       ; status = GOOD and message = COMMAND COMPLETE
         RET	Z                       ; yep, quit (success)
-        LD	A,12                    ; OTHER error
-        SCF
+        LD	A,12
+        SCF                             ; OTHER error
         RET
 
-;	 Subroutine read byte
+;	 Subroutine read byte from HDC
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.7506:	PUSH	BC
-        LD	BC,0
+C.7506:	PUSH	BC                      ; store
+        LD	BC,0                    ; timer = 65536
 J$750A:	DEC	BC
         LD	A,C
-        OR	B
+        OR	B                       ; timer finished ?
         LD	A,0FFH
-        JR	Z,J$751B                ; time out, return status 0FFH
+        JR	Z,J$751B                ; yep, return status 0FFH
         LD	A,(D.7FF9)
-        BIT	0,A                     ; b0 set ?
+        BIT	0,A                     ; REQ ?
         JR	Z,J$750A                ; nope, try again
-        LD	A,(D.7FF8)
-J$751B:	POP	BC
+        LD	A,(D.7FF8)              ; read byte from HDC
+J$751B:	POP	BC                      ; restore
         RET
 
 ;	 Subroutine wait for data phase
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.751D:	PUSH	BC
-        LD	BC,0
+C.751D:	PUSH	BC                      ; store
+        LD	BC,0                    ; timer = 65536
 J$7521:	DEC	BC
         LD	A,C
-        OR	B
-        JR	Z,J$752F
+        OR	B                       ; timer finished ?
+        JR	Z,J$752F                ; yep, quit
         LD	A,(D.7FF9)
-        BIT	0,A                     ; b0 set ?
+        BIT	0,A                     ; REQ ?
         JR	Z,J$7521                ; nope, try again
-        AND	40H                     ; b6 set (C/D) ?
-J$752F:	POP	BC
+        AND	40H                     ; data information ?
+J$752F:	POP	BC                      ; restore
         RET
 
-;	 Subroutine translate sectornumber and issue command
+;	 Subroutine translate sector number and issue command
 ;	    Inputs  B = number of sectors, DE = starting sector number
 ;	    Outputs ________________________
 
-C.7531:	PUSH	BC
-        PUSH	HL
+C.7531:	PUSH	BC                      ; store number of sectors
+        PUSH	HL                      ; store
         LD	H,B                     ; number of sectors
         LD	L,0                     ; code = 0
         LD	B,(IX+0)                ; OP code
@@ -271,10 +293,10 @@ C.7531:	PUSH	BC
         SLA	E
         RL	D
         RLA                             ; logical block number = sector number *2
-J$7546:	LD	C,A
+J$7546:	LD	C,A                     ; CDE = logical block number
         CALL	C.7555                  ; issue command (with logical block address)
-        POP	HL
-        POP	BC
+        POP	HL                      ; restore
+        POP	BC                      ; restore number of sectors
         RET
 
 ;	 Subroutine issue command (without logical block address)
@@ -289,129 +311,129 @@ C.754D:	LD	C,0
 ;	    Inputs  B = OP code, CDE = logical block address, HL = transfer length
 ;	    Outputs ________________________
 
-C.7555:	PUSH	DE
+C.7555:	PUSH	DE                      ; store logical block address
         CALL	C$7588                  ; wait for command phase
-        POP	DE
-        LD	A,2                     ; NOT READY error
-        SCF
+        POP	DE                      ; restore logical block address
+        LD	A,2
+        SCF                             ; NOT READY error
         RET	Z                       ; time out, quit with NOT READY error
-        PUSH	BC                      ; OP code + MSB logical block address
-        PUSH	DE                      ; logical block address
-        PUSH	HL                      ; transfer length
-        LD	HL,5
+        PUSH	BC                      ; store OP code + MSB logical block address
+        PUSH	DE                      ; store logical block address
+        PUSH	HL                      ; store transfer length
+        LD	HL,6-1
         ADD	HL,SP
         LD	B,6                     ; number of OP bytes
-        LD	DE,0
+        LD	DE,0                    ; timer = 65536
 J.756A:	DEC	DE
         LD	A,E
-        OR	D
+        OR	D                       ; timer finished ?
         LD	A,2                     ; NOT READY error
         SCF
-        JR	Z,J$7584                ; time out, quit with NOT READY error
+        JR	Z,J$7584                ; yep, quit with NOT READY error
         LD	A,(D.7FF9)
-        BIT	0,A                     ; b0 set ?
+        BIT	0,A                     ; REQ ?
         JR	Z,J.756A                ; nope, try again
-        LD	DE,0
-        LD	A,(HL)
-        LD	(D.7FF8),A
+        LD	DE,0                    ; timer = 65536
+        LD	A,(HL)                  ; operation byte
+        LD	(D.7FF8),A              ; write byte to HDC
         DEC	HL
-        DJNZ	J.756A
+        DJNZ	J.756A                  ; next operation byte
         AND	A                       ; operation successfull
-J$7584:	POP	HL
-        POP	DE
-        POP	BC
+J$7584:	POP	HL                      ; restore transfer length
+        POP	DE                      ; restore logical block address
+        POP	BC                      ; restore OP code + MSB logical block address
         RET
 
 ;	 Subroutine wait for command phase
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C$7588:	LD	DE,0
+C$7588:	LD	DE,0                    ; timer = 65536
 J$758B:	DEC	DE
         LD	A,E
-        OR	D
-        RET	Z                       ; time out, quit with Zx set
+        OR	D                       ; timer finished ?
+        RET	Z                       ; yep, quit with Zx set (time out)
         LD	A,(D.7FF9)
-        AND	10H                     ; b4 set (SEL) ?
+        AND	10H                     ; BSY ?
         JR	Z,J$758B                ; nope, try again
-        LD	A,01H
-        LD	(D.7FF8),A              ; target SCSI ID 0
-        LD	A,08H
-        LD	(D.7FF9),A              ; b3 set (ATN)
-        LD	DE,0
+        LD	A,01H                   ; SASI target = 0
+        LD	(D.7FF8),A              ; write byte to HDC
+        LD	A,08H                   ; SEL = 1
+        LD	(D.7FF9),A
+        LD	DE,0                    ; timer = 65536
 J$75A3:	DEC	DE
         LD	A,E
-        OR	D
-        RET	Z                       ; time out, quit with Zx set
+        OR	D                       ; timer finished ?
+        RET	Z                       ; yep, quit with Zx set (timeout)
         LD	A,(D.7FF9)
-        AND	10H                     ; b4 set (SEL) ?
+        AND	10H                     ; BSY ?
         JR	NZ,J$75A3               ; yep, try again
-        XOR	A
-        LD	(D.7FF9),A              ; b3 reset
-J.75B2:	LD	DE,0
+        XOR	A                       ; SEL = 0
+        LD	(D.7FF9),A
+J.75B2:	LD	DE,0                    ; timer = 65536
 J$75B5:	DEC	DE
         LD	A,E
-        OR	D
-        RET	Z                       ; time out, quit with Zx set
+        OR	D                       ; timer finished ?
+        RET	Z                       ; yep, quit with Zx set (timeout)
         LD	A,(D.7FF9)
         AND	0F9H                    ; ignore b2 and b1
-        CP	89H                     ; b7 (O), b3 (?) and b0 set, b6 (C/D), b5 (MSG), b4 reset (SEL=0) ?
+        CP	89H                     ; b7 (O), b3 (1) and REQ, b6 (D), b5 (MSG=1), b4 reset (BSY=0) ?
         JR	Z,J$75CC                ; yep, write MSG data
-        CP	09H                     ; b3 (?) and b0 set, b7 (I), b6 (C/D), b5 (MSG), b4 reset (SEL=0) ?
+        CP	09H                     ; b3 (1) and REQ, b7 (I), b6 (D), b5 (MSG=1), b4 reset (BSY=0) ?
         JR	Z,J$75D3                ; yep, read MSG data
-        CP	0A9H                    ; b7 (O), b5 (MSG=0), b3 (?) and b0 set, b6 (C/D) and b4 reset (SEL=0) ?
+        CP	0A9H                    ; b7 (O), b5 (MSG=0), b3 (1) and REQ, b6 (C) and b4 reset (BSY=0) ?
         JR	NZ,J$75B5               ; nope, try again
         AND	A                       ; ok, quit with Zx reset
         RET
 
-J$75CC:	LD	A,08H                   ; MSG no operation
-        LD	(D.7FF8),A
+J$75CC:	LD	A,08H                   ; byte = MSG no operation
+        LD	(D.7FF8),A              ; write byte to HDC
         JR	J.75B2                  ; try again (reset timeout)
 
-J$75D3:	LD	A,(D.7FF8)              ; read MSG
+J$75D3:	LD	A,(D.7FF8)              ; read byte from HDC (read MSG)
         JR	J.75B2                  ; try again (reset timeout)
 
 ;	 Subroutine read capacity
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.75D8:	PUSH	HL
+C.75D8:	PUSH	HL                      ; store
         LD	B,25H                   ; OP code = READ CAPACITY(10)
         CALL	C.754D                  ; issue command (without logical block address)
-        POP	HL
+        POP	HL                      ; restore
         RET	C                       ; error, quit
         LD	B,4                     ; 10 bytes op, 4 more op bytes to send
-        LD	DE,0
+        LD	DE,0                    ; timer = 65536
 J.75E5:	DEC	DE
         LD	A,E
-        OR	D
+        OR	D                       ; timer finished ?
         LD	A,2                     ; NOT READY error
         SCF
-        RET	Z                       ; timeout, quit with NOT READY error
+        RET	Z                       ; yep, quit with NOT READY error
         LD	A,(D.7FF9)
-        BIT	0,A                     ; b0 set ?
+        BIT	0,A                     ; REQ ?
         JR	Z,J.75E5                ; nope, try again
-        LD	DE,0
-        XOR	A
-        LD	(D.7FF8),A
-        DJNZ	J.75E5
-        LD	DE,D.7FF8
-        LD	B,8
+        LD	DE,0                    ; timer = 65536
+        XOR	A                       ; byte = 0
+        LD	(D.7FF8),A              ; write byte to HDC
+        DJNZ	J.75E5                  ; next byte
+        LD	DE,D.7FF8               ; HDC data register
+        LD	B,8                     ; number of bytes
 J$7601:	CALL	C.751D                  ; wait for data phase
-        JR	Z,J$760B                ; timeout or no data phase,
-        LD	A,(DE)
-        LD	(HL),A
+        JR	Z,J$760B                ; time out or no data phase,
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; store in buffer
         INC	HL
         DJNZ	J$7601
 J$760B:	JP	C.74F9                  ; read operation status and quit
 
-;	 Subroutine get driver workarea
+;	 Subroutine get pointer to driver work area
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
 C.760E:	PUSH	BC
         PUSH	HL
-        CALL	GETWRK
+        CALL	GETWRK                  ; get pointer to driver work area
         POP	HL
         POP	BC
         RET
@@ -424,23 +446,23 @@ INIHRD:
 ?.7616:	RET                             ; NAI-2001, normally RET is removed
 
 ?.7617:	LD	HL,(JIFFY)
-        PUSH	HL
+        PUSH	HL                      ; store start JIFFY value
 J.761B:	LD	HL,(JIFFY)
-        POP	DE
+        POP	DE                      ; restore start JIFFY value
         AND	A
-        SBC	HL,DE
-        LD	BC,1200			; 20 seconds
+        SBC	HL,DE                   ; current - start
+        LD	BC,20*60
         AND	A
-        SBC	HL,BC
-        RET	NC
-        PUSH	DE
+        SBC	HL,BC		        ; 20 seconds (assumes NTSC @ 60 Hz) passed ?
+        RET	NC                      ; yep, quit
+        PUSH	DE                      ; store start JIFFY value
         CALL	C.7642                  ; wait for period of inactivity
         LD	B,00H                   ; OP code = TEST UNIT READY
         CALL	C.754D                  ; issue command (without logical block address)
         JR	C,J.761B                ; error, try again
         CALL	C.74F9                  ; read operation status
         JR	C,J.761B                ; error, try again
-        POP	AF
+        POP	AF                      ; discard start JIFFY value
         LD	B,01H                   ; OP code = REZERO UNIT
         CALL	C.754D                  ; issue command (without logical block address)
         JP	C.74F9                  ; read operation status and quit
@@ -450,18 +472,18 @@ J.761B:	LD	HL,(JIFFY)
 ;	    Outputs ________________________
 
 C.7642:	PUSH	HL
-        XOR	A
-        LD	(D.7FF9),A              ; b3 reset
-        LD	HL,0                    ; reset timeout counter
+        XOR	A                       ; SEL = 0
+        LD	(D.7FF9),A
+        LD	HL,0                    ; timer = 65536
 J$764A:	LD	A,(D.7FF9)
-        RRCA                            ; b0 set ?
+        RRCA                            ; REQ ?
         JR	NC,J$7656               ; nope,
-        LD	A,(D.7FF8)              ; read data
-        LD	HL,0                    ; reset timeout counter
+        LD	A,(D.7FF8)              ; read byte from HDC
+        LD	HL,0                    ; timer = 65536
 J$7656:	DEC	HL
         LD	A,L
-        OR	H
-        JR	NZ,J$764A
+        OR	H                       ; timer finished ?
+        JR	NZ,J$764A               ; nope, again
         POP	HL
         RET
 
@@ -478,9 +500,9 @@ DRIVES:
 ;	    Outputs ________________________
 
 INIENV:
-?.7660:	CALL	GETWRK
+?.7660:	CALL	GETWRK                  ; get pointer to driver work area
         CALL	C$769E			; ESC pressed ?
-        LD	(IX+3),00H              ; reset force 1st read fail
+        LD	(IX+3),00H              ; reset force 1st read fail (which will cause the boot sector read to fail)
         JR	NZ,J$766F		; nope,
         INC	(IX+3)                  ; yep, force 1st read fail (force bootsector boot to fail ?)
 J$766F:	CALL	C$76A6			; SELECT pressed ?
@@ -494,20 +516,20 @@ J$766F:	CALL	C$76A6			; SELECT pressed ?
 
 C$767A:	LD	(IX+2),0FFH             ; disk change status = CHANGED
         LD	(IX+1),0FFH             ; block size = unknown
-        PUSH	HL
+        PUSH	HL                      ; store buffer
         CALL	C.75D8                  ; read capacity
-        POP	HL
+        POP	HL                      ; restore buffer
         RET	C                       ; error, quit
         INC	HL
         INC	HL
         INC	HL
-        INC	HL
+        INC	HL                      ; +4
         LD	A,(HL)
         INC	HL
         OR	(HL)                    ; block length < 64KB ?
         RET	NZ                      ; nope, quit
         INC	HL
-        INC	HL
+        INC	HL                      ; +7
         OR	(HL)                    ; block length multiply of 256 ?
         RET	NZ                      ; nope, quit
         DEC	HL
@@ -522,28 +544,28 @@ C$767A:	LD	(IX+2),0FFH             ; disk change status = CHANGED
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C$769E:	LD	A,7
-        CALL	SNSMAT
-        BIT	2,A
+C$769E:	LD	A,7                     ; keyboard row = 7
+        CALL	SNSMAT                  ; read keyboard row
+        BIT	2,A                     ; ESC key pressed ?
         RET
 
 ;	 Subroutine SELECT pressed ?
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C$76A6:	LD	A,7
-        CALL	SNSMAT
-        BIT	6,A
+C$76A6:	LD	A,7                     ; keyboard row = 7
+        CALL	SNSMAT                  ; read keyboard row
+        BIT	6,A                     ; SELECT key pressed ?
         RET
 
 MTOFF:
 ?.76AE:	EI
-        LD	HL,($SECBUF)
+        LD	HL,($SECBUF)            ; sector buffer
         CALL	C.75D8                  ; read capacity
         RET	C                       ; error, quit
         LD	B,0BH                   ; OP code = SEEK
-        LD	HL,($SECBUF)
-        INC	HL
+        LD	HL,($SECBUF)            ; sector buffer
+        INC	HL                      ; +1
         LD	C,(HL)
         INC	HL
         LD	D,(HL)
@@ -559,14 +581,14 @@ MTOFF:
 
 DSKCHG:
 ?.76CA:	EI
-        CALL	GETWRK
+        CALL	GETWRK                  ; get pointer to driver work area
         LD	A,(IX+1)
         CP	2                       ; block size determined ?
         LD	B,0                     ; disk change = UNKNOWN
-        JR	NC,J$76DE               ; nope, return UNKOWN
+        JR	NC,J$76DE               ; nope, return UNKNOWN
         LD	B,(IX+2)                ; current disk change status
         LD	(IX+2),1                ; new disk change = UNCHANGED
-J$76DE:	OR	A
+J$76DE:	OR	A                       ; no error
         RET
 
 ;	 Subroutine GETDPB
@@ -575,12 +597,12 @@ J$76DE:	OR	A
 
 GETDPB:
 ?.76E0:	EI
-        INC	HL
+        INC	HL                      ; DPB+1 (skip drive id)
         EX	DE,HL
-        LD	HL,I$7405
+        LD	HL,I$7405               ; default DPB
         LD	BC,18
-        LDIR
-        AND	A
+        LDIR                            ; update DPB
+        AND	A                       ; no error
         RET
 
 ;	 Subroutine CHOICE
@@ -588,7 +610,7 @@ GETDPB:
 ;	    Outputs ________________________
 
 CHOICE:
-?.76ED:	LD	HL,I$76F1
+?.76ED:	LD	HL,I$76F1               ; pointer to format choice string
         RET
 
 I$76F1:	DEFB	13,10
@@ -604,80 +626,80 @@ I$76F1:	DEFB	13,10
 DSKFMT:
         EI
         DEC	A
-        CP	2
-        JR	C,J$7729
-        LD	A,12                    ; BAD PARAMETER error
-        SCF
+        CP	2                       ; format choice valid ?
+        JR	C,J$7729                ; yep, continue
+        LD	A,12
+        SCF                             ; BAD PARAMETER error
         RET
 
-J$7729:	PUSH	AF
-        CALL	GETWRK
-        POP	AF
-        LD	(IX+4),A                ; format choice
+J$7729:	PUSH	AF                      ; store format choice
+        CALL	GETWRK                  ; get pointer to driver work area
+        POP	AF                      ; restore format choice
+        LD	(IX+4),A                ; store format choice
         CALL	C.7642                  ; wait for period of inactivity
         LD	B,04H                   ; OP code = FORMAT UNIT
         CALL	C.754D                  ; issue command (without logical block address)
         RET	C                       ; error, quit
 J$773A:	LD	A,(D.7FF9)
-        BIT	0,A                     ; b0 set ?
+        BIT	0,A                     ; REQ ?
         JR	Z,J$773A                ; nope, try again
         CALL	C.74F9                  ; read operation status
         LD	A,10H                   ; OTHER error
         RET	C                       ; error, quit
-        LD	HL,($SECBUF)
+        LD	HL,($SECBUF)            ; sector buffer
         CALL	C$767A                  ; determine block size
         LD	HL,($SECBUF)
         LD	E,L
         LD	D,H
         INC	DE
-        LD	BC,512-1
+        LD	BC,SECLEN-1
 	LD	(HL),0
-        LDIR                            ; clear $SECBUF
-        LD	DE,1+1			; second sector of FAT #1
-        CALL	C.7859			; write FAT sectors
+        LDIR                            ; clear sector buffer
+        LD	DE,1+1			; sector number = 2 (2nd FAT sectors of FAT #1)
+        CALL	C.7859			; write rest of FAT sectors (from sector buffer)
         RET	C                       ; error, quit
-        LD	DE,1+1+12		; second sector of FAT #2
-        CALL	C.7859			; write FAT sectors
+        LD	DE,1+1+12		; sector number = 13 (2nd FAT sector of FAT #2)
+        CALL	C.7859			; write rest of FAT sectors (from sector buffer)
         RET	C                       ; error, quit
-        LD	B,15			; 15 directory sectors
-        LD	DE,1+2*12		; first sector of rootdirectory
-        CALL	C.785B			; write sectors
+        LD	B,15			; number of sectors = 15 (root directory sectors)
+        LD	DE,1+2*12		; sector number = 25 (first sector of root directory)
+        CALL	C.785B			; write sectors (from sector buffer)
         RET	C                       ; error, quit
-        LD	HL,($SECBUF)
-        LD	(HL),0FEH               ; media byte
-J$7776:	INC	HL
+        LD	HL,($SECBUF)            ; sector buffer
+        LD	(HL),0FEH               ; media descriptor
+	INC	HL
         LD	(HL),0FFH
         INC	HL
-J$777A:	LD	(HL),0FFH
-        LD	DE,1			; first sector of FAT #1
-        CALL	C.7866			; write $SECBUF to sector
+	LD	(HL),0FFH
+        LD	DE,1			; sector number = 1 (first sector of FAT #1)
+        CALL	C.7866			; write sector (from sector buffer)
         RET	C                       ; error, quit
-        LD	DE,1+12			; first sector of FAT #2
-J$7786:	CALL	C.7866			; write $SECBUF to sector
+        LD	DE,1+12			; sector number = 13 (first sector of FAT #2)
+	CALL	C.7866			; write sector (from sector buffer)
         RET	C                       ; error, quit
         LD	DE,($SECBUF)
         LD	HL,I$787C
         LD	BC,L787C
-        LDIR                            ; copy boot sector in $SECBUF
-        LD	DE,0			; bootsector
-        CALL	C.7866			; write $SECBUF to sector
+        LDIR                            ; copy boot sector in sector buffer
+        LD	DE,0			; sector number = 0 (boot sector)
+        CALL	C.7866			; write sector (from sector buffer)
         RET	C                       ; error, quit
         LD	A,(IX+4)
         AND	A			; format with verify ?
         RET	NZ			; nope, quit with success (Cx reset)
         LD	HL,2                    ; cluster number = 2
         LD	BC,4085                 ; number of clusters
-J$77A8:	PUSH	BC
-        PUSH	HL
+J$77A8:	PUSH	BC                      ; store cluster counter
+        PUSH	HL                      ; store cluster number
         CALL	C$77B9                  ; verify cluster
-        POP	HL
+        POP	HL                      ; restore cluster number
         CALL	C,C$77F2                ; error, mark cluster as bad
-        POP	BC
-        INC	HL
+        POP	BC                      ; restore cluster counter
+        INC	HL                      ; next cluster
         DEC	BC
         LD	A,C
-        OR	B
-        JR	NZ,J$77A8               ; next cluster
+        OR	B                       ; finished all clusters ?
+        JR	NZ,J$77A8               ; nope, next cluster
         RET                             ; quit with success (Cx reset)
 
 ;	 Subroutine verify cluster
@@ -685,7 +707,7 @@ J$77A8:	PUSH	BC
 ;	    Outputs ________________________
 
 C$77B9:	DEC	HL
-        DEC	HL
+        DEC	HL                      ; cluster number 0 based
         ADD	HL,HL
         ADD	HL,HL
         ADD	HL,HL
@@ -695,14 +717,14 @@ C$77B9:	DEC	HL
         ADD	HL,DE                   ; + 40 (first data sector)
         EX	DE,HL
         LD	(IX+0),08H              ; OP code = READ(6)
-        CALL	C.7531                  ; translate sectornumber and issue command
-        LD	DE,D.7FF8
+        CALL	C.7531                  ; translate sector number and issue command
+        LD	DE,D.7FF8               ; HDC data register
         LD	A,B
         ADD	A,A
         LD	C,A                     ; number of 256 units = number of sectors *2
 J$77D3:	CALL	C.751D                  ; wait for data phase
-        JR	Z,J$77EF                ; timeout or no data phase,
-        LD	B,16
+        JR	Z,J$77EF                ; time out or no data phase,
+        LD	B,256/16                ; counter for 256 bytes
 J$77DA:	LD	A,(DE)
         LD	A,(DE)
         LD	A,(DE)
@@ -720,122 +742,122 @@ J$77DA:	LD	A,(DE)
         LD	A,(DE)
         LD	A,(DE)
         DJNZ	J$77DA                  ; read 256 bytes from sector
-        DEC	C
-        JR	NZ,J$77D3
+        DEC	C                       ; finished all 256 units ?
+        JR	NZ,J$77D3               ; nope, next unit
 J$77EF:	JP	C.74F9                  ; read operation status and quit
 
 ;	 Subroutine mark cluster as bad
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C$77F2:	PUSH	HL
+C$77F2:	PUSH	HL                      ; store cluster number
         LD	E,L
-        LD	D,H
+        LD	D,H                     ; store cluster number
         SRL	H
-        RR	L
-        PUSH	AF
-        ADD	HL,DE
+        RR	L                       ; cluster number / 2
+        PUSH	AF                      ; store odd/even cluster
+        ADD	HL,DE                   ; cluster number * 1.5
         LD	A,H
         SRL	A
-        INC	A
+        INC	A                       ; 1st FAT sector = 1
         LD	E,A
-        LD	D,00H
+        LD	D,0                     ; FAT sector
         LD	A,H
         AND	01H
-        LD	H,A
-        LD	BC,512-1
-        PUSH	HL
-        SBC	HL,BC
-        JR	Z,J$782F
-        CALL	C.7865			; read sector in $SECBUF
-        POP	HL
-        LD	BC,($SECBUF)
-        ADD	HL,BC
-        POP	AF
-        JR	C,J$7821
-        LD	(HL),0F7H
+        LD	H,A                     ; sector offset
+        LD	BC,SECLEN-1
+        PUSH	HL                      ; store sector offset
+        SBC	HL,BC                   ; FAT entry across sectors ?
+        JR	Z,J$782F                ; yep, handle
+        CALL	C.7865			; read sector (to sector buffer)
+        POP	HL                      ; restore sector offset
+        LD	BC,($SECBUF)            ; sector buffer
+        ADD	HL,BC                   ; + sector offset
+        POP	AF                      ; restore odd/even cluster
+        JR	C,J$7821                ; odd cluster,
+        LD	(HL),0F7H               ; middle and low nibble
         INC	HL
-        LD	(HL),0FH
-        JR	J$782A
+        LD	(HL),0FH                ; high nibble
+        JR	J$782A                  ; write FAT sector and quit
 
 J$7821:	LD	A,(HL)
-        AND	0FH
-        OR	70H
+        AND	0FH                     ; keep high nibble previous cluster entry
+        OR	70H                     ; low nibble = 07H
         LD	(HL),A
         INC	HL
-J$7828:	LD	(HL),0FFH
+J$7828:	LD	(HL),0FFH               ; high and middle nibble = 0FH
 J$782A:	CALL	C.784B			; write FAT sector (both FATs)
-        POP	HL
+        POP	HL                      ; restore cluster number
         RET
 
-J$782F:	CALL	C.7865			; read sector in $SECBUF
-        POP	HL
-        LD	BC,($SECBUF)
-        ADD	HL,BC
-        POP	AF
+J$782F:	CALL	C.7865			; read sector (to sector buffer)
+        POP	HL                      ; restore sector offset
+        LD	BC,($SECBUF)            ; sector buffer
+        ADD	HL,BC                   ; + sector offset
+        POP	AF                      ; discard odd/even cluster
         LD	A,(HL)
-        AND	0FH
-        OR	70H
+        AND	0FH                     ; keep high nibble previous cluster entry
+        OR	70H                     ; low nibble = 07H
         LD	(HL),A
         CALL	C.784B			; write FAT sector (both FATs)
-        INC	DE
-        CALL	C.7865			; read sector in $SECBUF
-        LD	HL,($SECBUF)
-        JR	J$7828
+        INC	DE                      ; next sector
+        CALL	C.7865			; read sector (to sector buffer)
+        LD	HL,($SECBUF)            ; sector buffer
+        JR	J$7828                  ; update 2nd byte cluster entry
 
 ;	 Subroutine write FAT sector (both FATs)
-;	    Inputs  DE = FAT #1 sector nummber
+;	    Inputs  DE = sector number
 ;	    Outputs ________________________
 
-C.784B:	PUSH	DE
-        CALL	C.7866			; write $SECBUF to sector
+C.784B:	PUSH	DE                      ; store sector number
+        CALL	C.7866			; write sector (from sector buffer)
         LD	HL,12
         ADD	HL,DE
-        EX	DE,HL
-        CALL	C.7866			; write $SECBUF to sector
-        POP	DE
+        EX	DE,HL                   ; update sector number to next FAT
+        CALL	C.7866			; write sector (from sector buffer)
+        POP	DE                      ; restore sector number
         RET
 
-;	 Subroutine write FAT sectors
+;	 Subroutine write rest of FAT sectors (from sector buffer)
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.7859:	LD	B,11
+C.7859:	LD	B,12-1                  ; number of sectors = 11 (rest of the FAT sectors)
 
-;	 Subroutine write sectors
+;	 Subroutine write sectors (from sector buffer)
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.785B:	PUSH	BC
-        CALL	C.7866                  ; write $SECBUF to sector
-        POP	BC
+C.785B:	PUSH	BC                      ; store number of sectors
+        CALL	C.7866                  ; write sector (from sector buffer)
+        POP	BC                      ; restore number of sectors
         RET	C                       ; error, quit
-        INC	DE
-        DJNZ	C.785B
+        INC	DE                      ; update sector number
+        DJNZ	C.785B                  ; next sector
         RET
 
-;	 Subroutine read sector in $SECBUF
+;	 Subroutine read sector (to sector buffer)
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.7865:	DEFB    0F6H                    ; OR xx
+C.7865:	DEFB    0F6H                    ; OR xx, operation = read
 
-;	 Subroutine write $SECBUF to sector
+;	 Subroutine write sector (from sector buffer)
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.7866:	SCF
-        PUSH	DE
-        LD	A,0			; drive 0
-        LD	HL,($SECBUF)
-        LD	BC,1*256+0FEH
+C.7866:	SCF                             ; operation = write
+        PUSH	DE                      ; store sector number
+        LD	A,0			; drive = 0
+        LD	HL,($SECBUF)            ; transfer address = sector buffer
+        LD	BC,1*256+0FEH           ; number of sectors = 1, media descriptor
         CALL	C$7417			; read/write sector
-        POP	DE
-        RET	NC
-        CP	02H                     ; NOT READY error ?
+        POP	DE                      ; restore sector number
+        RET	NC                      ; no error, quit
+        CP	2                       ; NOT READY error ?
         SCF
         RET	Z                       ; yep, quit
-        LD	A,10H                   ; OTHER error
+        LD	A,16                    ; OTHER error
         RET
 
 I$787C:
@@ -843,18 +865,18 @@ I$787C:
 
         DEFB	0EBH,0FEH               ; x86 JMP +0100H
         DEFB	090H                    ; x86 NOP
-        DEFB	"TAKAOKA "
-	DEFW	512			; 512 bytes per sector
-        DEFB	16			; 16 sectors per cluster
-        DEFW	1			; 1 reserved sector
-        DEFB	2			; 2 fat copies
-        DEFW	240			; 240 root directory entries
-        DEFW	65400			; total disk sectors
-        DEFB	0FEH			; mediascriptor
-        DEFW	12			; 12 sectors per fat
-        DEFW	33			; 33 sectors per track
-        DEFW	1			; 1 side
-        DEFW	0			; 0 hidden sectors
+        DEFB	"TAKAOKA "              ; OEM name
+	DEFW	512			; number of bytes per sector
+        DEFB	16			; number of sectors per cluster
+        DEFW	1			; number of reserved sectors
+        DEFB	2			; number of FATs
+        DEFW	240			; number of root directory entries
+        DEFW	65400			; total number of sectors
+        DEFB	0FEH			; media descriptor
+        DEFW	12			; number of sectors per FAT
+        DEFW	33			; number of sectors per track
+        DEFW	1			; number of heads
+        DEFW	0			; number of hidden sectors
 
         RET	NC
         LD	(LC058+1),DE
@@ -888,7 +910,7 @@ LC058:	CALL	0
         JP	NZ,LC06A
 LC063:	LD	A,(LC0C4)
         AND	A
-        JP	Z,DSKBAS
+        JP	Z,BASENT
 LC06A:	LD	DE,LC079
         LD	C,009H
         CALL	BDOS
@@ -903,6 +925,8 @@ LC079:	DEFB	"Boot error",13,10
 LC09F:	DEFB	0
         DEFB	"MSXDOS  SYS"
 
+LC0C4   EQU     LC09F+37
+
         .DEPHASE
 
 L787C   EQU     $-I$787C
@@ -912,7 +936,7 @@ L787C   EQU     $-I$787C
 ;	    Outputs ________________________
 
 OEMSTA:
-        PUSH	HL
+        PUSH	HL                      ; store BASIC pointer
         LD	HL,I$7952
 J$7933:	LD	DE,PROCNM
 J$7936:	LD	A,(DE)
@@ -920,28 +944,28 @@ J$7936:	LD	A,(DE)
         JR	NZ,J$7945
         INC	DE
         INC	HL
-        AND	A
-        JR	NZ,J$7936
+        AND	A                       ; end of statement name ?
+        JR	NZ,J$7936               ; nope, next
         LD	E,(HL)
         INC	HL
-        LD	D,(HL)
-        POP	HL
-        PUSH	DE
+        LD	D,(HL)                  ; statement handler address
+        POP	HL                      ; restore BASIC pointer
+        PUSH	DE                      ; store statement handler address
         RET
 
-J$7945:	LD	C,0FFH
-        XOR	A
-        CPIR
+J$7945:	LD	C,255                   ; number of bytes >= 255
+        XOR	A                       ; search byte = end of statement marker
+        CPIR                            ; search (skip to end of statement name)
         INC	HL
-        INC	HL
-J$794C:	CP	(HL)
-        JR	NZ,J$7933
-        POP	HL
+        INC	HL                      ; skip statement handler address
+J$794C:	CP	(HL)                    ; more statements ?
+        JR	NZ,J$7933               ; yep, try next
+        POP	HL                      ; restore BASIC pointer
         SCF                             ; statement not recognized
         RET
 
-I$7952:	DEFB	"SHUTDOWN",0
-        DEFW	C795E
+I$7952:	DEFB	"SHUTDOWN",0            ; statement name
+        DEFW	C795E                   ; statement handler
         DEFB	0
 
 C795E:	PUSH	HL                      ; store BASIC pointer
@@ -950,62 +974,64 @@ C795E:	PUSH	HL                      ; store BASIC pointer
         AND	A                       ; statement recognized
         RET
 
-;	 Subroutine install routine in $SECBUF
+;	 Subroutine install routine in sector buffer
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C$7965:	PUSH	HL
-        PUSH	BC
+C$7965:	PUSH	HL                      ; store
+        PUSH	BC                      ; store
         LD	HL,I$79AE
         LD	DE,($SECBUF)
         LD	BC,L79AE
-	LDIR                            ; install routine in $SECBUF
+	LDIR                            ; install routine in sector buffer
         LD	HL,I$7996               ; table with relocation addresses
 J$7976:	LD	E,(HL)
         INC	HL
-        LD	D,(HL)
+        LD	D,(HL)                  ; offset
         INC	HL
         LD	A,E
-        OR	D
-        JR	Z,J$7993
-	PUSH	HL
-	LD	HL,($SECBUF)
-        ADD	HL,DE
+        OR	D                       ; end of table ?
+        JR	Z,J$7993                ; yep, continue
+	PUSH	HL                      ; store pointer in table
+	LD	HL,($SECBUF)            ; sector buffer
+        ADD	HL,DE                   ; + offset
         INC	HL
         LD	C,(HL)
         INC	HL
-        LD	B,(HL)
-        EX	DE,HL
-        LD	HL,($SECBUF)
-        ADD	HL,BC
-        EX	DE,HL
+        LD	B,(HL)                  ; relative address
+        EX	DE,HL                   ; store pointer
+        LD	HL,($SECBUF)            ; sector buffer
+        ADD	HL,BC                   ; + relative address
+        EX	DE,HL                   ; restore pointer
         LD	(HL),D
 	DEC	HL
-        LD	(HL),E
-        POP	HL
-        JR	J$7976
+        LD	(HL),E                  ; update to absolute address
+        POP	HL                      ; restore pointer in table
+        JR	J$7976                  ; next entry
 
-J$7993:	POP	BC
-        POP	HL
+J$7993:	POP	BC                      ; restore
+        POP	HL                      ; restore
         RET
 
-I$7996:	DEFW	R0004+1
-        DEFW	R0018+1
-        DEFW	R003E+1
-        DEFW	R0047+1
-        DEFW	R0065+1
-        DEFW	R008A+1
-        DEFW	R00A1+1
-        DEFW	R00A5+1
+; relocation table
+
+I$7996:	DEFW	R0005
+        DEFW	R0019
+        DEFW	R003E
+        DEFW	R0047
+        DEFW	R0066
+        DEFW	R008B
+        DEFW	R00A2
+        DEFW	R00A6
         DEFW	0
 
-;	 Subroutine execute routine in $SECBUF
+;	 Subroutine execute routine in sector buffer
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C$79A8:	PUSH	HL
-        LD	HL,($SECBUF)
-        EX	(SP),HL
+C$79A8:	PUSH	HL                      ; store transfer address
+        LD	HL,($SECBUF)            ; sector buffer
+        EX	(SP),HL                 ; store pointer to sector buffer, restore transfer address
         RET
 
 I$79AE:
@@ -1017,29 +1043,29 @@ I$79AE:
 
 R0000:	PUSH	HL                      ; store transfer address
         PUSH	BC                      ; store number of sectors
-        CALL	GETSLT                  ; get slotid of page 1 (this disk driver)
-R0004:  LD	(R002B+1),A
+        CALL	GETSLT                  ; get slot id of disk controller
+R0005:  LD	(R002B+1),A             ; store slot id
         LD	H,HIGH 8000H
-        CALL	ENASLT                  ; switch disk driver hardware on page 2
+        CALL	ENASLT                  ; enable disk controller on page 2
         EI
         LD	A,(RAMAD1)
         LD	H,HIGH 04000H
-        CALL	ENASLT                  ; switch RAM on page 1
+        CALL	ENASLT                  ; enable DOS RAM on page 1
         EI
         POP	BC                      ; restore number of sectors
         POP	HL                      ; restore transfer address
-R0018:  CALL	R0037                   ; read/write sectors (in page 0/1)
+R0019:  CALL	R0037                   ; read/write sectors (in page 0/1)
         PUSH	HL                      ; store current transfer address
         PUSH	BC                      ; store number of sectors left
         PUSH	AF                      ; store result
         LD	A,(RAMAD2)
         LD	H,HIGH 8000H
-        CALL	ENASLT                  ; switch RAM on page 2
-        CALL	$DOSON                  ; switch disk kernel on page 1
+        CALL	ENASLT                  ; enable DOS RAM on page 2
+        CALL	$DOSON                  ; enable DOS kernel on page 1
         EI
-R002B:  LD	A,0
+R002B:  LD	A,0                     ; restore slot id disk controller
         LD	H,HIGH 04000H
-        CALL	ENASLT                  ; switch disk driver on page 1
+        CALL	ENASLT                  ; enable disk controller on page 1
         EI
         POP	AF                      ; restore result
         POP	BC                      ; restore number of sectors left
@@ -1054,85 +1080,85 @@ R0037:
 J$79E5:	DEC	HL
         LD	A,H
         INC	HL
-        ADD	A,HIGH 512              ; transfer partitial in page 2 ?
+        ADD	A,HIGH SECLEN           ; transfer partitial in page 2 ?
         RET	M                       ; yep, quit
-        PUSH	BC
+        PUSH	BC                      ; store number of sectors
 R003E:  CALL	R0047                   ; read/write sector
-        POP	BC
-        RET	C
-        DJNZ	J$79E5
+        POP	BC                      ; restore number of sectors
+        RET	C                       ; error, quit
+        DJNZ	J$79E5                  ; next sector
         JR	J.7A50                  ; read operation status and quit
 
-;	 Subroutine __________________________
+;	 Subroutine read/write sector
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
 R0047:  CALL	R00C6                   ; wait for data phase
         JR	Z,J.7A50                ; timeout or no data phase, read operation status and quit
-        LD	B,64
-        LD	DE,D.7FF8+04000H        ; data register
+        LD	B,SECLEN/8              ; counter for 256 bytes
+        LD	DE,D.BFF8               ; HDC data register
         LD	A,(IX+0)
         CP	0AH                     ; OP code = WRITE(6) ?
         JR	Z,J.7A2B                ; yep, write sector
-J$7A06:	LD	A,(DE)
-        LD	(HL),A
+J$7A06:	LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(DE)
-        LD	(HL),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(DE)
-        LD	(HL),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(DE)
-        LD	(HL),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
         DJNZ	J$7A06                  ; read 64*4 = 256 bytes
-R0065:  CALL	R00C6                   ; wait for data phase
+R0066:  CALL	R00C6                   ; wait for data phase
         JR	Z,J.7A50                ; timeout or no data phase, read operation status and quit
-        LD	B,64
-J$7A1B:	LD	A,(DE)
-        LD	(HL),A
+        LD	B,SECLEN/8              ; counter for 256 bytes
+J$7A1B:	LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(DE)
-        LD	(HL),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(DE)
-        LD	(HL),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
-        LD	A,(DE)
-        LD	(HL),A
+        LD	A,(DE)                  ; read byte from HDC
+        LD	(HL),A                  ; write byte to transfer address
         INC	HL
         DJNZ	J$7A1B                  ; read 64*4 = 256 bytes
         AND	A                       ; operation succesfull
         RET
 
-J.7A2B:	LD	A,(HL)
-        LD	(DE),A
+J.7A2B:	LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
         DJNZ	J.7A2B                  ; write 64*4 = 256 bytes
-R008A:  CALL	R00C6                   ; wait for data phase
+R008B:  CALL	R00C6                   ; wait for data phase
         JR	Z,J.7A50                ; timeout or no data phase, read operation status and quit
-        LD	B,64
-J$7A40:	LD	A,(HL)
-        LD	(DE),A
+        LD	B,SECLEN/8              ; counter for 256 bytes
+J$7A40:	LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
-        LD	A,(HL)
-        LD	(DE),A
+        LD	A,(HL)                  ; read byte from transfer address
+        LD	(DE),A                  ; write byte to HDC
         INC	HL
         DJNZ	J$7A40                  ; write 64*4 = 256 bytes
         AND	A                       ; operation successfull
@@ -1142,52 +1168,53 @@ J$7A40:	LD	A,(HL)
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-R00A1:
-J.7A50:	CALL	R00AF                   ; read byte (status)
-        LD	E,A
-R00A5:  CALL	R00AF                   ; read byte (message)
+R00A2:
+J.7A50:	CALL	R00AF                   ; read byte from HDC (status)
+        LD	E,A                     ; store status
+R00A6:  CALL	R00AF                   ; read byte from HDC (message)
         OR	E                       ; status = GOOD and message = COMMAND COMPLETE
         RET	Z                       ; yep, quit with success
-        LD	A,12                    ; OTHER error
-        SCF
+        LD	A,12
+        SCF                             ; OTHER error
         RET
 
-;	 Subroutine read byte
+;	 Subroutine read byte from HDC
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-R00AF:  PUSH	BC
-        LD	BC,0
+R00AF:  PUSH	BC                      ; store
+        LD	BC,0                    ; timer = 65536
 J$7A61:	DEC	BC
         LD	A,C
-        OR	B
+        OR	B                       ; timer finished ?
         LD	A,0FFH
         JR	Z,J$7A72                ; timeout, return 0FFH
-        LD	A,(D.7FF9+04000H)
-        BIT	0,A                     ; b0 set ?
+        LD	A,(D.BFF9)
+        BIT	0,A                     ; REQ ?
         JR	Z,J$7A61                ; nope, try again
-        LD	A,(D.7FF8+04000H)
-J$7A72:	POP	BC
+        LD	A,(D.BFF8)              ; read byte from HDC
+J$7A72:	POP	BC                      ; restore
         RET
 
 ;	 Subroutine wait for data phase
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-R00C6:  PUSH	BC
-        LD	BC,0
+R00C6:  PUSH	BC                      ; store
+        LD	BC,0                    ; timer = 65536
 J$7A78:	DEC	BC
         LD	A,C
-        OR	B
-        JR	Z,J$7A86
-        LD	A,(D.7FF9+04000H)
-        BIT	0,A                     ; b0 set ?
+        OR	B                       ; timer finished ?
+        JR	Z,J$7A86                ; yep, quit
+        LD	A,(D.BFF9)
+        BIT	0,A                     ; REQ ?
         JR	Z,J$7A78                ; nope, try again
         AND	40H                     ; b6 set (C/D) ?
-J$7A86:	POP	BC
+J$7A86:	POP	BC                      ; restore
         RET
 
         .DEPHASE
+
 L79AE   EQU     $-I$79AE
 
         DEFS	07FD0H-$,0

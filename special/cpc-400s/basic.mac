@@ -7914,7 +7914,7 @@ J.4601:	CALL	C$FF3E
 ;
 	LD	A,(D.FBD8)
 	OR	A
-	CALL	NZ,C$6389
+	CALL	NZ,GOTRP
 ;
 J$4612:	EI
 	LD	(D.F6AF),HL
@@ -8397,7 +8397,7 @@ J$4831:	LD	SP,HL
 ;
 	LD	A,(HL)
 	AND	01H	; 1 
-	CALL	NZ,C$633E
+	CALL	NZ,RSTTRP
 ;
 J$4845:	POP	BC
 	LD	HL,J.4601
@@ -14268,8 +14268,7 @@ C.62A1:	CALL	C$FED0
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 ;
-C$62A7:	CALL	C$636E
-;
+C$62A7:	CALL	INITRP
 	LD	B,1AH
 	LD	HL,I.F6CA
 	CALL	C$FED5
@@ -14334,8 +14333,8 @@ J$62F0:	CALL	C$FEDA
 	PUSH	BC
 I$6317:	LD	HL,(D.F6A7)
 	RET
-;
-;	-----------------
+
+ONTRP:
 J$631B:	DI
 	LD	A,(HL)
 	AND	04H	; 4 
@@ -14349,8 +14348,8 @@ J$631B:	DI
 ;
 J$6329:	EI
 	RET
-;
-;	-----------------
+
+OFFTRP:
 J$632B:	DI
 	LD	A,(HL)
 	LD	(HL),00H
@@ -14361,7 +14360,8 @@ J$632B:	DI
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
+STPTRP:
 C.6331:	DI
 	LD	A,(HL)
 	PUSH	AF
@@ -14379,7 +14379,8 @@ J$6338:	XOR	05H	; 5
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
+RSTTRP:
 C$633E:	DI
 	LD	A,(HL)
 	AND	05H	; 5 
@@ -14396,8 +14397,8 @@ J$6348:	XOR	05H	; 5
 ;
 	EI
 	RET
-;
-;	-----------------
+
+SETTRP:
 ?.634E:	DI
 J.634F:	LD	A,(D.FBD8)
 	INC	A
@@ -14410,7 +14411,8 @@ J.634F:	LD	A,(D.FBD8)
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
+FRETRP:
 C$6358:	DI
 	LD	A,(HL)
 	AND	03H	; 3 
@@ -14435,7 +14437,8 @@ J.6362:	LD	A,(D.FBD8)
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
+INITRP:
 C$636E:	LD	HL,I.FC4C
 	LD	B,1AH
 	XOR	A
@@ -14461,7 +14464,8 @@ J$6381:	LD	(HL),A
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
+GOTRP:
 C$6389:	LD	A,(D.F6BB)
 	OR	A
 	RET	NZ
@@ -14504,7 +14508,7 @@ J$63A8:	PUSH	BC
 	PUSH	HL
 	CALL	C$6358
 ;
-	CALL	C.6331
+	CALL	STPTRP
 ;
 	LD	C,03H	; 3 
 	CALL	C.625E
@@ -19244,13 +19248,13 @@ C$77E8:	LD	D,00H
 ;	     Outputs ________________________
 ;
 C.77FE:	CP	95H
-	JP	Z,J$631B
+	JP	Z,ONTRP
 ;
 	CP	0EBH
-	JP	Z,J$632B
+	JP	Z,OFFTRP
 ;
 	CP	90H
-	JP	Z,C.6331
+	JP	Z,STPTRP
 ;
 	JP	J.4055
 ;

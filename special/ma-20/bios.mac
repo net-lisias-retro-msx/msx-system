@@ -1134,7 +1134,7 @@ J0521:	PUSH	HL
         JR	NC,J0534
         LD	HL,TRPTBL+10*3
         DI
-        CALL	C0EF1
+        CALL	REQTRP
         EI
         POP	HL
         RET
@@ -2832,14 +2832,14 @@ J0C3C:	PUSH	HL
         LD	(STATFL),A
         AND	20H	; " "
         LD	HL,TRPTBL+11*3
-        CALL	NZ,C0EF1
+        CALL	NZ,REQTRP
         LD	HL,(INTCNT)
         DEC	HL
         LD	A,H
         OR	L
         JR	NZ,J0C73
         LD	HL,TRPTBL+17*3
-        CALL	C0EF1
+        CALL	REQTRP
         LD	HL,(INTVAL)
 J0C73:	LD	(INTCNT),HL
         LD	HL,(JIFFY)
@@ -2891,19 +2891,19 @@ J0C82:	RR	C
         LD	C,A
         RRCA
         LD	HL,TRPTBL+12*3
-        CALL	C,C0EF1
+        CALL	C,REQTRP
         RL	C
         LD	HL,TRPTBL+16*3
-        CALL	C,C0EF1
+        CALL	C,REQTRP
         RL	C
         LD	HL,TRPTBL+14*3
-        CALL	C,C0EF1
+        CALL	C,REQTRP
         RL	C
         LD	HL,TRPTBL+15*3
-        CALL	C,C0EF1
+        CALL	C,REQTRP
         RL	C
         LD	HL,TRPTBL+13*3
-        CALL	C,C0EF1
+        CALL	C,REQTRP
         XOR	A
         LD	(CLIKFL),A
         CALL	C0D12
@@ -3114,6 +3114,7 @@ J0D97:	RRA
 ;       Outputs         ________________________
 ;       Remark          code identical among keyboard layout versions
 
+REQTRP:
 C0EF1:  LD      A,(HL)
         AND     01H                     ; trap enabled ?
         RET     Z                       ; nope, quit

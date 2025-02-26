@@ -1789,7 +1789,7 @@ J$4A63:	CALL	C.6000
         LD	A,0FFH
         LD	(D$635C),A              ; set ??? flag
 J$4A70:	PUSH	HL
-        CALL	C.5BBB                  ; close all i/o channels
+        CALL	C.5BBB                  ; close all I/O channels
         XOR	A                       ; off hook
         LD	H,A
         LD	L,A
@@ -3744,7 +3744,7 @@ J$57A1:	CP	05H
 ;	     Outputs ________________________
 
 C.57A6:	PUSH	HL                      ; store BASIC pointer
-        CALL	C.5BBB                  ; close all i/o channels
+        CALL	C.5BBB                  ; close all I/O channels
         POP	HL                      ; restore BASIC pointer
         CALL	C.49B8                  ; store foreground, background and border color
         CALL	C.6000
@@ -3767,7 +3767,7 @@ C.57BC:	CALL	C.5B6E			; check for BASIC character
         DEFB	")"
         EX	(SP),HL                 ; store BASIC pointer, restore operand
         PUSH	HL                      ; store operand
-        CALL	C.5BBB                  ; close all i/o channels
+        CALL	C.5BBB                  ; close all I/O channels
         CALL	C.49B8                  ; store foreground, background and border color
         POP	HL                      ; restore operand
         CALL	C.6000
@@ -3784,7 +3784,7 @@ C.57BC:	CALL	C.5B6E			; check for BASIC character
 ;	     Outputs ________________________
 
 C.57E0:	PUSH	HL                      ; store BASIC pointer
-        CALL	C.5BBB                  ; close all i/o channels
+        CALL	C.5BBB                  ; close all I/O channels
         CALL	C.6000
         DEFB    4
         DEFW    C$40AB                  ; remote
@@ -4309,7 +4309,7 @@ C$5B0C: LD	C,128                   ; buffer size = 128
         DEFB    0
         DEFW    C$414D                  ; RS232.OPEN
         JR	C,J$5B1A                ; error, 
-        LD	(PTRFIL),HL
+        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
         RET
 
 J$5B1A:	DEC	A
@@ -4468,7 +4468,7 @@ J.5BB5:	CALL	C.5BC3
 J$5BB8:	POP	IX
         RET
 
-;	  Subroutine close all i/o channels
+;	  Subroutine close all I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 

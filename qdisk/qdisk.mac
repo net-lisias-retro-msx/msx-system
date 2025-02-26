@@ -63,7 +63,7 @@ REASON	EQU	6267H	; check if enough stackspace left
 OMERR	EQU	6275H	; out of memory error
 FRESTR	EQU	67D0H	; free temporary string with type check
 FILEVL	EQU	6A0EH	; evaluate filespecification
-CLSALL	EQU	6C1CH	; close all i/o channels
+CLSALL	EQU	6C1CH	; close all I/O channels
 DERNMF	EQU	6E6BH	; bad filename
 DERFAO	EQU	6E6EH	; file already open error
 DERFNF	EQU	6E74H	; file not found error
@@ -162,16 +162,16 @@ D70AF	EQU	70AFH	; current blocktype
 D70B0	EQU	70B0H	; filemode
 D70B1	EQU	70B1H	; filesize
 D70B3	EQU	70B3H	; fill buffers/flush buffers flag
-D70B4	EQU	70B4H	; i/o channel 0 check
+D70B4	EQU	70B4H	; I/O channel 0 check
 D70B5	EQU	70B5H	; use normal/video memory
 D70B6	EQU	70B6H	; 'block' check enabled/disabled (000H/001H)
 
 D70B7	EQU	70B7H	; +0, file #0 open status
 D70B8	EQU	70B8H	; +1, file #0 first block of file
-D70B9	EQU	70B9H	; +2, file #0 pointer to i/o channel
+D70B9	EQU	70B9H	; +2, file #0 pointer to I/O channel
 I70BB	EQU	70BBH	; +4, file #0 backup character
 D70BC	EQU	70BCH	; +5, file #0 current blocktype
-D70BD	EQU	70BDH	; +6, file #0 pointer to i/o channel buffer
+D70BD	EQU	70BDH	; +6, file #0 pointer to I/O channel buffer
 D70BF	EQU	70BFH	; +8, file #0 last blocktype
 D70C0	EQU	70C0H	; +9, file #0 buffer
 D70C2	EQU	70C2H	; +11, file #0 size of buffer
@@ -180,9 +180,9 @@ D70C6	EQU	70C6H	; +15, file #0 filename
 
 D70D7	EQU	70D7H	; +0, file #1 open status
 D70D8	EQU	70D8H	; +1, file #1 first block of file
-D70D9	EQU	70D9H	; +2, file #1 pointer to i/o channel
+D70D9	EQU	70D9H	; +2, file #1 pointer to I/O channel
 I70DB	EQU	70DBH	; +4, file #1 backup character
-D70DD	EQU	70DDH	; +6, file #1 pointer to i/o channel buffer
+D70DD	EQU	70DDH	; +6, file #1 pointer to I/O channel buffer
 D70E0	EQU	70E0H	; +9, file #1 buffer
 D70E2	EQU	70E2H	; +11, file #1 size of buffer
 D70E6	EQU	70E6H	; +15, file #1 filename
@@ -287,7 +287,7 @@ J4088:	LD	DE,J7001
 	LD	DE,DISINT
 	LDIR				; install DISINT and ENAINT handlers
 	XOR	A
-	LD	(D70B4),A		; i/o channel 0 check enabled
+	LD	(D70B4),A		; I/O channel 0 check enabled
 	LD	(D70B5),A		; use normal memory
 	LD	(D70B7),A		; file #0 closed
 	LD	(D70D7),A		; file #1 closed
@@ -703,7 +703,7 @@ I42FC:	DEFW	C4310			; 00: open
 ;	     Outputs ________________________
 
 C4310:	LD	A,(D70B4)
-	AND	A			; i/o channel 0 check disabled ?
+	AND	A			; I/O channel 0 check disabled ?
 	JR	NZ,J4328		; yep, skip
 	PUSH	DE
 	PUSH	HL
@@ -712,14 +712,14 @@ C4310:	LD	A,(D70B4)
 	LD	A,(HL)
 	INC	HL
 	LD	H,(HL)
-	LD	L,A			; pointer to i/o channel 0
+	LD	L,A			; pointer to I/O channel 0
 	CALL	C4B57			; compare HL with DE
 	POP	HL
 	POP	DE
 	JP	Z,J4A85			; yep, quit with bad filename error
 J4328:	LD	BC,FILNAM
 	XOR	A
-	LD	(D70B4),A		; i/o channel 0 check enabled
+	LD	(D70B4),A		; I/O channel 0 check enabled
 	PUSH	BC
 	PUSH	DE
 	PUSH	HL
@@ -733,7 +733,7 @@ J4328:	LD	BC,FILNAM
 	JP	NZ,J4AA3		; nope, quit with illegal function call error
 J4341:	POP	AF
 	JR	C,J4348			; error, handle error
-	LD	(PTRFIL),HL		; interpreter output to file
+	LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
 	RET
 
 J4348:	CP	53			; File not found ?
@@ -798,9 +798,9 @@ J4393:	LD	(D70C2),HL		; file #0 size of buffer
 	JP	C,C4565			; quit with Device I/O error
 	INC	A
 	LD	(D70B8),A		; file #0 first block of file
-	LD	(D70B9),HL		; file #0 pointer to i/o channel
-	CALL	C463D			; set filemode i/o channel, get pointer to i/o channel buffer
-	LD	(D70BD),HL		; file #0 pointer to i/o channel buffer
+	LD	(D70B9),HL		; file #0 pointer to I/O channel
+	CALL	C463D			; set filemode I/O channel, get pointer to I/O channel buffer
+	LD	(D70BD),HL		; file #0 pointer to I/O channel buffer
 	LD	HL,I70F7
 	LD	(D70C0),HL		; file #0 buffer
 	LD	IY,D70B7		; file #0 variables
@@ -829,9 +829,9 @@ J43D7:	PUSH	HL
 	JP	C,C4565			; quit with Device I/O error
 	INC	A
 	LD	(D70D8),A		; file #1 first block of file
-	LD	(D70D9),HL		; file #1 pointer to i/o channel
-	CALL	C463D			; set filemode i/o channel, get pointer to i/o channel buffer
-	LD	(D70DD),HL		; file #1 pointer to i/o channel buffer
+	LD	(D70D9),HL		; file #1 pointer to I/O channel
+	CALL	C463D			; set filemode I/O channel, get pointer to I/O channel buffer
+	LD	(D70DD),HL		; file #1 pointer to I/O channel buffer
 	LD	HL,I73F7
 	LD	(D70E0),HL		; file #1 buffer
 	LD	IY,D70D7		; file #1 variables
@@ -912,9 +912,9 @@ C447C:	PUSH	HL
 	SUB	B
 	LD	(D7066),A
 	LD	(D70B8),A		; file #0 first block of file
-	LD	(D70B9),HL		; file #0 pointer to i/o channel
-	CALL	C463D			; set filemode i/o channel, get pointer to i/o channel buffer
-	LD	(D70BD),HL		; file #0 pointer to i/o channel buffer
+	LD	(D70B9),HL		; file #0 pointer to I/O channel
+	CALL	C463D			; set filemode I/O channel, get pointer to I/O channel buffer
+	LD	(D70BD),HL		; file #0 pointer to I/O channel buffer
 	LD	HL,I70F7
 	LD	(D70C0),HL		; file #0 buffer
 	LD	IY,D70B7		; file #0 variables
@@ -978,9 +978,9 @@ C450C:	PUSH	HL
 	SUB	B
 	LD	(D7066),A
 	LD	(D70D8),A		; file #1 first block of file
-	LD	(D70D9),HL		; file #1 pointer to i/o channel
-	CALL	C463D			; set filemode i/o channel, get pointer to i/o channel buffer
-	LD	(D70DD),HL		; file #1 pointer to i/o channel buffer
+	LD	(D70D9),HL		; file #1 pointer to I/O channel
+	CALL	C463D			; set filemode I/O channel, get pointer to I/O channel buffer
+	LD	(D70DD),HL		; file #1 pointer to I/O channel buffer
 	LD	HL,I73F7
 	LD	(D70E0),HL		; file #1 buffer
 	LD	IY,D70D7		; file #1 variables
@@ -1071,7 +1071,7 @@ C4579:	PUSH	BC
 	JR	C,J45C6
 	LD	(D70C4),HL		; update file #0 current position in buffer
 	LD	HL,I73F7
-	LD	DE,(D70BD)		; file #0 pointer to i/o channel buffer
+	LD	DE,(D70BD)		; file #0 pointer to I/O channel buffer
 	LD	BC,256
 	LDIR
 	LD	DE,(D70C0)		; file #0 buffer
@@ -1102,7 +1102,7 @@ C45CC:	PUSH	BC
 	JR	C,J45FF
 	LD	(D70C4),HL		; update file #0 current position in buffer
 	LD	HL,I73F7
-	LD	DE,(D70BD)		; file #0 pointer to i/o channel buffer
+	LD	DE,(D70BD)		; file #0 pointer to I/O channel buffer
 	LD	BC,256
 	LDIR
 	LD	DE,(D70C0)		; file #0 buffer
@@ -1152,7 +1152,7 @@ C461A:	CALL	C5476			; search fileentry
 	LD	A,(D7066)		; first free 'block'
 	RET
 
-;	  Subroutine set filemode i/o channel, get pointer to i/o channel buffer
+;	  Subroutine set filemode I/O channel, get pointer to I/O channel buffer
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1175,7 +1175,7 @@ C4648:	PUSH	BC
 	LD	(IY+14),A		; current position in buffer = 0
 	LD	(IY+4),A		; clear backup character
 	LD	L,(IY+6)
-	LD	H,(IY+7)		; pointer to i/o channel buffer
+	LD	H,(IY+7)		; pointer to I/O channel buffer
 	LD	BC,256
 J465D:	LD	A,B
 	OR	C
@@ -1183,7 +1183,7 @@ J465D:	LD	A,B
 	LD	(HL),0
 	INC	HL
 	DEC	BC
-	JR	J465D			; clear i/o channel buffer
+	JR	J465D			; clear I/O channel buffer
 
 J4667:	LD	L,(IY+9)
 	LD	H,(IY+10)		; file buffer
@@ -1240,7 +1240,7 @@ C4695:	CALL	C469C
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C469C:	LD	DE,(D70B9)		; file #0 pointer to i/o channel
+C469C:	LD	DE,(D70B9)		; file #0 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J46AF
 	XOR	A
@@ -1248,7 +1248,7 @@ C469C:	LD	DE,(D70B9)		; file #0 pointer to i/o channel
 	LD	IY,D70B7
 	JR	J46C0
 
-J46AF:	LD	DE,(D70D9)		; file #1 pointer to i/o channel
+J46AF:	LD	DE,(D70D9)		; file #1 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J46E1		; nope, quit
 	XOR	A
@@ -1270,7 +1270,7 @@ J46C0:	LD	A,(HL)
 	RET	C			; error, quit
 J46D7:	XOR	A
 	LD	(IY+2),A
-	LD	(IY+3),A		; clear pointer to i/o channel
+	LD	(IY+3),A		; clear pointer to I/O channel
 	LD	(IY+15),A		; filename invalid
 J46E1:	AND	A
 	RET
@@ -1293,13 +1293,13 @@ C46E3:	PUSH	BC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C46F0:	LD	DE,(D70B9)		; file #0 pointer to i/o channel
+C46F0:	LD	DE,(D70B9)		; file #0 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J46FF
 	LD	IY,D70B7		; file #0 variables
 	JR	J470C
 
-J46FF:	LD	DE,(D70D9)		; file #1 pointer to i/o channel
+J46FF:	LD	DE,(D70D9)		; file #1 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J4725		; nope, quit with error
 	LD	IY,D70D7		; file #1 variables
@@ -1345,13 +1345,13 @@ J473A:	AND	A
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C473C:	LD	DE,(D70B9)		; file #0 pointer to i/o channel
+C473C:	LD	DE,(D70B9)		; file #0 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J474B
 	LD	IY,D70B7		; file #0 variables
 	JR	J4758
 
-J474B:	LD	DE,(D70D9)		; file #1 pointer to i/o channel
+J474B:	LD	DE,(D70D9)		; file #1 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J4725		; nope, quit with error
 	LD	IY,D70D7		; file #1 variables
@@ -1415,13 +1415,13 @@ J47A1:	AND	A
 ;	     Outputs ________________________
 
 C47A3:	PUSH	HL
-	LD	DE,(D70B9)		; file #0 pointer to i/o channel
+	LD	DE,(D70B9)		; file #0 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J47B2
 	LD	HL,I70BB		; file #0 backup character
 	JR	J47BE
 
-J47B2:	LD	DE,(D70D9)		; file #1 pointer to i/o channel
+J47B2:	LD	DE,(D70D9)		; file #1 pointer to I/O channel
 	CALL	C4B57			; compare HL with DE
 	JR	NZ,J47BF		; nope, quit
 	LD	HL,I70DB		; file #1 backup character
@@ -1467,7 +1467,7 @@ J47E8:	ADD	HL,DE
 
 J47F7:	ADD	HL,DE
 	LD	E,(IY+6)
-	LD	D,(IY+7)		; pointer to i/o channel buffer
+	LD	D,(IY+7)		; pointer to I/O channel buffer
 	JR	J47E8
 
 ;	  Subroutine at end of buffer ?
@@ -1479,7 +1479,7 @@ C4800:	PUSH	DE
 	LD	L,(IY+11)
 	LD	H,(IY+12)		; size of file buffer
 	LD	DE,256
-	ADD	HL,DE			; + size of i/o channel buffer
+	ADD	HL,DE			; + size of I/O channel buffer
 	LD	E,(IY+13)
 	LD	D,(IY+14)		; current position in buffer
 	CALL	C4B57			; compare HL with DE
@@ -2233,7 +2233,7 @@ J4B63:	LD	IX,FINI+4
 J4B6F:	LD	IX,NEWSTT
 	JR	C4B91
 
-;	  Subroutine close all i/o channels
+;	  Subroutine close all I/O channels
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2440,7 +2440,7 @@ J4C9F:	JP	J4A85			; bad filename error
 C4CA2:	CALL	C460D			; get file #0 and #1 open status
 	JP	NZ,J4A91		; open, file already open error
 	PUSH	HL
-	CALL	C4B75			; close all i/o channels
+	CALL	C4B75			; close all I/O channels
 	XOR	A
 	LD	(D70B5),A		; use normal memory
 	LD	L,A
@@ -2465,7 +2465,7 @@ C4CC6:	CALL	C460D			; get file #0 and #1 open status
 	LD	(D7064),A		; normal LOAD
 	LD	(D70B5),A		; use normal memory
 	PUSH	HL
-	CALL	C4B75			; close all i/o channels
+	CALL	C4B75			; close all I/O channels
 	POP	HL
 	CALL	C59CC			; evaluate optional filespecification and check if it this quick disk
 	DEC	HL
@@ -2580,7 +2580,7 @@ J4D7D:	LD	HL,(TXTTAB)
 C4DA7:	CALL	C460D			; get file #0 and #1 open status
 	JP	NZ,J4A91		; open, file already open error
 	PUSH	HL
-	CALL	C4B75			; close all i/o channels
+	CALL	C4B75			; close all I/O channels
 	POP	HL
 	CALL	C59CC			; evaluate optional filespecification and check if it this quick disk
 	DEC	HL
@@ -2598,7 +2598,7 @@ J4DC2:	JP	J4EC3			; generate MERGE statement and execute this
 C4DC5:	CALL	C460D			; get file #0 and #1 open status
 	JP	NZ,J4A91		; open, file already open error
 	PUSH	HL
-	CALL	C4B75			; close all i/o channels
+	CALL	C4B75			; close all I/O channels
 	POP	HL
 	CALL	C59CC			; evaluate optional filespecification and check if it this quick disk
 	DEC	HL
@@ -2751,7 +2751,7 @@ J4EC3:	LD	B,0B6H			; MERGE token
 ;	     Outputs ________________________
 
 C4EC7:	LD	A,1
-	LD	(D70B4),A		; i/o channel 0 disabled
+	LD	(D70B4),A		; I/O channel 0 disabled
 	LD	(HL),":"
 	INC	HL
 	LD	(HL),B
@@ -3076,7 +3076,7 @@ C50E9:	CALL	C460D			; get file #0 and #1 open status
 	LD	(D7064),A
 	LD	(D70B5),A		; use normal memory
 	PUSH	HL
-	CALL	C4B75			; close all i/o channels
+	CALL	C4B75			; close all I/O channels
 	LD	HL,T.FLNM		; clear T.FLNM, T.TFIL
 	LD	B,12+12
 	CALL	C50E3			; fill with spaces
@@ -3210,7 +3210,7 @@ J51F0:	LD	A,(DE)
 
 J51FE:	CALL	C4695			; close
 	LD	HL,0
-	LD	(PTRFIL),HL		; end interpreter output to file
+	LD	(PTRFIL),HL		; BASIC interpreter I/O channel = none (end redirect)
 	JP	C,J4AAF			; error, device I/O error
 	JR	J527C			; finish command
 
@@ -3980,7 +3980,7 @@ J5682:	LD	A,(D7067)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5699:	CALL	C56BD			; write i/o channel buffer + file buffer to quick disk
+C5699:	CALL	C56BD			; write I/O channel buffer + file buffer to quick disk
 	RET	C
 	LD	L,(IY+11)
 	LD	H,(IY+12)		; size of file buffer
@@ -3998,7 +3998,7 @@ J56B0:	LD	A,(IY+5)
 	RET	C
 	JR	J56AB			; initialize buffers and quit
 
-;	  Subroutine write i/o channel buffer + file buffer to quick disk
+;	  Subroutine write I/O channel buffer + file buffer to quick disk
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -4018,7 +4018,7 @@ C56BD:	CALL	C5B23			; write marker
 J56D9:	CALL	C5C53			; write byte to quick disk
 	CALL	C5C53			; write byte to quick disk
 	LD	L,(IY+6)
-	LD	H,(IY+7)		; pointer to i/o channel buffer
+	LD	H,(IY+7)		; pointer to I/O channel buffer
 	LD	BC,256
 J56E8:	LD	A,C
 	OR	B
@@ -4126,7 +4126,7 @@ J578F:	CALL	C5C2C			; check channel B DCD (ready)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5793:	CALL	C57AD			; read file in i/o channel buffer, rest in file buffer
+C5793:	CALL	C57AD			; read file in I/O channel buffer, rest in file buffer
 	RET	C			; error, quit
 	LD	L,(IY+11)
 	LD	H,(IY+12)		; size of file buffer
@@ -4138,7 +4138,7 @@ C5793:	CALL	C57AD			; read file in i/o channel buffer, rest in file buffer
 	CALL	NZ,C57FB		; nope, read in read ahead buffer
 	RET
 
-;	  Subroutine read file in i/o channel buffer, rest in file buffer
+;	  Subroutine read file in I/O channel buffer, rest in file buffer
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -4151,7 +4151,7 @@ C57AD:	CALL	C5B65			; read marker
 	CALL	C5C77			; read byte from quick disk
 	CALL	C5C77			; read byte from quick disk
 	LD	L,(IY+6)
-	LD	H,(IY+7)		; pointer to i/o channel buffer
+	LD	H,(IY+7)		; pointer to I/O channel buffer
 	LD	BC,256
 J57CC:	LD	A,C
 	OR	B

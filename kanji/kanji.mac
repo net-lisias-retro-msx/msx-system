@@ -56,7 +56,7 @@ BUFLIN  EQU     05284H                  ; decode BASIC line
 PTRGET  equ     05EA4H                  ; get address of variable
 STRINI  equ     06627H                  ; allocate temp string
 FRESTR  equ     067D0H                  ; free temporary string
-CLSALL  equ     06C1CH                  ; close all i/o channels
+CLSALL  equ     06C1CH                  ; close all I/O channels
 
 CBFF0	EQU	0BFF0H
 
@@ -661,7 +661,7 @@ J4336:	CALL	C43AD			; calculate and set kanji screenwidth
         LD	(SWPTMP),HL		; save BASIC pointer
         CALL	C40CB			; hook EXTBIO
         LD	IX,CLSALL
-        CALL	CALBAS			; close all i/o channels
+        CALL	CALBAS			; close all I/O channels
         CALL	C67A5			; initialize MSX-JE if available
         CALL	C,C7951			; not available, own 'MSX-JE'
         PUSH	AF
@@ -684,12 +684,12 @@ J4336:	CALL	C43AD			; calculate and set kanji screenwidth
         LD	A,H
         LD	(HOLD8+21),A
         XOR	A
-        LD	(MAXFIL),A		; currently no i/o channels
+        LD	(MAXFIL),A		; currently no I/O channels
         LD	HL,BUF
-        LD	(FILTAB),HL		; i/o channel control block�s
+        LD	(FILTAB),HL		; I/O channel control block�s
         LD	HL,BUF+2
-        LD	(BUF+0),HL		; i/o channel 0 control block
-        LD	(HL),A			; i/o channel 0 is not open
+        LD	(BUF+0),HL		; I/O channel 0 control block
+        LD	(HL),A			; I/O channel 0 is not open
         LD	HL,HOLD8
         LD	IX,NEWSTT
         JP	CALBAS			; execute new statement
