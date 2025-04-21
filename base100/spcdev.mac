@@ -360,7 +360,7 @@ A7045:  cpl                             ; set verify flag
         call    A70B8			; read correct file header from cassete
         pop     af                      ; restore verify flag
         ld      (DAC+2),a               ; store verify flag
-        call    c,SCRTCH                ; CLOAD, do a NEW
+        call    c,SCRTCH                ; CLOAD, clear BASIC program
         ld      a,(DAC+2)               ; restore verify flag
         cp      1                       ; verify ?
         ld      (FRCNEW),a              ; ?? store verify flag

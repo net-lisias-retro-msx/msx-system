@@ -614,7 +614,7 @@ I42BE:  DEFW    C42D2                   ; BASIC device open
 C42D2:  LD      C,127
         CALL    C42E4                   ; RS232.OPEN
         JR      C,J42DD                 ; error,
-        LD      (PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD      (PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         RET
 
 J42DD:  DEC     A

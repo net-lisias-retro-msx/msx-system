@@ -255,7 +255,7 @@ J6275:  CALL    LINKER                  ; setup BASIC linelinks
 SCRATH:
 C6286:  RET     NZ                      ; not end of statement, quit (which will generate a syntax error)
 
-;       Subroutine      clear basic program
+;       Subroutine      clear BASIC program
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -316,8 +316,8 @@ J62B2:  LD      (HL),8
         CALL    CLSALL                  ; close all I/O channels
         LD      A,(NLONLY)
         AND     01H                     ; loading BASIC program ?
-        JR      NZ,STKINI		; yep,
-        LD      (NLONLY),A              ; nope, do not close I/O channels = false
+        JR      NZ,STKINI		; yep, skip
+        LD      (NLONLY),A              ; reset leave I/O channels open flag
 
 ;       Subroutine      initialize stack
 ;       Inputs          ________________________
@@ -340,8 +340,8 @@ STKERR:
 J62F0:  CALL    H.STKE
         LD      SP,HL                   ; initialize stackpointer
         LD      HL,TEMPST
-        LD      (TEMPPT),HL             ; clear stringdescriptor stack
-        CALL    FINLPT                  ; end printeroutput
+        LD      (TEMPPT),HL             ; clear string descriptor stack
+        CALL    FINLPT                  ; end printer output
         CALL    FINPRT                  ; end BASIC interpreter redirect
         XOR     A
         LD      H,A
@@ -372,7 +372,7 @@ J631B:  DI
         LD      (HL),A
         JR      Z,J6329                 ; yep, quit
         AND     00000100B               ; trap occured ?
-        JR      NZ,J634F                ; yep, increase trap counter and quit
+        JR      NZ,SETTP2               ; yep, increase trap counter and quit
 J6329:  EI
         RET
 
@@ -414,13 +414,13 @@ C633E:  DI
         AND     00000101B               ; keep trap occured and trap enabled flags
         CP      (HL)                    ; was trap paused ?
         LD      (HL),A                  ; trap not paused anymore
-        JR      NZ,J6348                ; yep,
+        JR      NZ,SETCHK               ; yep, update trap counter if trap occured (during pause)
         EI
         RET
 
 SETCHK:
 J6348:  XOR     00000101B               ; trap occured AND trap enabled ?
-        JR      Z,J634F                 ; yep, increase trap counter and quit
+        JR      Z,SETTP2                ; yep, increase trap counter and quit
         EI
         RET
 
@@ -595,7 +595,7 @@ C63EA:  RET     NZ                      ; not end of statement, quit (which gene
 CONSTP:
 J63F4:  LD      (SAVTXT),HL             ; store BASIC pointer
         LD      HL,TEMPST
-        LD      (TEMPPT),HL             ; clear stringdescriptor stack
+        LD      (TEMPPT),HL             ; clear string descriptor stack
         DEFB    021H                    ; LD HL,xxxx, trick to skip next instruction
 
 STPEND:
@@ -605,8 +605,8 @@ J63FE:  OR      0FFH                    ; flag aborted input
 
 ENDCON:
 J6401:  LD      HL,(CURLIN)
-        PUSH    HL
-        PUSH    AF
+        PUSH    HL                      ; store current line number
+        PUSH    AF                      ; store flag
         LD      A,L
         AND     H
         INC     A                       ; interpreter in direct mode ?
@@ -853,7 +853,7 @@ SUBDE:
 NEXT:
 C6527:  LD      DE,0                    ; any loop variable
 
-;       Subroutine      __________________________
+;       Subroutine      NEXT with explicit loop variable
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -946,12 +946,12 @@ J65A5:  CALL    DECADM                  ; double real addition (HL)
 J65B6:  LD      SP,HL
         LD      (SAVSTK),HL
         EX      DE,HL
-        LD      HL,(TEMP)
+        LD      HL,(TEMP)               ; restore BASIC pointer
         LD      A,(HL)
-        CP      ","
+        CP      ","                     ; parameter seperator ?
         JP      NZ,NEWSTT               ; nope, execute new statement
         _RST    CHRGTR                  ; get next BASIC character
-        CALL    C652A
+        CALL    C652A                   ; NEXT with explicit loop variable
 
 ; END	SUBTTL	BIMISC
 

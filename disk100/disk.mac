@@ -6893,7 +6893,7 @@ A66FC:  ei
         call    A6FA9                   ; validate file name (wildcard not allowed)
         call    A65EA                   ; is file already open in one of the I/O channels ?
         jp      z,A7309                 ; yep, file already open error
-        ld      (PTRFIL),hl             ; update BASIC interpreter I/O channel
+        ld      (PTRFIL),hl		; redirect BASIC interpreter I/O to I/O channel
         ld      a,e
         cp      4			; file mode = random i/o ?
         jr      z,A6721                 ; yep, recordsize already set
@@ -6901,8 +6901,8 @@ A66FC:  ei
         ld      (RECSIZ),bc             ; all others use recordsize 1
 A6721:  pop     af
         push    af                      ; I/O channel number
-        push    hl
-        push    de
+        push    hl                      ; store pointer to I/O channel
+        push    de                      ; store device id, file mode
         ld      hl,FILMAX
         cp      (hl)                    ; do I have a FCB for this I/O channel ?
         jp      nc,A730C                ; nope, bad file number error
@@ -6915,46 +6915,46 @@ A6721:  pop     af
         ld      hl,12
         add     hl,bc
         ld      (hl),a                  ; reset EX byte of FCB
-        pop     de
-        pop     hl
-        inc     hl
+        pop     de                      ; restore device id, file mode
+        pop     hl                      ; restore pointer to I/O channel
+        inc     hl                      ; +1
         ld      (hl),c
         inc     hl
         ld      (hl),b                  ; pointer to FCB
-        inc     hl
+        inc     hl                      ; +3
         ld      (hl),a                  ; no backup char
-        inc     hl
+        inc     hl                      ; +4
         ld      (hl),d                  ; devicenumber
         inc     hl
-        inc     hl
+        inc     hl                      ; +6
         ld      (hl),a                  ; current bufferoffset = 0
         call    A6636                   ; search file
-        push    bc
-        push    de
+        push    bc                      ; store pointer to FCB
+        push    de                      ; store device id, file mode
         ld      a,d
-        ld      (bc),a                  ; devicenumber
+        ld      (bc),a                  ; device number
         ld      e,c
         ld      d,b
         inc     de
         call    A665A                   ; copy FILNAM to FCB
-        pop     de
-        pop     bc
-        ld      a,e
+        pop     de                      ; restore device id, file mode
+        pop     bc                      ; restore pointer to FCB
+        ld      a,e                     ; file mode
         jr      nz,A6778                ; file exists,
-        and     086H                    ; file not exists and not binsav, random or output mode ?
+        and     086H                    ; file not exists and not save binary BASIC file, random or output mode ?
         jp      z,A7312                 ; yep, file not found error
-A6761:  push    de
-        push    bc
+A6761:  push    de                      ; store device id, file mode
+        push    bc                      ; store pointer to FCB
         ld      e,c
         ld      d,b
         call    A461D                   ; create file
         and     a
         jp      nz,A71AB                ; failed, error
-        pop     hl
+        pop     hl                      ; restore pointer to FCB
         call    A67FE                   ; setup FCB fields
-        pop     de
+        pop     de                      ; restore device id, file mode
         ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
-        ld      (hl),e                  ; filemode, I/O channel open
+        ld      (hl),e                  ; update file mode (I/O channel open)
 A6775:  pop     af
         pop     hl
         ret
@@ -6974,19 +6974,19 @@ A6778:  cp      8
         call    A67FE                   ; setup FCB fields
         pop     de
         ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
-        ld      (hl),e                  ; filemode, I/O channel open
+        ld      (hl),e                  ; update file mode (I/O channel open)
         ld      a,e
-        cp      4                       ; random mode ?
+        cp      4                       ; file mode = random I/O ?
         jr      z,A6775                 ; yep, quit
-        push    hl
+        push    hl                      ; store I/O channel
         ld      hl,FLBMEM
         xor     a
         cp      (hl)                    ; in raw mode ?
-        ld      (hl),a
-        pop     hl
+        ld      (hl),a                  ; raw mode = off
+        pop     hl                      ; restore I/O channel
         jr      nz,A6775                ; yep, quit
         ld      bc,6
-        add     hl,bc
+        add     hl,bc                   ; +6
         push    hl
         ld      (hl),0FFH               ; position 255, so next get char fills buffer
         ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
@@ -6994,15 +6994,15 @@ A6778:  cp      8
         pop     hl
         dec     hl
         dec     hl
-        dec     hl
+        dec     hl                      ; +3
         ld      (hl),a
-        cp      0FFH
-        jr      nz,A6775                ; yep, quit
+        cp      0FFH                    ; binairy saved BASIC file ?
+        jr      nz,A6775                ; nope, quit
         inc     hl
         inc     hl
         inc     hl
-        inc     hl
-        ld      (hl),080H
+        inc     hl                      ; +7
+        ld      (hl),080H               ; set load binairy BASIC file flag
 A67BF:  jr      A6775                   ; quit
 
 A67C1:  push    bc
@@ -7013,16 +7013,16 @@ A67C1:  push    bc
         push    hl
         call    A67FE                   ; setup FCB fields
         ld      hl,(PTRFIL)		; BASIC interpeter I/O channel
-        ld      (hl),1                  ; first in sequential input mode
+        ld      (hl),1                  ; file mode = sequential input
         ld      bc,6
-        add     hl,bc
+        add     hl,bc                   ; +6
         ld      (hl),0FFH               ; position 255, so next get char fills buffer
         ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
 A67DA:  push    hl
         call    A682A                   ; get char from I/O channel
         pop     hl
         jr      nc,A67DA                ; not at the end of file, continue
-        ld      (hl),2                  ; continue in sequential output mode
+        ld      (hl),2                  ; file mode = sequential output
         pop     hl
         ld      bc,00021H
         add     hl,bc                   ; to the Rx field
@@ -7207,38 +7207,38 @@ A68CB:  call    A718F                   ; random block write
 A68D0:  ld      ix,RETRTN
         ld      iy,4*256                ; size of parameters on stack = 4
         call    A6663                   ; take control from caller (move parameters on stack)
-        pop     hl
+        pop     hl                      ; restore pointer to I/O channel
         ld      a,(hl)
-        sub     2                       ; output mode ?
+        sub     2                       ; file mode = sequential output ?
         jr      nz,A68F4                ; nope,
-        push    hl
+        push    hl                      ; store pointer to I/O channel
         ld      hl,FLBMEM
         cp      (hl)                    ; raw mode ?
-        ld      (hl),a
-        pop     hl
+        ld      (hl),a                  ; raw mode = off
+        pop     hl                      ; restore pointer to I/O channel
         jr      nz,A68F4                ; yep, skip CTRL-Z
-        ld      (hl),4                  ; switch to random mode
+        ld      (hl),4                  ; file mode = random I/O
         ld      a,01AH                  ; CTRL-Z
         call    A68A7                   ; write char to I/O channel
         call    nz,A68B5                ; buffer not empty, write remaining I/O channel buffer
-A68F4:  push    hl
+A68F4:  push    hl                      ; store pointer to I/O channel
         inc     hl
         ld      e,(hl)
         inc     hl
         ld      d,(hl)                  ; pointer to FCB
         call    A456F                   ; close fcb
-        pop     hl
-        push    hl
+        pop     hl                      ; restore pointer to I/O channel
+        push    hl                      ; store pointer to I/O channel
         ld      de,7
-        add     hl,de
+        add     hl,de                   ; +7
         ld      (hl),d                  ; clear I/O channel flags
         ld      l,d
         ld      h,d
-        ld      (PTRFIL),hl             ; BASIC interpreter I/O channel = none (end direct)
-        pop     hl
+        ld      (PTRFIL),hl             ; BASIC interpreter I/O channel = none (end redirect)
+        pop     hl                      ; restore pointer to I/O channel
         inc     (hl)
-        dec     (hl)
-        ld      (hl),d
+        dec     (hl)                    ; set Zx if I/O channel already closed
+        ld      (hl),d                  ; clear file mode (I/O channel = closed)
         pop     hl
         ret
 
@@ -7259,7 +7259,7 @@ A690E:  call    A7380                   ; take control from caller
         and     a
         sbc     hl,de			; size of BASIC program
         call    A718B			; random block write to FCB 0
-        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
+        ld      (NLONLY),a              ; reset loading BASIC program, leave I/O channels open flag
         pop     hl
         ld      ix,CLSFIL
         jp      A731E                   ; close I/O channel
@@ -7317,7 +7317,7 @@ A6939:  ld      ix,M739A                ; quit loading & start (headloop/executi
         ld      a,(FILNAM+0)
         and     a			; RUN after LOAD ?
         ret     nz			; nope, quit
-        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
+        ld      (NLONLY),a              ; reset loading BASIC program, leave I/O channels open flag
         ld      hl,T69B9
         ld      de,TMPBUF
         ld      bc,5
@@ -7395,7 +7395,7 @@ A6A23:  pop     de
         push    bc
         push    af
         xor     a                       ; I/O channel 0
-        ld      e,2                     ; output mode
+        ld      e,2                     ; file mode = sequential output
         ld      ix,OPNFIL
         call    A731E                   ; open I/O channel
         ld      a,0FEH
@@ -7421,7 +7421,7 @@ A6A23:  pop     de
         jr      nc,A6A6D
         call    A718B			; random block write to FCB 0
 A6A5D:  ld      a,0FFH
-        ld      (FLBMEM),a              ; raw mode
+        ld      (FLBMEM),a              ; raw mode = on
         xor     a
         ld      ix,CLSFIL
         call    A731E                   ; close I/O channel
@@ -7488,9 +7488,9 @@ A6AD0:  pop     de
         push    hl
         push    bc
         ld      a,0FFH
-        ld      (FLBMEM),a              ; raw mode
+        ld      (FLBMEM),a              ; raw mode = on
         xor     a                       ; I/O channel 0
-        ld      e,1                     ; input mode
+        ld      e,1                     ; file mode = sequential input
         ld      ix,OPNFIL
         call    A731E                   ; open I/O channel
         ld      de,(FCBBAS)		; FCB for I/O channel 0
@@ -8537,8 +8537,8 @@ A71B4:  ld      e,046H
 A71B7:  ld      e,047H
         ld      bc,00000H
         xor     a
-        ld      (NLONLY),a              ; not loading basic program, close I/O channels when requested
-        ld      (FLBMEM),a              ; ascii mode
+        ld      (NLONLY),a              ; reset loading BASIC program, leave I/O channels open flag
+        ld      (FLBMEM),a              ; raw mode = off
         push    de
         ld      ix,CLSFIL
         call    A731E                   ; close I/O channel

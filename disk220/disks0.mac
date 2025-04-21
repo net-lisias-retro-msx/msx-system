@@ -3312,7 +3312,7 @@ C5A82:  EI
         LD      IY,4*256+0
         CALL    C59E9			; take control from caller (move parameters on stack)
         CALL    C5944			; check for file already open in one of the I/O channels
-        LD      (PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD      (PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         INC     HL
         INC     HL			; +2
 
@@ -3376,12 +3376,12 @@ J5AD4:  CP      1			; I/O channel mode = sequential input ?
         CALL    C6559			; execute BDOS function with ASCIIZ string in buffer (handle error)
         LD      HL,FLBMEM
         XOR     A
-        CP      (HL)			; I/O channel in raw mode ?
-        LD      (HL),A			; I/O channel mode = ascii
+        CP      (HL)                    ; I/O channel in raw mode ?
+        LD      (HL),A			; I/O channel raw mode = off
         JR      NZ,J5AAD		; yep, update mode,file handle and quit
         POP     AF
         LD      HL,(PTRFIL)		; BASIC interpreter I/O channel
-        LD      (HL),A			; update I/O channel mode
+        LD      (HL),A			; update file mode (I/O channel open)
         INC     HL
         LD      (HL),B			; update file handle
         DEC     HL			; +0
@@ -3413,7 +3413,7 @@ J5B0B:  XOR     A
         CALL    C6559			; execute BDOS function with ASCIIZ string in buffer (handle error)
         POP     AF
         LD      HL,(PTRFIL)		; BASIC interpreter I/O channel
-        LD      (HL),1			; I/O channel mode = sequential input
+        LD      (HL),1			; file mode = sequential input
         INC     HL
         LD      (HL),B			; update file handle
         DEC     HL
@@ -3595,7 +3595,7 @@ C5BEF:  LD      IX,RETRTN
         PUSH    HL			; store pointer to I/O channel
         LD      HL,FLBMEM
         CP      (HL)			; I/O channel in raw mode ?
-        LD      (HL),A			; I/O channel mode = ascii
+        LD      (HL),A			; I/O channel raw mode = off
         POP     HL			; restore pointer to I/O channel
         JR      NZ,J5C13		; yep, skip EOF
         LD      (HL),4			; I/O channel mode = random i/o
@@ -3675,7 +3675,7 @@ C5C51:  CALL    C6888			; take control from hook caller
         AND     A
         SBC     HL,DE
         CALL    C5EA7			; write bytes to I/O channel 0
-        LD      (NLONLY),A              ; not loading basic program, close I/O channels when requested
+        LD      (NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
         POP     HL
         LD      IX,CLSFIL
         JP      C664F			; close I/O channel
@@ -3724,7 +3724,7 @@ C5C79:  LD      IX,M739A
         LD      A,(FILNAM+0)
         AND     A
         RET     NZ
-        LD      (NLONLY),A              ; not loading basic program, close I/O channels when requested
+        LD      (NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
         LD      HL,I5CED
         LD      DE,BUF+10
         LD      BC,5
@@ -3805,7 +3805,7 @@ J5D2E:  POP     DE			; restore device id
         LD      D,B			; transfer address = start address
         CALL    C5EA7			; write bytes to I/O channel 0
 J5D66:  LD      A,0FFH
-        LD      (FLBMEM),A		; I/O channel mode = raw
+        LD      (FLBMEM),A		; I/O channel raw mode = on
         XOR     A			; I/O channel = 0
         LD      IX,CLSFIL
         CALL    C664F			; close I/O channel
@@ -3881,7 +3881,7 @@ J5DDF:  POP     DE			; restore device id
         PUSH    HL			; store BASIC pointer
         PUSH    BC			; store offset
         LD      A,0FFH
-        LD      (FLBMEM),A		; I/O channel mode = raw
+        LD      (FLBMEM),A		; I/O channel raw mode = on
         XOR     A			; I/O channel = 0
         LD      E,1			; file mode = sequential input
         LD      IX,OPNFIL
@@ -5342,7 +5342,7 @@ J65ED:  LD      E,03EH
 
         LD      E,04BH
         XOR     A
-        LD      (NLONLY),A              ; not loading basic program, close I/O channels when requested
+        LD      (NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
         PUSH    DE			; store BASIC error code
         LD      IX,CLSFIL
         CALL    C664F			; close I/O channel
@@ -5384,7 +5384,7 @@ J6642:  LD      E,038H
 
 J6645:  LD      E,03BH
         XOR     A
-        LD      (FLBMEM),A		; I/O channel mode = ascii
+        LD      (FLBMEM),A		; I/O channel raw mode = off
         LD      IX,ERROR
 
 ;         Subroutine execute BASIC routine

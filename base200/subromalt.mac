@@ -9237,7 +9237,7 @@ A3BD6:	push	hl
         ld	(iy+003H),a
         ld	(iy+005H),a
         ld	(iy+006H),a
-        ld	(PTRFIL),hl		; update BASIC interpreter I/O channel
+        ld	(PTRFIL),hl		; redirect BASIC interpreter I/O to I/O channel
         ld	(hl),e
         ret
 ;
@@ -9253,7 +9253,7 @@ A3BFD:	ld	a,(YFD09)
         ret	nz		; yep, ok
         ld	e,046H
 A3C05:	xor	a
-        ld	(NLONLY),a
+        ld	(NLONLY),a              ; reset loading BASIC program, leave I/O channels open flag
         push	de
         call	A05C0
         pop	de

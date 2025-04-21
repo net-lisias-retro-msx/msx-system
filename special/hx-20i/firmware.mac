@@ -1872,7 +1872,7 @@ J4974:	LD	E,43H			; Too many files
 J4977:	LD	E,44H			; Write protected
 	CALL	C46DA			; restore page 0
 J497C:	XOR	A
-	LD	(NLONLY),A
+	LD	(NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
 	LD	(FLBMEM),A
 	LD	HL,(ONELIN)
 	LD	A,L

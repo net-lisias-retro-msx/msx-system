@@ -2971,7 +2971,7 @@ I$4FB0:	DEFW	C.4FC4			; BASIC device, open
 C.4FC4:	LD	C,80H
 	CALL	C.548E			; RS232.OPEN
 	JR	C,J$4FCF
-	LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
+	LD	(PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
 	RET
 
 J$4FCF:	DEC	A

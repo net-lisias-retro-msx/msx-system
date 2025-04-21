@@ -469,7 +469,7 @@ TOKEN   MACRO   X,Y
 
 ; BASIC tokens
 ;
-; 00                    line endmarker
+; 00                    line end marker
 ; 01-0A                 unknown
 ; 0B LLHH               octal number
 ; 0C LLHH               hexadecimal number
@@ -1169,7 +1169,7 @@ J406D:  LD      E,13
 
 J406F:  CALL    H.ERRO                  ; hook start of the BASIC error routine
         XOR     A
-        LD      (NLONLY),A              ; end loading BASIC program, do not close I/O channels = false
+        LD      (NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
         LD      HL,(VLZADR)
         LD      A,H
         OR      L
@@ -1288,7 +1288,7 @@ J411E:  POP     BC
 READY:
 J411F:  CALL    TOTEXT                  ; force text screenmode
         CALL    FINLPT                  ; end printeroutput
-        CALL    PRGFIN                  ; close I/O channel 0 and load HL from (TEMP)
+        CALL    PRGFIN                  ; close I/O channel 0 and restore BASIC pointer from (TEMP)
         CALL    H.READ                  ; hook prompt ready
         CALL    CRDONZ                  ; fresh line to interpreter output
         LD      HL,REDDY                ; "Ok" message
@@ -1985,8 +1985,8 @@ C4514:  DEC     HL
 
 FOR:
 C4524:  LD      A,64H
-        LD      (SUBFLG),A              ; variable search flag = loopvariable
-        CALL    LET                     ; LET statement (initialize loopvariable)
+        LD      (SUBFLG),A              ; variable search flag = loop variable
+        CALL    LET                     ; LET statement (initialize loop variable)
         POP     BC
         PUSH    HL
         CALL    DATA                    ; skip to end of statement
@@ -2031,8 +2031,8 @@ J4554:  POP     DE
         CALL    FRMEVL                  ; evaluate expression
         POP     AF
         PUSH    HL
-        JR      NC,J458B                ; loopvariable double real,
-        JP      P,J45C2                 ; loopvariable single real,
+        JR      NC,J458B                ; loop variable double real,
+        JP      P,J45C2                 ; loop variable single real,
         CALL    FRCINT                  ; convert DAC to integer
         EX      (SP),HL
         LD      DE,1                    ; default STEP value is 1
@@ -2607,19 +2607,19 @@ J4845:  POP     BC                      ; restore line number (of GOSUB)
         DEFB    03EH                    ; LD A,xx, trick to skip next instruction
 
 
-;       Subroutine      skip to end of statement
+;       Subroutine      skip to end of statement/data
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 J485A:  POP     HL
 
-;       Subroutine      skip to end of statement (also DATA statement handler)
+;       Subroutine      skip to end of statement/data (also DATA statement handler)
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 DATA:
-C485B:  DEFB    001H                    ; LD BC,xx3AH, skip to 485E
-        DEFB    ":"                     ; end search character outside string = :
+C485B:  DEFB    001H                    ; LD BC,xx3AH, normal end marker = end of statement, skip to 485E
+        DEFB    ":"
 
 ;       Subroutine      skip to end of BASIC line (also REM/ELSE statement handler)
 ;       Inputs          ________________________
@@ -2627,32 +2627,28 @@ C485B:  DEFB    001H                    ; LD BC,xx3AH, skip to 485E
 
 ELSES:
 REM:
-C485D:  LD      C,0                     ; end search character outside string = none
-        LD      B,0                     ; end search character inside string = none
-
-;       Subroutine      skip to end of BASIC line with extra end characters
-;       Inputs          C = end search character outside string, B = end search character inside string
-;       Outputs         ________________________
+C485D:  LD      C,0                     ; normal end marker = end of line
+        LD      B,0                     ; in string end marker = end of line
 
 J4861:  LD      A,C
         LD      C,B
-        LD      B,A
+        LD      B,A                     ; swap end markers
 J4864:  DEC     HL
 J4865:  _RST    CHRGTR                  ; get next BASIC character
         OR      A                       ; end of BASIC line ?
         RET     Z                       ; yep, quit
-        CP      B
-        RET     Z
+        CP      B                       ; end mark character ?
+        RET     Z                       ; yep, quit
         INC     HL
-        CP      '"'
-        JR      Z,J4861
+        CP      '"'                     ; string identifier ?
+        JR      Z,J4861                 ; yep, swap end marker
         INC     A                       ; function token header ?
         JR      Z,J4865                 ; skip function token as well
         SUB     8BH+1                   ; IF token ?
         JR      NZ,J4864                ; nope, next
-        CP      B                       ; end search character defined ?
+        CP      B                       ; end marker = end of line ?
         ADC     A,D
-        LD      D,A                     ; yep, increase IF nesting level
+        LD      D,A                     ; nope, increase IF nesting level
         JR      J4864                   ; next
 
 LETCON:
@@ -3034,7 +3030,7 @@ J4AB1:  LD      A,(CLMLST)
         LD      B,A
         LD      A,(TTYPOS)
         CP      B
-J4AB9:  CALL    NC,CRDO                 ; newline to interpreter output
+J4AB9:  CALL    NC,CRDO                 ; new line to interpreter output
         JP      NC,J4AFA
 J4ABF:  SUB     14
         JR      NC,J4ABF
@@ -3157,10 +3153,10 @@ C4B6C:  CP      "#"                     ; I/O channel indicator ?
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
-C4B7B:  CP      '"'                     ; inputprompt specified ?
+C4B7B:  CP      '"'                     ; input prompt specified ?
         LD      A,0
         RET     NZ                      ; nope, start input
-        CALL    STRLTI                  ; analyze string with " as endmarker (1st char is skipped) and create temporary stringdescriptor
+        CALL    STRLTI                  ; analyze string with " as end marker (1st char is skipped) and create temporary stringdescriptor
         _RST    SYNCHR
         DEFB    ";"                     ; check for ;
         PUSH    HL                      ; store BASIC pointer
@@ -3179,9 +3175,9 @@ C4B8B:  PUSH    HL                      ; store BASIC pointer
         OR      A                       ; empty input line ?
         DEC     HL
         PUSH    BC                      ; store BASIC pointer
-        JP      Z,J485A                 ; yep, skip to end of statement
-J4B9B:  LD      (HL),","
-        JR      J4BA4
+        JP      Z,J485A                 ; yep, skip to end of statement and continue with program
+J4B9B:  LD      (HL),","                ; data seperator at the begin of data
+        JR      J4BA4                   ; next input
 
 ;       Subroutine      READ statement
 ;       Inputs          ________________________
@@ -3192,7 +3188,7 @@ C4B9F:  PUSH    HL                      ; store BASIC pointer
         LD      HL,(DATPTR)             ; DATA pointer
         DEFB    0F6H                    ; XOR 0AFH (set READ statement flag), trick to skip next instruction
 
-; entry point for INPUT
+; entry point for next INPUT
 
 J4BA4:  XOR     A
         LD      (FLGINP),A              ; clear READ statement flag
@@ -3204,8 +3200,8 @@ J4BAA:  _RST    SYNCHR
         EX      (SP),HL                 ; store BASIC pointer, restore DATA pointer
         PUSH    DE                      ; store pointer to variable
         LD      A,(HL)
-        CP      ","
-        JR      Z,J4BD1
+        CP      ","                     ; data seperator ?
+        JR      Z,J4BD1                 ; yep,
         LD      A,(FLGINP)
 J4BB9:  OR      A                       ; READ statement ?
         JP      NZ,J4C40                ; yep,
@@ -3218,9 +3214,9 @@ J4BB9:  OR      A                       ; READ statement ?
         INC     HL
         LD      A,(HL)
         DEC     HL
-        OR      A
+        OR      A                       ; empty input line ?
         PUSH    BC                      ; store BASIC pointer
-        JP      Z,J485A                 ; skip to end of statement
+        JP      Z,J485A                 ; yep, skip to end of data
         PUSH    DE                      ; store pointer to variable
 
 J4BD1:  CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to I/O channel ?
@@ -3240,7 +3236,7 @@ J4BD1:  CALL    ISFLIO                  ; is BASIC interpreter I/O redirected to
         LD      D,":"                   ; end character2 = statement seperator
 J4BEB:  LD      B,","                   ; end character1 = comma
         DEC     HL
-J4BEE:  CALL    STRLT2                  ; analyse string with specified endmarkers (1st char is skipped) and create temporary stringdescriptor
+J4BEE:  CALL    STRLT2                  ; analyse string with specified end markers (1st char is skipped) and create temporary stringdescriptor
 
 DOASIG:
 J4BF1:  POP     AF                      ; restore DAC type
@@ -3264,7 +3260,7 @@ C4C05:  DEC     HL
 J4C0E:  EX      (SP),HL                 ; store DATA pointer, restore BASIC pointer
         DEC     HL
         _RST    CHRGTR                  ; end of statement ?
-        JP      NZ,J4BAA		; nope,
+        JP      NZ,J4BAA		; nope, next
         POP     DE                      ; restore DATA pointer
         LD      A,(FLGINP)
         OR      A                       ; READ statement ?
@@ -3287,7 +3283,7 @@ J4C2B:  POP     HL                      ; restore BASIC pointer
 
 I4C2F:  DEFB    "?Extra ignored",13,10,0
 
-J4C40:  CALL    DATA                    ; skip to end of statement
+J4C40:  CALL    DATA                    ; skip to end of data
         OR      A                       ; end of line ?
         JR      NZ,J4C57                ; nope,
         INC     HL
@@ -3569,7 +3565,7 @@ C4DC7:  _RST    CHRGTR                  ; get next BASIC character
         CP      0F2H                    ; - token ?
         JP      Z,J4E8D                 ; yep,
         CP      '"'
-        JP      Z,STRLTI                ; analyze string with " as endmarker (1st char is skipped) and create temporary stringdescriptor and quit
+        JP      Z,STRLTI                ; analyze string with " as end marker (1st char is skipped) and create temporary stringdescriptor and quit
         CP      0E0H                    ; NOT token ?
         JP      Z,J4F63                 ; yep,
         CP      "&"

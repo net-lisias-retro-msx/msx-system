@@ -333,7 +333,7 @@ J6AE4:  _RST    SYNCHR
         DEFB    01EH                    ; LD E,xx, trick to skip next instruction
 
 ;       Subroutine      open I/O channel
-;       Inputs          A = I/O channel number, D = device id, E = file mode, HL = BASIC pointer
+;       Inputs          A = I/O channel number, D = device id, D = device id, E = file mode, HL = BASIC pointer
 ;       Outputs         ________________________
 
 	_MSXCP	OPNFIL,6AFAH
@@ -376,7 +376,7 @@ C6B24:  PUSH    HL			; store HL
         JR      NZ,J6B30                ; nope, skip check
         LD      A,(NLONLY)
         AND     01H                     ; loading BASIC program ?
-        JP      NZ,POPHR2               ; yep, quit
+        JP      NZ,POPHR2               ; yep, restore HL and quit
 J6B30:  CALL    FILIDX                  ; get pointer to I/O channel
         JR      Z,J6B4A                 ; I/O channel not open, skip close I/O channel
         LD      (PTRFIL),HL             ; udpate BASIC interpreter I/O channel
@@ -403,11 +403,11 @@ J6B4A:  PUSH    HL			; store pointer to I/O channel
         RET
 
 ;       Subroutine      RUN statement (with file specification)
-;       Inputs          Zx reset
+;       Inputs          Zx reset (reset MERGE flag)
 ;       Outputs         ________________________
 
 LRUN:
-J6B5B:  SCF                             ; Cx=1 (RUN flag set)
+J6B5B:  SCF                             ; Cx=1 (set RUN flag)
         DEFB    011H                    ; LD DE,xxxx, skip to 6B5F
 
 ;       Subroutine      LOAD statement
@@ -415,51 +415,51 @@ J6B5B:  SCF                             ; Cx=1 (RUN flag set)
 ;       Outputs         ________________________
 
 LOAD:
-C6B5D:  DEFB    0F6H                    ; OR 0AFH, so A<>0 and Cx=0 (RUN flag not set)
+C6B5D:  DEFB    0F6H                    ; OR 0AFH, so Zx reset (reset MERGE flag) and Cx reset (reset RUN flag)
 
 ;       Subroutine      MERGE statement
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
 MERGE:
-C6B5E:  XOR     A                       ; A=0 and Cx=0 (RUN flag not set)
+C6B5E:  XOR     A                       ; Zx set (set MERGE flag) and Cx reset (reset RUN flag)
         PUSH    AF                      ; store flags
         CALL    FILEVL                  ; evaluate file specification
         CALL    H.MERG
         POP     AF			; restore flags
         PUSH    AF			; store flags
-        JR      Z,J6B76                 ; MERGE statement, skip ,R option check, close user I/O channels
+        JR      Z,J6B76                 ; MERGE statement, skip ,R option check, reset leave I/O channels open flag
         LD      A,(HL)
         SUB     ','			; extra operand ?
         OR      A
-        JR      NZ,J6B76                ; nope, close user I/O channels
+        JR      NZ,J6B76                ; nope, reset leave I/O channels open flag
         _RST    CHRGTR                  ; get next BASIC character
         _RST    SYNCHR
         DEFB    'R'                     ; check for R
         POP     AF			; restore flags
-        SCF                             ; set RUN flag, do not close I/O channels = true
-        PUSH    AF                      ; store flags
-J6B76:  PUSH    AF			; store close I/O channels flag
+        SCF                             ; set Cx (set RUN flag, set leave I/O channels open flag)
+        PUSH    AF                      ; store run and merge flags
+J6B76:  PUSH    AF			; store leave I/O channels open flag
         XOR     A                       ; I/O channel 0 (system)
-        LD      E,1                     ; input file mode
-        CALL    C6AFA                   ; open I/O channel
+        LD      E,1                     ; file mode = sequential input
+        CALL    OPNFIL                  ; open I/O channel
         LD      HL,(PTRFIL)		; BASIC interpreter I/O channel
         LD      BC,7
         ADD     HL,BC			; +7
-        POP     AF			; restore close user I/O channels flag
+        POP     AF			; restore leave I/O channels open flag
         SBC     A,A
-        AND     80H                     ; if do not close user I/O channels flag, set do not close I/O channels flag
+        AND     80H                     ; update leave I/O channels open flag
         OR      01H                     ; set BASIC program loading flag
         LD      (NLONLY),A
-        POP     AF			; restore flags
-        PUSH    AF			; store flags
+        POP     AF			; restore run and merge flags
+        PUSH    AF			; store run and merge flags
         SBC     A,A
         LD      (FILNAM+0),A            ; 000H for LOAD only, 0FFH for LOAD and RUN
         LD      A,(HL)			; I/O channel flags
         OR      A                       ; load binairy BASIC file ?
-        JP      M,J6BD4                 ; yep,
-        POP     AF			; restore flags
-        CALL    NZ,SCRTCH               ; LOAD or RUN, clear basic program
+        JP      M,J6BD4                 ; yep, handle
+        POP     AF			; restore run and merge flags
+        CALL    NZ,SCRTCH               ; LOAD or RUN, clear BASIC program
 	XOR     A			; I/O channel 0 (system)
         CALL    SETFIL                  ; redirect interpreter input/output to I/O channel
         JP      MAIN                    ; mainloop
@@ -473,27 +473,27 @@ C6BA3:  CALL    FILEVL                  ; evaluate file specification
         CALL    H.SAVE
         DEC     HL
         _RST    CHRGTR                  ; end of statement ?
-        LD      E,80H
-        SCF
+        LD      E,80H                   ; file mode = save binairy BASIC
+        SCF                             ; flag = binairy save
         JR      Z,J6BB7                 ; yep (no ,A option), use binairy save
         _RST    SYNCHR
         DEFB    ','
         _RST    SYNCHR
         DEFB    'A'                     ; check for ,A
-        OR      A
-        LD      E,2                     ; use ascii save
-J6BB7:  PUSH    AF
+        OR      A                       ; flag = ASCII save
+        LD      E,2                     ; file mode = sequential output
+J6BB7:  PUSH    AF                      ; store save type flag
         LD      A,D
         CP      9                       ; disk drive device ?
         JR      C,J6BC2                 ; yep,
-        LD      E,2                     ; output file mode
-        POP     AF
-        XOR     A                       ; use ascii save
-        PUSH    AF
+        LD      E,2                     ; file mode = sequential output
+        POP     AF                      ; restore save type flag
+        XOR     A                       ; flag = ASCII save
+        PUSH    AF                      ; store save type flag
 J6BC2:  XOR     A                       ; I/O channel 0 (system)
-        CALL    C6AFA                   ; open I/O channel
-        POP     AF
-        JR      C,J6BCE                 ; binairy save,
+        CALL    OPNFIL                  ; open I/O channel
+        POP     AF                      ; restore save type flag
+        JR      C,J6BCE                 ; binairy save, handle
         DEC     HL
         _RST    CHRGTR                  ; get next BASIC character
         JP      LIST                    ; list statement
@@ -631,7 +631,7 @@ C6C14:
 	_MSXCP	CLSALL,6C1CH
 
 C6C1C:  LD      A,(NLONLY)
-        OR      A                       ; do not close I/O channels ?
+        OR      A                       ; leave I/O channels open ?
         RET     M                       ; yep, quit doing nothing
 
 	IF	OPTM EQ 0
@@ -716,7 +716,7 @@ C6C62:  PUSH    DE			; store DE
         CP      9			; is a disk drive device ?
         RET
 
-;       Subroutine      get sequential input
+;       Subroutine      get sequential input from I/O channel
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -796,7 +796,7 @@ J6CD0:  LD      (HL),A                  ; store character in string
         PUSH    BC                      ; store BASIC pointer
         JP      PUTNEW                  ; push temporary descriptor to temporary descriptor heap and quit
 
-J6CE2:  CALL    INDSKC                  ; get sequential input
+J6CE2:  CALL    INDSKC                  ; get sequential input from I/O channel
         JP      C,DERRPE                ; error, input past end error
         JR      J6CD0                   ; continue
 

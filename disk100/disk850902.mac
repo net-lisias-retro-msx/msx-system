@@ -6710,7 +6710,7 @@ A66FC:  ei
         call    A6FA9                   ; validate filename
         call    A65EA                   ; is file already open in one of the I/O channels ?
         jp      z,A7309                 ; yep, error
-        ld      (PTRFIL),hl
+        ld      (PTRFIL),hl		; redirect BASIC interpreter I/O to I/O channel
         ld      a,e
         cp      4
         jr      z,A6721                 ; random mode, recordsize already set
@@ -6770,8 +6770,8 @@ A6761:  push    de
         pop     hl
         call    A67FE                   ; setup FCB fields
         pop     de
-        ld      hl,(PTRFIL)
-        ld      (hl),e                  ; filemode, I/O channel open
+        ld      hl,(PTRFIL)		; BASIC interpreter I/O channel
+        ld      (hl),e                  ; update file mode (I/O channel open)
 A6775:  pop     af
         pop     hl
         ret

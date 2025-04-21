@@ -836,8 +836,8 @@ C4488:	PUSH	HL
         EX	DE,HL
         CALL	C44B9
         JR	C,J44B2
-        LD	(HL),E
-        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD	(HL),E                  ; update file mode (I/O channel open)
+        LD	(PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         RET
 
 J44B2:	DEC	A

@@ -575,7 +575,7 @@ I42A5:	DEFW    C42B9			; OPEN (BASIC)
 C42B9:	LD	C,7FH
         CALL	C42CB			; RS232.OPEN
         JR	C,J42C4
-        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD	(PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         RET
 
 J42C4:	DEC	A

@@ -4309,7 +4309,7 @@ C$5B0C: LD	C,128                   ; buffer size = 128
         DEFB    0
         DEFW    C$414D                  ; RS232.OPEN
         JR	C,J$5B1A                ; error, 
-        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD	(PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         RET
 
 J$5B1A:	DEC	A

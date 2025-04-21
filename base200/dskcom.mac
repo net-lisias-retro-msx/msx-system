@@ -365,7 +365,7 @@ J6E83:  LD      E,55
 J6E86:  LD      E,58
         XOR     A
         LD      (NLONLY),A              ; end loading BASIC program, do not close I/O channels = false
-        LD      (FLBMEM),A
+        LD      (FLBMEM),A              ; raw mode = off
         JP      ERROR
 
 ;       Subroutine      BSAVE statement

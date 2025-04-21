@@ -481,7 +481,7 @@ I424A:  DEFW    C425E                   ; OPEN (BASIC)
 C425E:  LD      C,7FH
         CALL    C426A
         JP      C,J4476
-        LD      (PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD      (PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         RET
 
 ;         Subroutine RS232 open

@@ -199,7 +199,7 @@ C7367:  _RST    OUTDO                   ; byte to BASIC interpreter output
         LD      A,0AH                   ; restore LF
         RET
 
-;       Subroutine      get line from interpreter input file
+;       Subroutine      get line from I/O channel
 ;       Inputs          ________________________
 ;       Outputs         ________________________
 
@@ -207,7 +207,7 @@ DSKCHI:
 C7374:  CALL    H.DSKC                  ; hook
         LD      B,255			; number of space left in buffer
         LD      HL,BUF			; pointer in buffer = input buffer
-J737C:  CALL    INDSKC                  ; get sequential input
+J737C:  CALL    INDSKC                  ; get sequential input from I/O channel
         JR      C,J7397			; end of file, handle
         LD      (HL),A			; store character
         CP      0DH                     ; CR ?
@@ -243,8 +243,8 @@ J7397:  INC     B                       ; empty line ?
 
 	LD      A,(NLONLY)
         AND     80H
-        LD      (NLONLY),A              ; do not close I/O channels = false
-        CALL    PRGFIN                  ; close I/O channel 0 and load HL from (TEMP)
+        LD      (NLONLY),A              ; reset loading BASIC program flag
+        CALL    PRGFIN                  ; close I/O channel 0 and restore BASIC pointer from (TEMP)
         LD      A,(FILNAM+0)
         AND     A                       ; RUN after LOAD ?
         JP      Z,STPRDY                ; nope, ok and mainloop (+POP)

@@ -154,8 +154,8 @@ J6D79:  LD      A,(HL)			; BASIC character
 ;       Outputs         ________________________
 
 PRGFIN:
-C6D7B:  LD      BC,GTMPRT               ; load BASIC pointer from (TEMP)
-        PUSH    BC
+C6D7B:  LD      BC,GTMPRT
+        PUSH    BC                      ; after this, restore BASIC pointer from (TEMP)
         XOR     A			; I/O channel = 0 (system)
         JP      CLSFIL                  ; close I/O channel
 
@@ -187,7 +187,7 @@ J6D8F:  LD      BC,FINPRT
 J6DA3:  PUSH    AF                      ; store DAC type
         PUSH    BC                      ; store after line input routine
         PUSH    HL                      ; store BASIC pointer
-J6DA6:  CALL    INDSKC                  ; get sequential input
+J6DA6:  CALL    INDSKC                  ; get sequential input from I/O channel
         JP      C,DERRPE                ; error, input past end error
         CP      ' '                     ; space ?
         JR      NZ,J6DB4                ; nope, continue
@@ -202,7 +202,7 @@ J6DB4:  CP      '"'                     ; string indicator ?
         JR      NZ,J6DC6                ; nope,
         LD      D,A                     ; seperator1 = string indicator
         LD      E,A                     ; seperator2 = string indicator
-        CALL    INDSKC                  ; get sequential input
+        CALL    INDSKC                  ; get sequential input from I/O channel
         JR      C,J6E0D                 ; error,
 J6DC6:  LD      HL,BUF                  ; pointer in buffer
         LD      B,255                   ; buffer left counter
@@ -222,7 +222,7 @@ J6DDC:  LD      C,A                     ; store character
         CP      ','                     ; seperator2 = comma (numeric) ?
         LD      A,C                     ; restore character
         CALL    NZ,C6E61                ; nope, put character in buffer, finish if buffer full
-        CALL    INDSKC                  ; get sequential input
+        CALL    INDSKC                  ; get sequential input from I/O channel
         JR      C,J6E0D                 ; error,
         CP      0AH                     ; lf ?
         JR      Z,J6DDC                 ; yep, next
@@ -242,7 +242,7 @@ J6DFC:  OR      A                       ; end marker ?
         CP      E                       ; seperator2 ?
         JR      Z,J6E0D                 ; yep,
         CALL    C6E61                   ; put character in buffer, finish if buffer full
-J6E08:  CALL    INDSKC                  ; get sequential input
+J6E08:  CALL    INDSKC                  ; get sequential input from I/O channel
         JR      NC,J6DCB                ; no error, next
 
 J6E0D:  PUSH    HL                      ; store pointer in buffer
@@ -250,7 +250,7 @@ J6E0D:  PUSH    HL                      ; store pointer in buffer
         JR      Z,J6E16                 ; yep, ignore
         CP      ' '                     ; space ?
         JR      NZ,J6E41                ; nope, finish
-J6E16:  CALL    INDSKC                  ; get sequential input
+J6E16:  CALL    INDSKC                  ; get sequential input from I/O channel
         JR      C,J6E41                 ; error, finish
         CP      ' '                     ; space ?
         JR      Z,J6E16                 ; yep, ignore
@@ -259,7 +259,7 @@ J6E16:  CALL    INDSKC                  ; get sequential input
         CP      0DH                     ; cr ?
         JR      NZ,J6E30                ; nope, backup character and finish
 
-J6E27:  CALL    INDSKC                  ; get sequential input
+J6E27:  CALL    INDSKC                  ; get sequential input from I/O channel
         JR      C,J6E41                 ; error, finish
         CP      0AH                     ; lf ?
         JR      Z,J6E41                 ; yep, finish
@@ -376,8 +376,8 @@ J6E83:  LD      E,55
 
 J6E86:  LD      E,58
         XOR     A
-        LD      (NLONLY),A              ; end loading BASIC program, do not close I/O channels = false
-        LD      (FLBMEM),A
+        LD      (NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
+        LD      (FLBMEM),A		; I/O channel raw mode = off
         JP      ERROR
 
 ;       Subroutine      BSAVE statement

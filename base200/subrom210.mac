@@ -1057,7 +1057,7 @@ C3CB6:	PUSH	HL
         POP	IY
         PUSH	HL
         XOR	A
-        LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD	(PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         LD	(HL),E                  ; update file mode
         INC	HL
         LD	(HL),B
@@ -1186,7 +1186,7 @@ C3D88:	LD	A,(SLTWRK+0)
         LD	E,70
 
 J3D90:	XOR	A
-        LD	(NLONLY),A		; not loading basic program, close I/O channels when requested
+        LD	(NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
         PUSH	DE
         CALL	C05C0			; close I/O channel
         POP	DE

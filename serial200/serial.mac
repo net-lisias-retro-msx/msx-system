@@ -901,8 +901,8 @@ A4488:	push	hl
         ex	de,hl
         call	A44B9		        ; RS232.OPEN
         jr	c,A44B2                 ; error,
-        ld	(hl),e                  ; store mode
-        ld	(PTRFIL),hl		; update BASIC interpreter I/O channel
+        ld	(hl),e                  ; update file mode (I/O channel open)
+        ld	(PTRFIL),hl		; redirect BASIC interpreter I/O to I/O channel
         ret
 
 A44B2:	dec	a

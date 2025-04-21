@@ -11172,7 +11172,7 @@ C3BD6:  PUSH    HL
         LD      (IY+3),A                ; no backup character
         LD      (IY+5),A                ; relative cluster = 0
         LD      (IY+6),A                ; position in buffer = 0
-        LD      (PTRFIL),HL		; update BASIC interpreter I/O channel
+        LD      (PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
         LD      (HL),E                  ; save file open mode
         RET
 
@@ -11198,7 +11198,7 @@ C3BFD:  LD      A,(SLTWRK+0)
         LD      E,46H                   ; ramdisk offline error
 
 J3C05:  XOR     A
-        LD      (NLONLY),A              ; not loading basic program, close I/O channels when requested
+        LD      (NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
         PUSH    DE
         CALL    C05C0                   ; close I/O channel 0
         POP     DE

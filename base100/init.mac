@@ -147,7 +147,7 @@ C7C76:  LD      SP,VARWRK-10            ; temporary stack
         CALL    INIFNK                  ; initialize functionkeys
         XOR     A
         LD      (ENDBUF),A              ; endmarker for BUF
-        LD      (NLONLY),A              ; end loading BASIC program, do not close I/O channels = false
+        LD      (NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
         LD      A,","
         LD      (BUFMIN),A              ; dummy prefix for BUF
         LD      A,":"
@@ -163,7 +163,7 @@ C7C76:  LD      SP,VARWRK-10            ; temporary stack
         LD      A,HIGH 0100H
         LD      (VARTAB+1),A            ; a fake simple variable start at 0100H
         CALL    ALCFIL                  ; allocate 1 I/O channel (also reinitialize STKTOP, MEMSIZ)
-        CALL    STKINI                  ; initialize stack
+        CALL    STKINI                  ; initialize BASIC stack
         LD      HL,(BOTTOM)
         XOR     A
         LD      (HL),A                  ; end of BASIC line token before BASIC text
@@ -203,7 +203,7 @@ J7D17:  LD      HL,(BOTTOM)
         LD      (HL),A                  ; end of BASIC line before BASIC text
         INC     HL
         LD      (TXTTAB),HL
-        CALL    SCRTCH                  ; clear basic program
+        CALL    SCRTCH                  ; clear BASIC program
         CALL    C7D29                   ; display BASIC startscreen
         JP      READY                   ; ok and mainloop
 

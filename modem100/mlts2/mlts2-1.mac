@@ -4475,7 +4475,7 @@ I$57CF:	EX	(SP),HL
 	DEFB	0
 	DEFW	C.412F			; RS232.OPEN
 	JR	C,J$57F1
-	LD	(PTRFIL),HL		; update BASIC interpreter I/O channel
+	LD	(PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
 	RET
 
 J$57F1:	DEC	A
