@@ -6,7 +6,7 @@
         ORG	36D5H
 
 RAMSID	EQU	08BH
-RAMPGS	EQU	8	
+RAMPGS	EQU	8
         
 CALSLT	EQU	001CH
 
@@ -25,16 +25,16 @@ C1947	EQU	1947H
 C1C4B	EQU	1C4BH
 C1D2B	EQU	1D2BH
 
-M269A	EQU	269AH
+DECADD	EQU	269AH
 FRCINT	EQU	2F8AH
 CONDS	EQU	3042H
 M30DB	EQU	30DBH
-M3193	EQU	3193H
-M324E	EQU	324EH
+IMULT	EQU	3193H
+SGNADD	EQU	324EH
 SGNMUL	EQU	325CH
-M3267	EQU	3267H
-M3425	EQU	3425H
-M3426	EQU	3426H
+SGNDIV	EQU	3267H
+FOUT	EQU	3425H
+PUFOUT	EQU	3426H
 FLTLIN	EQU	46FFH
 M5211	EQU	5211H
 
@@ -79,7 +79,7 @@ C36D5:	CALL	C1947			; put clockchip in running state
         LD	(HL),B
         INC	HL
         LD	(HL),C			; MM/DD/YY
-        RET	
+        RET
 
 ;	patch initialize A/V control (extra A/V control for PAL version)
 
@@ -87,7 +87,7 @@ C36F3:	LD	(AVCSAV),A
         XOR	A
         OUT	(0F8H),A
         LD	(DFFF8),A
-        RET	
+        RET
 
 ;	patch SET VIDEO audio parameter (extra A/V control for PAL version)
 
@@ -95,16 +95,16 @@ C36FD:	RST	28H			; evaluate byte operand
         CP	16
         RET	NC
         PUSH	AF
-        RRCA	
-        RRCA	
+        RRCA
+        RRCA
         AND	03H			; extra A/V bits for PAL
         LD	E,A
         LD	A,0FCH			; mask
         CALL	C3711			; set A/V bits
         POP	AF
         AND	03H 
-        SCF	
-        RET	
+        SCF
+        RET
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -117,7 +117,7 @@ C3711:	PUSH	HL
         LD	(HL),A
         OUT	(0F8H),A
         POP	HL
-        RET	
+        RET
 
 I371C:	DEFB	00AH
         DEFB	000H
@@ -136,13 +136,13 @@ I371C:	DEFB	00AH
 
 ; DEVICE HANDLER
 
-C372A:	EI	
+C372A:	EI
         INC	A
         JR	NZ,J3734
         CALL	C39C3
         RET	Z
-        SCF	
-        RET	
+        SCF
+        RET
 
 J3734:	PUSH	AF
         CALL	C3D88			; check for valid ramdisk
@@ -160,18 +160,18 @@ J3748:	LD	A,(HL)
 J374A:	LD	H,(HL)
         LD	L,A
         EX	(SP),HL
-        RET	
+        RET
 
-I374E:	DEFW	C3A0D
-        DEFW	C3A98
-        DEFW	C3939
-        DEFW	C3AB2
-        DEFW	C3B2F
-        DEFW	C38E0
-        DEFW	C38EF
-        DEFW	C3936
-        DEFW	C3961
-        DEFW	C3B8D
+I374E:	DEFW	C3A0D                   ; open
+        DEFW	C3A98                   ; close
+        DEFW	C3939                   ; random i/o
+        DEFW	C3AB2                   ; sequential output
+        DEFW	C3B2F                   ; sequential input
+        DEFW	C38E0                   ; loc
+        DEFW	C38EF                   ; lof
+        DEFW	C3936                   ; eof
+        DEFW	C3961                   ; fpos
+        DEFW	C3B8D                   ; backup
 
 D3762:	DEFB	RAMSID
 D3763:	DEFB	RAMPGS-2
@@ -191,20 +191,20 @@ C3766:	LD	A,(SLTWRK+0)
         OR	B
         LD	(SLTWRK+0),A
         BIT	6,A			; ramdisk valid (in use) ?
-        JR	Z,J378B		; nope, skip file open detection
-        LD	B,64
-J377F:	CALL	C3B9A			; read fileentry ramdisk
+        JR	Z,J378B		        ; nope, skip file open detection
+        LD	B,64                    ; number of ram disk directory entries
+J377F:	CALL	C3B9A			; read ram disk directory entry
         LD	A,(LINWRK+16)
         OR	A
         JP	NZ,J3D84		; file open, file still open error
-        DJNZ	J377F
+        DJNZ	J377F                   ; next entry
 J378B:	LD	A,(D3763)
-        LD	C,A			; number of mapper pages for ramdisk
+        LD	C,A			; number of ram disk segments
         LD	DE,0
         DEC	HL
-J3793:	RST	10H
+	RST	10H                     ; end of statement ?
         LD	A,C
-        JR	Z,J37D4		; no argument, use defaults
+        JR	Z,J37D4		        ; yep, use defaults
         RST	08H
         DEFB	"("			; check for (
         PUSH	BC
@@ -218,7 +218,7 @@ J3793:	RST	10H
         RET	NZ			; not end of statement, quit
         LD	A,B
         CP	C			; enough mapper pages ?
-        JR	C,J37B0		; yep,
+        JR	C,J37B0		        ; yep,
         JR	NZ,J37AC		; nope,
         LD	A,D
         OR	E
@@ -230,15 +230,15 @@ J37B0:	OR	A			; zero pages ?
         LD	HL,0E600H
         ADD	HL,DE
         POP	HL			; >=6656 bytes ?
-        JR	C,J37D4		; yep, initialize RAM disk
+        JR	C,J37D4		        ; yep, initialize RAM disk
         PUSH	HL
         LD	HL,SLTWRK+0
         RES	6,(HL)			; RAM disk invalid
-        CALL	C38D7
+        CALL	C38D7                   ; embedded string to interpreter output
         DEFB	"No RAM disk",13,10
         DEFB	0
         POP	HL
-        RET	
+        RET
 
 J37D4:	PUSH	HL
         PUSH	DE
@@ -281,38 +281,39 @@ J37EB:	DEC	HL
         PUSH	HL
         LD	HL,0FFFFH
         LD	(LINWRK+32),HL		; marked as used
-        LD	BC,(D3764)
-J3819:	CALL	C3BC2			; write fatentry ramdisk
+        LD	BC,(D3764)              ; number of FAT entries
+J3819:	CALL	C3BC2			; write ram disk FAT entry
         DEC	BC
         LD	A,B
         OR	C
-        JR	NZ,J3819
+        JR	NZ,J3819                ; next FAT entry
         POP	BC
         PUSH	BC
         INC	HL
         LD	(LINWRK+32),HL		; marked as unused
-J3827:	CALL	C3BC2			; write fatentry ramdisk
+J3827:	CALL	C3BC2			; write ram disk FAT entry
         DEC	BC
         LD	A,B
         OR	C
         JR	NZ,J3827
-        CALL	C385A			; empty fileentry
+        CALL	C385A			; clear ram disk directory entry
         LD	B,64
-J3834:	CALL	C3B9B			; write fileentry ramdisk
+J3834:	CALL	C3B9B			; write ram disk directory entry
         DJNZ	J3834
         LD	HL,SLTWRK+0
         SET	6,(HL)			; ramdisk valid
         POP	HL
         CALL	C3D68			; *256 to interpreter output
-        CALL	C38D7
+        CALL	C38D7                   ; embedded string to interpreter output
         DEFB	" bytes allocated",13,10
         DEFB	0
         POP	HL
-        RET	
+        RET
 
-;	  Subroutine __________________________
+;	  Subroutine clear ram disk directory entry
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
+
 C385A:	PUSH	BC
         XOR	A
         LD	B,32
@@ -321,7 +322,7 @@ J3861:	LD	(HL),A
         INC	HL
         DJNZ	J3861
         POP	BC
-        RET	
+        RET
 
 ;
 ; CALL MFILES
@@ -329,54 +330,54 @@ J3861:	LD	(HL),A
 
 C3867:	CALL	C3D88			; check for valid ramdisk
         CALL	C05AE			; fresh line to interpreter output
-        PUSH	HL
-        LD	BC,04000H
-J3871:	CALL	C3B9A			; read fileentry ramdisk
+        PUSH	HL                      ; store BASIC pointer
+        LD	BC,64*256+0             ; number of file entries = 64, number of used file entries = 0
+J3871:	CALL	C3B9A			; read ram disk directory entry
         LD	HL,LINWRK
         LD	A,(HL)
-        AND	A
-        JR	Z,J38AE
-        INC	C
-        PUSH	BC
+        AND	A                       ; file entry in use ?
+        JR	Z,J38AE                 ; nope, skip
+        INC	C                       ; update number of used file entries
+        PUSH	BC                      ; store file entry counter, number of used file entries
         LD	DE,BUF
         PUSH	DE
-        LD	BC,11
-        LDIR	
-        POP	HL
-        LD	B,08H	; 8 
-        CALL	C38D1
+        LD	BC,8+3
+        LDIR
+        POP	HL                      ; copy file name to BUF
+        LD	B,8                     ; string length = 8
+        CALL	C38D1                   ; string to interpreter output
         LD	A,(HL)
-        CP	" "
-        JR	Z,J3893
-        LD	A,"."
-J3893:	RST	18H
-        LD	B,03H	; 3 
-        CALL	C38D1
+        CP	" "                     ; file extension ?
+        JR	Z,J3893                 ; nope, use space as seperator
+        LD	A,"."                   ; extension seperator
+J3893:	RST	18H                     ; seperator to interpreter output
+        LD	B,3                     ; string length = 3
+        CALL	C38D1                   ; string to interpreter output
         LD	A,(TTYPOS)
-        AND	A
-        JR	Z,J38AD
-        ADD	A,0CH	; 12 
+        AND	A                       ; at start of line ?
+        JR	Z,J38AD                 ; yep, skip
+        ADD	A,8+1+3
         LD	HL,LINLEN
-        CP	(HL)
-        JR	NC,J38AA
-        LD	A," "
-J38A9:	RST	18H
-J38AA:	CALL	NC,C05AE		; fresh line to interpreter output
-J38AD:	POP	BC
-J38AE:	DJNZ	J3871
+        CP	(HL)                    ; does next file name fit on screen ?
+        JR	NC,J38AA                ; nope,
+        LD	A," "                   ; seperator
+	RST	18H                     ; character to interpreter output
+J38AA:	CALL	NC,C05AE		; does not fit, fresh line to interpreter output
+J38AD:	POP	BC                      ; restore file entry counter, number of used file entries
+J38AE:	DJNZ	J3871                   ; next entry
         LD	A,C
-        OR	A
-        JP	Z,J055E			; file not found
+        OR	A                       ; any used file entries ?
+        JP	Z,J055E			; nope, file not found
         CALL	C05AE			; fresh line to interpreter output
         CALL	C3961			; MEM device FPOS
         CALL	C3D72			; DAC to interpreter output
-        CALL	C38D7
+        CALL	C38D7                   ; embedded string to interpreter output
         DEFB	" bytes free",13,10
         DEFB	0
-        POP	HL
-        RET	
+        POP	HL                      ; restore BASIC pointer
+        RET
 
-;	  Subroutine __________________________
+;	  Subroutine string to interpreter output
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -384,9 +385,9 @@ C38D1:	LD	A,(HL)
         INC	HL
         RST	18H
         DJNZ	C38D1
-        RET	
+        RET
 
-;	  Subroutine __________________________
+;	  Subroutine embedded string to interpreter output
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -417,46 +418,46 @@ C38E0:	CALL	C3B94
 
 C38EF:	CALL	C3B94
         LD	BC,(LINWRK+28)
-        LD	A,(HL)
-        RRCA	
-        JR	C,J38FD
+        LD	A,(HL)                  ; file mode
+        RRCA                            ; sequential input ?
+        JR	C,J38FD                 ; yep,
         LD	C,(IY+6)
 J38FD:	LD	HL,(LINWRK+30)
 J3900:	PUSH	BC
-        LD	IX,FLTLIN
-        CALL	CALSLT
+        LD	IX,FLTLIN               ; routine = convert unsigned integer to single float
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         LD	BC,06545H
-        LD	DE,06053H
-        LD	IX,SGNMUL
-        CALL	CALSLT
+        LD	DE,06053H               ; single float = 65536.0
+        LD	IX,SGNMUL               ; routine = multiply single float
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         LD	HL,DAC
         LD	DE,ARG
         LD	BC,8
-        LDIR	
+        LDIR                            ; ARG = DAC
         POP	HL
-        LD	IX,FLTLIN
-J3925:	CALL	CALSLT
-        LD	IX,CONDS
-        CALL	CALSLT
-J392F:	LD	IX,M269A
-        JP	CALSLT
+        LD	IX,FLTLIN               ; routine = convert unsigned integer to single float
+J3925:	CALL	CALSLT                  ; execute routine in MAIN ROM
+        LD	IX,CONDS                ; routine = convert DAC from single float to double float
+        CALL	CALSLT                  ; execute routine in MAIN ROM
+J392F:	LD	IX,DECADD               ; routine = add double float
+        JP	CALSLT                  ; execute routine in MAIN ROM
 
 ;
 ; MEM device EOF
 ;
 
-C3936:	LD	A,(HL)
-        CP	01H
-C3939:	LD	E,61
-        JP	NZ,J3D90
+C3936:	LD	A,(HL)                  ; file mode
+        CP	1                       ; sequential input ?
+C3939:	LD	E,61                    ; error = bad file mode
+        JP	NZ,J3D90                ; nope, I/O channel error
         CALL	C3950
-        LD	HL,0FFFFH
+        LD	HL,0FFFFH               ; -1
         JR	C,J3947
-        INC	HL
+        INC	HL                      ; 0
 J3947:	LD	(DAC+2),HL
-        LD	A,02H	; 2 
-        LD	(VALTYP),A
-        RET	
+        LD	A,2
+        LD	(VALTYP),A              ; DAC type = integer
+        RET
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -469,22 +470,22 @@ C3950:	PUSH	HL
         RET	Z
         LD	A,(IY+6)
         CP	(IY+5)
-        CCF	
-        RET	
+        CCF
+        RET
 
 ;	  Subroutine MEM device FPOS
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C3961:	LD	BC,(D3764)
-        LD	HL,0
-J3968:	CALL	C3BC1			; read fatentry ramdisk
-        JR	NZ,J396E
-        INC	HL
+C3961:	LD	BC,(D3764)              ; number of FAT entries
+        LD	HL,0                    ; number of free FAT entries = 0
+J3968:	CALL	C3BC1			; read ram disk FAT entry
+        JR	NZ,J396E                ; FAT entry in use
+        INC	HL                      ; update number of free FAT entries
 J396E:	DEC	BC
         LD	A,B
         OR	C
-        JR	NZ,J3968
+        JR	NZ,J3968                ; next FAT entry
         LD	B,L
         LD	L,H
         LD	H,C
@@ -505,7 +506,7 @@ J3978:	CALL	C39A8			; check for ( and evaluate filespecification with check for 
 
 C3980:	XOR	A
         LD	(LINWRK+0),A		; fileentry not used (anymore)
-        CALL	C3B9B			; write fileentry ramdisk
+        CALL	C3B9B			; write ram disk directory entry
         LD	DE,(LINWRK+26)
         LD	A,D
         OR	E
@@ -513,17 +514,17 @@ C3980:	XOR	A
         PUSH	HL
 J398F:	LD	B,D
         LD	C,E
-        CALL	C3BC1			; read fatentry ramdisk
+        CALL	C3BC1			; read ram disk FAT entry
         LD	DE,(LINWRK+32)		; next cluster
         LD	HL,0
         LD	(LINWRK+32),HL		; marked as unused
-        CALL	C3BC2			; write fatentry ramdisk
+        CALL	C3BC2			; write ram disk FAT entry
         LD	A,D
         AND	E
         INC	A			; end of cluster chain ?
         JR	NZ,J398F		; nope, continue
         POP	HL
-        RET	
+        RET
 
 ;	  Subroutine check for ( and evaluate filespecification with check for mem device
 ;	     Inputs  ________________________
@@ -563,12 +564,12 @@ J39C9:	LD	A,(DE)
         INC	DE
         OR	A
         JR	NZ,J39C9
-        RET	
+        RET
 
 J39D3:	SUB	"0"
         RET	NZ
         OR	(HL)
-        RET	
+        RET
 
 I39D8:	DEFB	"MEM0"
         DEFB	0
@@ -587,44 +588,44 @@ J39DD:	CALL	C39A8			; check for ( and evaluate filespecification with check for 
         CALL	C39AD			; evaluate filespecification with check for mem device
         RST	08H
         DEFB	")"			; check for )
-        CALL	C3BF7			; find fileentry
-        LD	E,65
-        JP	Z,J3D90		; found,
+        CALL	C3BF7			; search ram disk directory entry
+        LD	E,65                    ; error = file already exists
+        JP	Z,J3D90		        ; file found, I/O channel error
         POP	BC			; restore fileentry number
-        CALL	C3B9A			; read fileentry ramdisk
+        CALL	C3B9A			; read ram disk directory entry
         PUSH	HL
         CALL	C3A8A			; put new name in fileentry
         POP	HL
-        JP	C3B9B			; write fileentry ramdisk
+        JP	C3B9B			; write ram disk directory entry
 
 I3A01:	POP	DE
         LD	A,0FFH
         LD	B,(IY+1)
         LD	(LINWRK+16),A
-        JP	C3B9B			; write fileentry ramdisk
+        JP	C3B9B			; write ram disk directory entry
 
 ;
 ; MEM device open
 ;
 
-C3A0D:	PUSH	DE
-        CALL	C3BF7			; find fileentry
+C3A0D:	PUSH	DE                      ; store file mode
+        CALL	C3BF7			; search ram disk directory entry
         LD	IX,I3A01
         PUSH	IX
         PUSH	AF
         OR	A			; file open ?
         JP	NZ,J053A		; yep, file already open
-        LD	A,E
-        RRCA	
-        RRCA	
-        JR	C,J3A6A
-        RRCA	
-        JP	C,J0534			; sequential i/o only error
+        LD	A,E                     ; file mode
+        RRCA
+        RRCA	                        ; sequential output ?
+        JR	C,J3A6A                 ; yep,
+        RRCA	                        ; random I/O ?
+        JP	C,J0534			; yep, sequential i/o only error
         POP	AF
         JP	NZ,J055E		; file not found
         CALL	C3CB6
-        BIT	0,E
-        JR	NZ,J3A4E
+        BIT	0,E                     ; sequential input ?
+        JR	NZ,J3A4E                ; yep,
         LD	HL,(LINWRK+29)
         LD	(LINWRK+14),HL
         LD	HL,LINWRK+28
@@ -654,22 +655,23 @@ J3A4E:	LD	H,A
         OR	A
         RET	NZ
         SET	0,(IY+7)
-        RET	
+        RET
+
 J3A6A:	POP	AF
         JR	NZ,J3A70
         CALL	C3980			; delete file
-J3A70:	LD	B,40H
-J3A72:	CALL	C3B9A			; read fileentry ramdisk
+J3A70:	LD	B,64                    ; number of directory entries = 64
+J3A72:	CALL	C3B9A			; read ram disk directory entry
         LD	A,(LINWRK+0)
-        AND	A
-        JR	Z,J3A82
-        DJNZ	J3A72
-        LD	E,67
-        JP	J3D90
+        AND	A                       ; directory entry in use ?
+        JR	Z,J3A82                 ; nope,
+        DJNZ	J3A72                   ; next entry
+        LD	E,67                    ; error = too many files
+        JP	J3D90                   ; I/O channel error
 
-J3A82:	LD	E,02H	; 2 
+J3A82:	LD	E,2
         CALL	C3CB6
-        CALL	C385A			; empty fileentry
+        CALL	C385A			; clear ram disk directory entry
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -679,7 +681,7 @@ C3A8A:	PUSH	BC
         LD	DE,LINWRK
         LD	HL,FILNAM
         LD	BC,11
-        LDIR	
+        LDIR
         POP	BC
         RET
 
@@ -692,14 +694,14 @@ C3A98:	CALL	C3B94
         XOR	A
         LD	(LINWRK+16),A
         LD	A,(HL)
-        RRCA	
+        RRCA
         JR	C,J3AAE
         LD	A,(IY+6)
         LD	(LINWRK+28),A
         AND	A
         CALL	NZ,C3C36
 J3AAE:	POP	BC
-        JP	C3B9B			; write fileentry ramdisk
+        JP	C3B9B			; write ram disk directory entry
 
 ;
 ; MEM device seq output
@@ -714,16 +716,16 @@ C3AB2:	PUSH	HL
         PUSH	BC
         CALL	C3B94
         LD	BC,1
-        LD	HL,(D3764)
-J3AC6:	CALL	C3BC1			; read fatentry ramdisk
-        JR	Z,J3AD6
+        LD	HL,(D3764)              ; number of FAT entries
+J3AC6:	CALL	C3BC1			; read ram disk FAT entry
+        JR	Z,J3AD6                 ; FAT entry free,
         DEC	HL
         INC	BC
         LD	A,H
         OR	L
-        JR	NZ,J3AC6
-        LD	E,66
-        JP	J3D90
+        JR	NZ,J3AC6                ; next FAT entry
+        LD	E,66                    ; error = disk full
+        JP	J3D90                   ; I/O channel error
 
 J3AD6:	LD	HL,(LINWRK+26)
         LD	A,H
@@ -733,15 +735,15 @@ J3AD6:	LD	HL,(LINWRK+26)
 J3AE1:	LD	(LINWRK+32),BC
         PUSH	BC
         LD	BC,(LINWRK+12)
-        CALL	NZ,C3BC2		; write fatentry ramdisk
+        CALL	NZ,C3BC2			; write ram disk FAT entry
         POP	BC
         LD	(LINWRK+20),BC
         LD	(LINWRK+12),BC
         LD	HL,0FFFFH
         LD	(LINWRK+32),HL
-        CALL	C3BC2			; write fatentry ramdisk
+        CALL	C3BC2			; write ram disk FAT entry
         LD	B,(IY+1)
-        CALL	C3B9B			; write fileentry ramdisk
+        CALL	C3B9B			; write ram disk directory entry
         POP	BC
         POP	HL
 J3B07:	PUSH	HL
@@ -766,7 +768,7 @@ J3B07:	PUSH	HL
 C3B25:	LD	HL,(LINWRK+14)
         INC	HL
         LD	(LINWRK+14),HL
-        JP	C3B9B			; write fileentry ramdisk
+        JP	C3B9B			; write ram disk directory entry
 
 ;
 ; MEM device seq input
@@ -791,10 +793,10 @@ D3B2F:	CALL	C3950
         RET	NZ
         PUSH	AF
         LD	B,(IY+1)
-        CALL	C3B9A			; read fileentry ramdisk
+        CALL	C3B9A			; read ram disk directory entry
         CALL	C3B25
         POP	AF
-        RET	
+        RET
 J3B5A:	CALL	C3B94
         PUSH	BC
         LD	BC,(LINWRK+12)
@@ -802,7 +804,7 @@ J3B5A:	CALL	C3B94
         OR	C
         LD	HL,(LINWRK+26)
         LD	(LINWRK+32),HL
-        CALL	NZ,C3BC1		; read fatentry ramdisk
+        CALL	NZ,C3BC1			; read ram disk FAT entry
         LD	HL,(LINWRK+32)
         LD	(LINWRK+12),HL
         PUSH	HL
@@ -814,7 +816,7 @@ J3B5A:	CALL	C3B94
         JR	NZ,J3B85
         SET	0,(IY+7)
 J3B85:	POP	BC
-        CALL	C3B9B			; write fileentry ramdisk
+        CALL	C3B9B			; write ram disk directory entry
         LD	A,(IY+9)
         RET
 
@@ -825,33 +827,40 @@ J3B85:	POP	BC
 C3B8D:	PUSH	HL
         POP	IY
         LD	(IY+3),C
-        RET	
+        RET
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
+
 C3B94:	INC	HL
         LD	B,(HL)
         DEC	HL
         PUSH	HL
         POP	IY
 
-;	  Subroutine __________________________
+;	  Subroutine read ram disk directory entry
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C3B9A:	DEFB	0F6H
+
+;	  Subroutine write ram disk directory entry
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 C3B9B:	SCF
         PUSH	HL
         PUSH	DE
         PUSH	BC
-        PUSH	AF
+        PUSH	AF                      ; store read/write flag
         LD	A,B
-        OR	A
-        JR	Z,J3BF2
-        CP	41H	; "A"
-        JR	NC,J3BF2
+        OR	A                       ; directory entry number = 0 ?
+        JR	Z,J3BF2                 ; yep, invalid
+        CP	64+1                    ; directory entry number valid ?
+        JR	NC,J3BF2                ; nope, invalid
         LD	L,B
-        LD	H,00H
+        LD	H,0
         DEC	HL
         ADD	HL,HL
         ADD	HL,HL
@@ -861,60 +870,67 @@ C3B9B:	SCF
         LD	DE,04000H+17*256
         ADD	HL,DE
         LD	DE,LINWRK
-        POP	AF
-        JR	NC,J3BBC
+        POP	AF                      ; restore read/write flag
+        JR	NC,J3BBC                ; read,
         EX	DE,HL
-J3BBC:	LD	BC,32
+J3BBC:	LD	BC,32                   ; number of bytes = 32
         JR	J3BD9
 
-;	  Subroutine __________________________
+;	  Subroutine read ram disk FAT entry
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C3BC1:	DEFB	0F6H
+
+;	  Subroutine write ram disk FAT entry
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 C3BC2:	SCF
         PUSH	HL
         PUSH	DE
         PUSH	BC
-        PUSH	AF
-        CALL	C3BE8
+        PUSH	AF                      ; store read/write flag
+        CALL	C3BE8                   ; validate cluster number
         LD	HL,04000H+1*256-2
         ADD	HL,BC
         ADD	HL,BC
         LD	DE,LINWRK+32
-        POP	AF
-        JR	NC,J3BD6
+        POP	AF                      ; restore read/write flag
+        JR	NC,J3BD6                ; read,
         EX	DE,HL
-J3BD6:	LD	BC,2
+J3BD6:	LD	BC,2                    ; number of bytes = 2
 J3BD9:	CALL	C3CAF			; select mapper page 3
         CALL	C3C68			; transfer ramdisk
-        LD	HL,(LINWRK+32)
+        LD	HL,(LINWRK+32)          ; FAT entry
         LD	A,H
-        OR	L
+        OR	L                       ; FAT entry free ?
         POP	BC
         POP	DE
         POP	HL
-        RET	
-;	  Subroutine __________________________
+        RET
+
+;	  Subroutine validate cluster number
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-C3BE8:	LD	A,B
-        OR	C
-        JR	Z,J3BF2
-        LD	HL,(D3764)
-        SBC	HL,BC
-        RET	NC
-J3BF2:	LD	E,60
-        JP	J3D90
 
-;	  Subroutine find fileentry
+C3BE8:	LD	A,B
+        OR	C                       ; cluster number = 0 ?
+        JR	Z,J3BF2                 ; yep, not valid
+        LD	HL,(D3764)              ; number of FAT entries
+        SBC	HL,BC                   ; cluster number valid ?
+        RET	NC                      ; yep, quit
+J3BF2:	LD	E,60                    ; error = bad FAT
+        JP	J3D90                   ; I/O channel error
+
+;	  Subroutine search ram disk directory entry
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C3BF7:	PUSH	HL
         PUSH	DE
         LD	DE,FILNAM
-        LD	B,11
+        LD	B,8+3
 J3BFE:	LD	A,(DE)
         CP	"a"
         JR	C,J3C0A
@@ -924,34 +940,37 @@ J3BFE:	LD	A,(DE)
         LD	(DE),A
 J3C0A:	INC	DE
         DJNZ	J3BFE
-        LD	B,40H
-J3C0F:	CALL	C3B9A			; read fileentry ramdisk
-        PUSH	BC
+        LD	B,64                    ; number of directory entries
+J3C0F:	CALL	C3B9A			; read ram disk directory entry
+        PUSH	BC                      ; store directory entry counter
         LD	HL,LINWRK
         LD	A,(HL)
-        AND	A			; fileentry used ?
-        JR	Z,J3C2B		; nope, skip to next
+        AND	A			; directory entry used ?
+        JR	Z,J3C2B		        ; nope, skip to next
         LD	DE,FILNAM
-        LD	B,11
+        LD	B,8+3
 J3C1F:	LD	A,(DE)
         CP	(HL)
         JR	NZ,J3C2B		; no match, skip to next
         INC	DE
         INC	HL
         DJNZ	J3C1F
-        XOR	A
+        XOR	A                       ; directory entry found
         POP	BC
         JR	J3C2F
+
 J3C2B:	POP	BC
         DJNZ	J3C0F
-        INC	B
-J3C2F:	LD	A,(LINWRK+16)
+        INC	B                       ; directory entry not found
+J3C2F:	LD	A,(LINWRK+16)           ; file open ?
         POP	DE
         POP	HL
-        RET	
+        RET
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
+
 C3C35:	DEFB	0F6H
 C3C36:	SCF
         PUSH	AF
@@ -961,7 +980,7 @@ C3C36:	SCF
         ADD	HL,BC
         PUSH	HL
         LD	BC,(LINWRK+12)
-        CALL	C3BE8
+        CALL	C3BE8                   ; validate cluster number
         LD	HL,24
         ADD	HL,BC
         LD	A,L
@@ -987,18 +1006,18 @@ J3C65:	LD	BC,256
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C3C68:	EXX	
+C3C68:	EXX
         LD	HL,DFFFF
         LD	A,(SLTWRK+0)
         LD	D,A
-        RRCA	
+        RRCA
         RRCA
         AND	0C0H			; primairy slot ramdisk RAM in page 3
         LD	C,A
-        RRCA	
-        RRCA	
-        RRCA	
-        RRCA	
+        RRCA
+        RRCA
+        RRCA
+        RRCA
         OR	C
         LD	C,A			; primairy slot ramdisk RAM in page 1
         IN	A,(0A8H)
@@ -1006,13 +1025,13 @@ C3C68:	EXX
         AND	33H
         OR	C
         LD	E,A
-        DI	
+        DI
         OUT	(0A8H),A		; enable primairy slot ramdisk RAM in page 3 and 1
         LD	A,D
         AND	0CH
         LD	D,A			; secundairy slot ramdisk RAM in page 1
         LD	A,(HL)
-        CPL	
+        CPL
         LD	C,A			; save current secundairy slot register
         AND	0F3H
         OR	D
@@ -1023,31 +1042,33 @@ C3C68:	EXX
         LD	A,B
         AND	0C0H
         OR	D
-        EI	
+        EI
         OUT	(0A8H),A		; restore orginal primairy slot in page 3
-        EXX	
+        EXX
         LDIR				; transfer
-        EXX	
+        EXX
         LD	A,E
-        DI	
+        DI
         OUT	(0A8H),A		; primairy slot ramdisk RAM in page 3
         LD	A,C
         LD	(HL),A			; restore orginal secundairy slot register
         LD	A,B
-        EI	
+        EI
         OUT	(0A8H),A		; restore orginal secindairy slot register
-        EXX	
+        EXX
 I3CAA:	PUSH	AF
         LD	A,2
         JR	J3CB2
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
+
 C3CAF:	PUSH	AF
         LD	A,3
 J3CB2:	OUT	(0FDH),A
         POP	AF
-        RET	
+        RET
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -1072,7 +1093,7 @@ C3CB6:	PUSH	HL
         INC	HL
         LD	(HL),A
         POP	HL
-        RET	
+        RET
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -1080,15 +1101,15 @@ C3CB6:	PUSH	HL
 
 C3CCD:	CALL	C05FC			; evaluate expression
         LD	A,(VALTYP)
-        CP	3
-        JP	Z,J0546			; string, illegal function call
+        CP	3                       ; DAC type = string ?
+        JP	Z,J0546			; yep, illegal function call
         CP	2
         JR	NZ,J3CEB		; not a integer,
         LD	DE,(DAC+2)
         INC	DE			; size in bytes
         LD	A,D
-        RLCA	
-        RLCA	
+        RLCA
+        RLCA
         AND	03H			; size in pages
         RES	7,D
         RES	6,D			; size in last page
@@ -1096,33 +1117,33 @@ C3CCD:	CALL	C05FC			; evaluate expression
 
 J3CEB:	PUSH	HL
         LD	BC,01041H
-        LD	DE,00000H		; 1.0
-        LD	IX,M324E
-        CALL	CALSLT			; single real addition
+        LD	DE,00000H		; single float = 1.0
+        LD	IX,SNGADD               ; add single float
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         LD	HL,(DAC+0)
         LD	DE,(DAC+2)
         PUSH	HL
-        PUSH	DE			; save DAC
+        PUSH	DE			; store DAC
         PUSH	HL
-        PUSH	DE			; save DAC
+        PUSH	DE			; store DAC
         LD	HL,01645H
         LD	(DAC+0),HL
         LD	HL,04038H
-        LD	(DAC+2),HL		; 16384
+        LD	(DAC+2),HL		; DAC = 16384.0
         POP	DE
         POP	BC			; size
-        LD	IX,M3267
-        CALL	CALSLT			; single real divide
+        LD	IX,SGNDIV               ; routine = divide single float
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         LD	HL,(DAC+0)
         PUSH	HL
         LD	HL,(DAC+2)
-        PUSH	HL			; save DAC (number of pages)
-        LD	IX,M30DB
-        CALL	CALSLT			; INT single real
+        PUSH	HL			; store DAC (number of pages)
+        LD	IX,M30DB                ; routine = convert single float to integer
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         LD	BC,016C5H
-        LD	DE,04038H		; -16384
-        LD	IX,SGNMUL
-        CALL	CALSLT			; single real multiply
+        LD	DE,04038H		; single float = -16384.0
+        LD	IX,SGNMUL               ; routine = mutiply single float
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         POP	BC
         POP	HL
         POP	DE
@@ -1130,20 +1151,20 @@ J3CEB:	PUSH	HL
         PUSH	BC
         LD	C,L
         LD	B,H
-        LD	IX,M324E
-        CALL	CALSLT			; single real addition
-        LD	IX,FRCINT
-        CALL	CALSLT			; convert DAC to integer
+        LD	IX,SNGADD               ; routine = add single float
+        CALL	CALSLT                  ; execute routine in MAIN ROM
+        LD	IX,FRCINT               ; routine = convert DAC to integer
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         POP	DE
         POP	BC
-        PUSH	HL
+        PUSH	HL                      ; store
         LD	(DAC+0),BC
         LD	(DAC+2),DE
         LD	A,4
-        LD	(VALTYP),A		; single real
-        LD	IX,M5211
-        CALL	CALSLT			; convert DAC to integer
-        JP	NZ,J0546		; illegal function call
+        LD	(VALTYP),A		; DAC type = single float
+        LD	IX,M5211                ; routine = convert DAC to integer
+        CALL	CALSLT                  ; execute routine in MAIN ROM
+        JP	NZ,J0546		; integer > 255, illegal function call
         LD	A,E
         POP	DE
         POP	HL
@@ -1153,28 +1174,28 @@ J3CEB:	PUSH	HL
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C3D68:	LD	DE,256
-        LD	IX,M3193
-        CALL	CALSLT			; multiply integer
-;
-;	  Subroutine __________________________
+C3D68:	LD	DE,256                  ; integer = 256
+        LD	IX,IMULT                ; routine = multiply integer
+        CALL	CALSLT                  ; execute routine in MAIN ROM
+
+;	  Subroutine DAC to interpreter output
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C3D72:	LD	IX,M3425
-        CALL	CALSLT			; convert DAC to text, unformatted
+C3D72:	LD	IX,FOUT                 ; routine = convert DAC to text (unformated)
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         JP	J05F6			; message to interpreter output
 
 ;	  Subroutine find fileentry and check for not open
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C3D7C:	CALL	C3BF7			; find fileentry
-        JP	NZ,J055E		; file not found
+C3D7C:	CALL	C3BF7			; search ram disk directory entry
+        JP	NZ,J055E		; not found, file not found
         AND	A			; file open ?
         RET	Z			; nope, quit
-J3D84:	LD	E,64
-        JR	J3D90
+J3D84:	LD	E,64                    ; error = file still open
+        JR	J3D90                   ; I/O channel error
 
 ;	  Subroutine check for valid ramdisk
 ;	     Inputs  ________________________
@@ -1183,13 +1204,13 @@ J3D84:	LD	E,64
 C3D88:	LD	A,(SLTWRK+0)
         BIT	6,A			; ramdisk valid ?
         RET	NZ			; yep, quit
-        LD	E,70
+        LD	E,70                    ; error = disk offline
 
 J3D90:	XOR	A
         LD	(NLONLY),A              ; reset loading BASIC program, leave I/O channels open flag
-        PUSH	DE
+        PUSH	DE                      ; store error
         CALL	C05C0			; close I/O channel
-        POP	DE
+        POP	DE                      ; restore error
         JP	J05C6			; BASIC error
 
 ;	Subroutine	extended errorhandler
@@ -1209,7 +1230,7 @@ J3DA0:	INC	BC
         SUB	E
         JR	NZ,J3DA0
 	NOP
-	
+
 	ELSE
 
 C3D9C:	LD	BC,I3DBF
@@ -1241,7 +1262,7 @@ J3DB4:	INC	DE
         JR	NZ,J3DB4
         POP	HL
         LD	E,01H	; 1 
-        RET	
+        RET
 
 I3DBF:	DEFB	03CH
         DEFW	I3DD5-1
@@ -1274,9 +1295,9 @@ C3E3C:	PUSH	HL			; save KB string
         CALL	C1D2B			; set position
         LD	HL,I3E81
         CALL	C1C4B			; print user ram string
-        LD	A,(D3763)
+        LD	A,(D3763)               ; number of ram disk segments
         INC	A
-        INC	A			; number of mapper pages
+        INC	A			; number of mapper segments
 J3E54:	LD	L,A
         LD	H,0
         ADD	HL,HL
@@ -1284,12 +1305,12 @@ J3E54:	LD	L,A
         ADD	HL,HL
         ADD	HL,HL			; * 16
         LD	(DAC+2),HL
-        LD	A,02H
-        LD	(VALTYP),A
-        LD	IX,M3426
+        LD	A,2
+        LD	(VALTYP),A              ; DAC type = integer
+        LD	IX,PUFOUT               ; routine = convert DAC to text, formated
         LD	A,80H			; formated, without commas, fixed point
         LD	BC,00300H		; 3 digits before, 0 digits after
-        CALL	CALSLT			; convert DAC to text, formatted
+        CALL	CALSLT                  ; execute routine in MAIN ROM
         CALL	C1C4B			; print user ram size
         POP	HL
         JP	C1C4B			; print KB string
