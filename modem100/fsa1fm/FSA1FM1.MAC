@@ -2146,10 +2146,10 @@ J$4CA3:	LD	HL,(D.616C)
         SRL	H
         RR	L
         LD	D,H
-        LD	B,L
+        LD	B,L                     ; receive buffer size
         LD	HL,(D.616A)             ; buffer
-        LD	E,4                     ; raw mode
-        LD	C,0                     ; buffer size
+        LD	E,4                     ; mode = random I/O
+        LD	C,0                     ; use 16 bit receive buffer size
         CALL	C.6000
         DEFB    0
         DEFW    C$414D                  ; RS232.OPEN

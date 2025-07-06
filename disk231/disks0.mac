@@ -2609,9 +2609,9 @@ S5253	EQU	$-I5253
 
 J5254:	CALL	C68BB			; prepare for DOS, try to load and start MSXDOS2.SYS
 	LD	A,(NOTFIR)
-	OR	A
-	RET	NZ
-	JP	J4B0A
+	OR	A			; first start of DiskBASIC ?
+	RET	NZ			; nope, quit to DiskBASIC
+	JP	J4B0A			; continue
 
 ;	  Subroutine initialize disk variables patch
 ;	     Inputs  ________________________
@@ -2986,7 +2986,7 @@ J5691:	EX	DE,HL
 	EX	DE,HL			; update pointer to I/O channel
 	LD	BC,7
 	LD	(HL),B			; I/O channel closed
-	ADD	HL,BC
+	ADD	HL,BC			; +7
 	LD	(HL),B			; clear I/O channel flags
 	LD	BC,256+9-7
 	ADD	HL,BC			; update pointer to next I/O channel
@@ -3400,7 +3400,7 @@ J5951:	PUSH	AF
 	LD	E,(HL)
 	INC	HL
 	LD	D,(HL)
-	INC	HL
+	INC	HL			; pointer to I/O channel
 	PUSH	HL
 	EX	DE,HL
 	LD	A,(HL)
@@ -3409,7 +3409,7 @@ J5951:	PUSH	AF
 	INC	HL
 	INC	HL
 	INC	HL
-	INC	HL
+	INC	HL			; +4
 	LD	A,(HL)
 	CP	9			; disk device ?
 	JR	NC,J598F		; nope, check next
@@ -3426,7 +3426,7 @@ J5951:	PUSH	AF
 	JR	C,J5998			; file not found, quit
 J597E:	DEC	HL
 	DEC	HL
-	DEC	HL
+	DEC	HL			; +1
 	LD	B,(HL)			; file handle
 	LD	DE,TMPBUF		; FIB
 	LD	C,4CH			; Test file handle

@@ -198,28 +198,21 @@ C.40B6:	LD	(D.61AD),HL
 
 C$40BE:	CP	0FFH
 	RET	Z
-;
 	CP	20H	; " "
 	JR	C,J$40D1
-;
 	CP	7FH
 	JR	NZ,J$40E2
-;
 	LD	A,(D.6175)		; comterm mode
 	BIT	7,A
 	RET	Z
-;
 	LD	A,08H	; 8 
 J$40D1:	CP	1AH
 	JR	NZ,J$40D7
-;
 	LD	A,18H
 J$40D7:	CP	18H
 	JR	Z,J$40ED
-;
 	CP	1BH
 	JR	Z,J$40F2
-;
 	JP	C.4152
 ;
 ;	-----------------

@@ -397,7 +397,7 @@ C4034:  JP      J4177
 
 C403C:  XOR     A			; bank = 0
         CALL    C4092                  	; select DOS2 ROM bank
-        JP      J47D6
+        JP      J47D6                   ; continue initialisation
 
 ;         Subroutine EXTBIO handler
 ;            Inputs  ________________________

@@ -4150,17 +4150,14 @@ C.5303:	LD	A,E
 	CPIR
 	LD	HL,I$5659
 	JR	NZ,J$5329
-;
 	LD	A,11H	; 17 
 	INC	C
 	SUB	C
 	LD	E,A
-	LD	D,00H
+	LD	D,0
 	CALL	C.5370
-;
 	LD	HL,I$544D
 	JR	Z,J$5323
-;
 	LD	HL,I$542B
 J$5323:	ADD	HL,DE
 	ADD	HL,DE
@@ -4169,7 +4166,6 @@ J$5323:	ADD	HL,DE
 	LD	D,(HL)
 	EX	DE,HL
 J$5329:	CALL	C.535F
-;
 	JR	C.5334
 ;
 ;	-----------------
@@ -4234,20 +4230,16 @@ J$5357:	LD	H,00H
 ;
 C.535F:	LD	A,18H
 	CALL	C.538D
-;
 	CALL	C.5334
-;
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.5367:	LD	A,(HL)
 	AND	A
 	RET	Z
-;
 	CALL	C.538D
-;
 	INC	HL
 	JR	C.5367
 ;
@@ -4260,20 +4252,16 @@ C.5367:	LD	A,(HL)
 C.5370:	LD	A,(D$61C1)
 	OR	A
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
-C.5375:	CP	61H	; "a"
+
+C.5375:	CP	"a"
 	RET	C
-;
-	CP	7BH	; "{"
+	CP	"z"+1
 	RET	NC
-;
-	SUB	20H	; " "
+	SUB	20H
 	RET
 
 ;	  Subroutine CTRL-STOP pressed ?
@@ -4294,13 +4282,11 @@ C.5385:	CALL	C.6000
 	DEFW	C.4066			; get carry detect status
 	CCF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.538D:	PUSH	BC
 	PUSH	DE
 	PUSH	HL

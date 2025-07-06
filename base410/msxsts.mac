@@ -1836,7 +1836,7 @@ C79A9:  RET     NZ
         JR      NC,J79BE                ; nope, just cls
         PUSH    HL
         XOR     A
-        LD      DE,1100H
+        LD      DE,17*256+0             ; device = kanji, function = get kanji mode
         CALL    EXTBIO                  ; In kanji mode ?
         POP     HL
         AND     A

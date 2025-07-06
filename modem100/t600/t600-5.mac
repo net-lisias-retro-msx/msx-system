@@ -337,8 +337,8 @@ J.4211:	LD	(D.6303),A
 C$4215:	LD	A,(D.6300)
 	AND	A			; option 0 ?
 	RET	NZ			; nope, quit
-	LD	A,6
-	CALL	SNSMAT			; read keyboard row 6
+	LD	A,6			; keyboard row = 6
+	CALL	SNSMAT			; read keyboard row
 	AND	01H			; SHIFT pressed ?
 	JR	NZ,J$422F		; nope,
 	LD	HL,I$4AB7

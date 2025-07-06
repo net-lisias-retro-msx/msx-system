@@ -1,7 +1,17 @@
-;  
-;   RS232 -> Source re-created by Z80DIS 2.2
-;      Z80DIS was written by Kenneth Gielow
-;                            Palo Alto, CA
+; SERIAL.MAC
+;
+; MSX-SERIAL second generation (multi channel), (as used in the ASCII MSX serial interface)
+;
+; Source re-created by Z80DIS 2.2
+; Z80DIS was written by Kenneth Gielow, Palo Alto, CA
+;
+; Code copyright by ASCII and may be others
+; Source comments by Arjen Zeilemaker
+;
+; Source code supplied for STUDY ONLY
+; Recreation NOT permitted without authorisation of the copyright holder(s)
+;
+
         .Z80
         ASEG
         ORG	04000H
@@ -18,11 +28,11 @@ BREAKX	EQU	000B7H
 
 SNERR	EQU	04055H			; syntax error
 TMERR	EQU	0406DH			; type mismatch error
-FNDLIN	EQU	04295H			; search linenumber
+FNDLIN	EQU	04295H			; search line number
 CHRGTR	EQU	04666H			; CHRGTR (get next BASIC char)
 FCERR	EQU	0475AH			; illegal function call
-LINGET	EQU	04769H			; collect linenumber
-M481C	EQU	0481CH			; undefined line number error
+LINGET	EQU	04769H			; collect line number
+USERR	EQU	0481CH			; undefined line number error
 FRMEVL	EQU	04C64H			; evaluate expression
 DOCNVF	EQU	0517AH			; convert to DAC to new type
 GETBYT	EQU	0521CH			; evaluate byte operand
@@ -53,6 +63,7 @@ INTFLG	EQU	0FC9BH
 ESCCNT	EQU	0FCA7H
 CSRSW	EQU	0FCA9H
 EXPTBL	EQU	0FCC1H
+SLTTBL  EQU     0FCC5H
 PROCNM	EQU	0FD89H
 H.KEYI	EQU	0FD9AH
 H.NEWS  EQU     0FF3EH
@@ -62,52 +73,51 @@ ENAINT	EQU	0FFD4H
 
 DFFFF	EQU	0FFFFH
 
-I6000	EQU	6000H
-I6400	EQU	6400H
-I6600	EQU	6600H
-D661E	EQU	661EH
-I664B	EQU	664BH
-I665A	EQU	665AH
-D6676	EQU	6676H
-D6678	EQU	6678H
-D667A	EQU	667AH
-D667C	EQU	667CH
-D667E	EQU	667EH
-D6680	EQU	6680H
-D6682	EQU	6682H
-D6683	EQU	6683H
+I6000	EQU	6000H                   ; receive buffers (4 * 256 bytes)
+I6400	EQU	6400H                   ; receive status buffers (4 * 128 bytes)
+I6600	EQU	6600H                   ; msx serial 2.0 interface table
+D661E	EQU	661EH                   ; msx serial 2.0 channel table
+I664B	EQU	664BH                   ; file mode per channel table
+I665A	EQU	665AH                   ; pointer to I/O channel per channel table
+D6676	EQU	6676H                   ; handled by other msx serial 2.0 interface flag
+D6678	EQU	6678H                   ; saved stack pointer
+D667A	EQU	667AH                   ; return value
+D667C	EQU	667CH                   ; DTR status / 
+D667E	EQU	667EH                   ; return address
+D6680	EQU	6680H                   ; end of msx serial 2.0 interface table
+D6682	EQU	6682H                   ; BASIC handlers disabled flag
+D6683	EQU	6683H                   ; slot id of this serial interface
 D6684	EQU	6684H
 D6685	EQU	6685H
 D6687	EQU	6687H
 D6688	EQU	6688H
 D6689	EQU	6689H
-D668B	EQU	668BH
-D668D	EQU	668DH
-D668F	EQU	668FH
-D6690	EQU	6690H
-D6691	EQU	6691H
+D668B	EQU	668BH                   ; memory mapped address current channel
+D668D	EQU	668DH                   ; receive buffer address current channel
+D668F	EQU	668FH                   ; number of channels of this serial interface
+D6690	EQU	6690H                   ; number of channels handled by this interface
+D6691	EQU	6691H                   ; msx serial channel number of this serial interface
 D6692	EQU	6692H
-D6693	EQU	6693H
+D6693	EQU	6693H                   ; enable
 D6694	EQU	6694H
-D6695	EQU	6695H
-D6697	EQU	6697H
+D6695	EQU	6695H                   ; first channel interrupt values
+D6697	EQU	6697H                   ; other channel interrupt values
 J6699	EQU	6699H
-X669E	EQU	669EH
-X66A3	EQU	66A3H
+X669E	EQU	669EH                   ; saved H.NEWS handler
+X66A3	EQU	66A3H                   ; saved H.KEYI handler
 D66A8	EQU	66A8H
-D66A9	EQU	66A9H
-D66AA	EQU	66AAH
-D66AB	EQU	66ABH
-D66AC	EQU	66ACH
-D66AD	EQU	66ADH
-I66AE	EQU	66AEH
-I66BB	EQU	66BBH
-D66EB	EQU	66EBH
-I6700	EQU	6700H
-I67FC	EQU	67FCH
-I6C46	EQU	6C46H
-IBFF9	EQU	0BFF9H
-DBFFA	EQU	0BFFAH
+D66A9	EQU	66A9H                   ; progress character shown
+D66AA	EQU	66AAH                   ; literal mode
+D66AB	EQU	66ABH                   ; duplex mode
+D66AC	EQU	66ACH                   ; printer echo
+D66AD	EQU	66ADH                   ; cursor display status at start of comterm
+I66AE	EQU	66AEH                   ; current RS232 parameters
+I66BB	EQU	66BBH                   ; saved F6-F8 funtion key definition
+D66EB	EQU	66EBH                   ; channel of msx serial 1.0 interface (0FFH if none)
+I6700	EQU	6700H                   ; slot address table msx serial interfaces
+I67FC	EQU	67FCH                   ; top of temporary stack
+IBFF9	EQU	0BFF9H                  ; memory mapped address first i8251 command/status
+DBFFA	EQU	0BFFAH                  ; enable first i8251 I/O address space
 
 
         DEFB	"AB"			; ROM extension identifier
@@ -159,7 +169,7 @@ J4013:	JP	J4040		; +03 RS232.INIT
         RET
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.INIT
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -168,104 +178,104 @@ J4040:	EI
         PUSH	DE
         PUSH	HL
         PUSH	BC
-        CALL	C53C7
+        CALL	C53C7                   ; update msx serial 2.0 channel table
         POP	BC
         LD	IY,-13
         ADD	IY,SP
-        LD	SP,IY
+        LD	SP,IY                   ; allocate space on stack
         PUSH	IY
         POP	DE
         LD	C,13
-J4056:	CALL	C488E
+J4056:	CALL	C488E                   ; read byte from slot
         LD	(DE),A
         INC	DE
-        DEC	C
-        JR	NZ,J4056
+        DEC	C                       ; finished all parameter bytes ?
+        JR	NZ,J4056                ; nope, next
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
-        CALL	C5232
-        CALL	C549F
-        LD	SP,(D6678)
+        PUSH	AF                      ; store slot id
+        CALL	C5232                   ; initialize RS232 channel
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         EX	AF,AF'
         LD	IY,13
         ADD	IY,SP
-        LD	SP,IY
+        LD	SP,IY                   ; deallocate space on stack
         EX	AF,AF'
         POP	HL
         POP	DE
         POP	BC
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.EOF
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-J408B:	LD	HL,0
+J408B:	LD	HL,0                    ; assume result = 0
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
-        CALL	C551A
-        CALL	C549F
-        LD	SP,(D6678)
-        RET	Z
-        CALL	C4694
+        PUSH	AF                      ; store slot id
+        CALL	C551A                   ; get number of bytes in receive buffer (with backup)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
+        RET	Z                       ; receive buffer empty, quit
+        CALL	C4694                   ; is received byte EOF ?
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine extension initialization
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C40B2:	XOR	A
-        LD	(D6676),A
+        LD	(D6676),A               ; clear handled by other msx serial 2.0 interface flag
         DEC	A
-        LD	(D66EB),A
+        LD	(D66EB),A               ; channel of msx serial 1.0 interface = none
         DI
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5389			; get current slotid page 1
-        LD	(D6683),A
-        LD	H,80H
-        CALL	ENASLT
-        XOR	A
-        LD	B,A
-        LD	IY,I431B
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5389			; get slot id on page 1
+        LD	(D6683),A               ; store slot id of this serial interface
+        LD	H,HIGH 8000H            ; page 2
+        CALL	ENASLT                  ; select slot
+        XOR	A                       ; channel = 0
+        LD	B,A                     ; store channel
+        LD	IY,I431B                ; default RS232 parameters
 J40D0:	PUSH	BC
-        CALL	C42BF
+        CALL	C42BF                   ; select channel
         POP	BC
-        CALL	C4342
-        JR	NZ,J40E8
+        CALL	C4342                   ; reset i8251 (memory mapped address space)
+        JR	NZ,J40E8                ; no i8251 found, done
         PUSH	BC
-        CALL	C5232
-        CALL	C42F6
+        CALL	C5232                   ; initialize RS232 channel
+        CALL	C42F6		        ; clear flags and receive buffer
         POP	BC
-        INC	B
+        INC	B                       ; next channel
         LD	A,B
-        CP	04H	; 4 
-        JR	NZ,J40D0
+        CP	3+1                     ; finished all channels ?
+        JR	NZ,J40D0                ; nope, next
 J40E8:	LD	A,B
-        LD	(D668F),A
-        POP	AF
-        LD	H,80H
-        CALL	ENASLT
+        LD	(D668F),A               ; store number of channels of this serial interface
+        POP	AF                      ; restore slot id
+        LD	H,HIGH 8000H            ; page 2
+        CALL	ENASLT                  ; select slot
         LD	HL,HOKVLD
         BIT	0,(HL)
         JR	NZ,J4105
@@ -274,168 +284,172 @@ J40E8:	LD	A,B
         LD	B,5
 J4100:	LD	(HL),0C9H
         INC	HL
-        DJNZ	J4100
+        DJNZ	J4100                   ; intialize EXTBIO
 J4105:	XOR	A
-        LD	DE,00001H
-        CALL	EXTBIO
-        LD	(D6692),A
+        LD	DE,0*256+1              ; device id = broadcast, function = return number of trap entries
+        CALL	EXTBIO                  ; extended BIOS call
+        LD	(D6692),A               ; store trap number of this serial interface
         XOR	A
-        LD	DE,00801H
-        CALL	EXTBIO
-        LD	(D6691),A
-        OR	A
-        JP	Z,J41C1
+        LD	DE,8*256+1              ; device id = msx serial, function = return number of channels
+        CALL	EXTBIO                  ; extended BIOS call
+        LD	(D6691),A               ; store msx serial channel number of this serial interface
+        OR	A                       ; this serial interface this first serial interface ?
+        JP	Z,J41C1                 ; yep, skip check
         LD	HL,I6700
         LD	A,(D6683)
-        LD	B,A
-        LD	DE,00800H
-        CALL	EXTBIO
+        LD	B,A                     ; slot id of this serial interface
+        LD	DE,8*256+0              ; device id = msx serial, function = build slot address table
+        CALL	EXTBIO                  ; extended BIOS call
         LD	DE,I6700
         OR	A
-        SBC	HL,DE
-        JP	Z,J41C1
+        SBC	HL,DE                   ; found other msx serial devices intialized ?
+        JP	Z,J41C1                 ; nope, skip check
         LD	A,L
         RRCA
         RRCA
-        AND	3FH	; "?"
-        LD	B,A
+        AND	3FH
+        LD	B,A                     ; number of msx serial interface initialized
         LD	H,D
-        LD	L,E
-J413B:	LD	A,(HL)
+        LD	L,E                     ; start of slot address table
+J413B:	LD	A,(HL)                  ; slot id msx serial
         INC	HL
         LD	E,(HL)
         INC	HL
-        LD	D,(HL)
-        INC	DE
+        LD	D,(HL)                  ; address jump table msx serial
+        INC	DE                      ; +1, msx serial version
         EX	DE,HL
         PUSH	BC
         PUSH	DE
-        CALL	RDSLT
+        CALL	RDSLT                   ; read byte from slot
         POP	DE
         POP	BC
         EX	DE,HL
-        OR	A
-        JR	NZ,J4154
+        OR	A                       ; msx serial 1.0 interface ?
+        JR	NZ,J4154                ; nope,
         INC	HL
         INC	HL
-        DJNZ	J413B
-        JP	J41E3
+        DJNZ	J413B                   ; next interface
+        JP	J41E3                   ; all msx serial 1.0 interfaces,
+
 J4154:	LD	A,0FFH
-        LD	(D6682),A
+        LD	(D6682),A               ; BASIC handlers disabled
         DEC	HL
         DEC	HL
         LD	A,(OLDINT+0)
-        OR	A
-        JR	Z,J4187
-        LD	A,(HL)
+        OR	A                       ; OLDINT use by a msx serial 1.0 interface ?
+        JR	Z,J4187                 ; nope, skip
+        LD	A,(HL)                  ; slot id msx serial 2.0 interface before
         PUSH	HL
         LD	HL,D6676
-        CALL	RDSLT
+        CALL	RDSLT                   ; read byte from slot
         POP	HL
-        OR	A
-        JR	NZ,J4187
-        LD	A,(HL)
+        OR	A                       ; handled by other msx serial 2.0 interface flag set ?
+        JR	NZ,J4187                ; yep, skip
+        LD	A,(HL)                  ; slot id msx serial 2.0 interface before
         PUSH	HL
-        LD	HL,D6691
-        CALL	RDSLT
+        LD	HL,D6691                ; msx serial channel number of this serial interface
+        CALL	RDSLT                   ; read byte from slot
         POP	HL
-        OR	A
-        JR	NZ,J4187
+        OR	A                       ; first msx serial interface ?
+        JR	NZ,J4187                ; nope, skip
         LD	A,(D6683)
-        LD	E,A
-        LD	A,(HL)
+        LD	E,A                     ; slot id of this serial interface
+        LD	A,(HL)                  ; slot id msx serial 2.0 interface before
         PUSH	HL
         LD	HL,D6676
-        LD	(HL),E
-        CALL	WRSLT
+        LD	(HL),E                  ; set flag handled by other msx serial 2.0 interface
+        CALL	WRSLT                   ; write byte to slot
         POP	HL
-J4187:	LD	B,(HL)
-        LD	HL,I6600-2
+
+J4187:	LD	B,(HL)                  ; slot id
+        LD	HL,I6600-2              ; msx serial 2.0 interface table
 J418B:	INC	HL
         INC	HL
         PUSH	BC
         LD	A,B
-        CALL	RDSLT
+        CALL	RDSLT                   ; read byte from slot
         POP	BC
-        OR	A
-        JR	NZ,J418B
+        OR	A                       ; end of table ?
+        JR	NZ,J418B                ; nope, next entry
         LD	A,(D6676)
-        OR	A
-        JR	Z,J41AE
+        OR	A                       ; this interface handled by other msx serial 2.0 interface ?
+        JR	Z,J41AE                 ; nope, skip special entry
         PUSH	BC
         LD	A,B
-        LD	E,0FFH
-        CALL	WRSLT
+        LD	E,0FFH                  ; special flag
+        CALL	WRSLT                   ; write byte to slot
         POP	BC
         INC	HL
         PUSH	BC
         LD	A,B
-        LD	E,0FFH
-        CALL	WRSLT
+        LD	E,0FFH                  ; special flag
+        CALL	WRSLT                   ; write byte to slot
         POP	BC
         INC	HL
-J41AE:	LD	A,(D6683)
-        LD	E,A
-        PUSH	BC
-        LD	A,B
-        CALL	WRSLT
-        POP	BC
-        INC	HL
-        LD	A,(D668F)
-        LD	E,A
-        LD	A,B
-        JP	WRSLT
 
-J41C1:	CALL	C4328
-        JR	Z,J41E3
+J41AE:	LD	A,(D6683)
+        LD	E,A                     ; slot id of this serial interface
+        PUSH	BC
+        LD	A,B
+        CALL	WRSLT                   ; write byte to slot
+        POP	BC
+        INC	HL
+        LD	A,(D668F)               ; number of channels of this serial interface
+        LD	E,A
+        LD	A,B
+        JP	WRSLT                   ; write byte to slot and quit
+
+J41C1:	CALL	C4328                   ; reset i8251 (I/O address space)
+        JR	Z,J41E3                 ; i8251 found,
         DI
-        CALL	C53A8
-        PUSH	AF
-        LD	A,(D6683)
-        LD	H,80H
-        CALL	ENASLT
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        LD	A,(D6683)               ; slot id of this serial interface
+        LD	H,HIGH 8000H            ; page 2
+        CALL	ENASLT                  ; select slot
         LD	A,0FFH
-        LD	(DBFFA),A
-        POP	AF
-        LD	H,80H
-        CALL	ENASLT
-        LD	HL,0FFFEH
+        LD	(DBFFA),A               ; enable I/O address space of first channel
+        POP	AF                      ; restore slot id
+        LD	H,HIGH 8000H            ; page 2
+        CALL	ENASLT                  ; select slot
+        LD	HL,0FFFEH               ; first channel with I/O address space, enable and disable interrupt values
         JR	J41E6
-J41E3:	LD	HL,0EFEEH
-J41E6:	LD	(D6695),HL
-        LD	HL,0EFEEH
-        LD	(D6697),HL
+
+J41E3:	LD	HL,0EFEEH               ; first channel without I/O address space, enable and disable interrupt values
+J41E6:	LD	(D6695),HL              ; first channel interrupt values
+        LD	HL,0EFEEH               ; other channel without I/O address space, enable and disable interrupt values
+        LD	(D6697),HL              ; other channel interrupt values
         XOR	A
-        LD	(D6682),A
-        LD	(D6687),A
-        LD	(X66A3),A
-        LD	(X669E),A
-        LD	HL,I6600
+        LD	(D6682),A               ; BASIC handlers enabled
+        LD	(D6687),A               ; current channel = 0
+        LD	(X66A3),A               ; RS232 interrupt handler = disabled
+        LD	(X669E),A               ; new statement handler = disabled
+        LD	HL,I6600                ; msx serial 2.0 interface table
         LD	B,15*2
 J4201:	LD	(HL),A
         INC	HL
-        DJNZ	J4201
+        DJNZ	J4201                   ; clear msx serial 2.0 interface table
         LD	HL,I664B
         LD	B,15*1+15*2
 J420A:	LD	(HL),A
         INC	HL
-        DJNZ	J420A
+        DJNZ	J420A                   ; clear file mode per channel table
         DEC	A
-        LD	HL,D661E
+        LD	HL,D661E                ; msx serial 2.0 channel table
         LD	B,15*3
 J4214:	LD	(HL),A
         INC	HL
-        DJNZ	J4214
-        LD	A,(D6683)
-        LD	(I6600+0),A
-        LD	A,(D668F)
-        LD	(I6600+1),A
+        DJNZ	J4214                   ; clear msx serial 2.0 channel table
+        LD	A,(D6683)               ; slot id of this serial interface
+        LD	(I6600+0),A             ; first msx serial 2.0 interface table entry, slot id of this serial inteface
+        LD	A,(D668F)               ; number of channels of this serial interface
+        LD	(I6600+1),A             ; first msx serial 2.0 interface table entry, number of channels of this serial interface
         LD	DE,J6699
         DI
         LD	HL,EXTBIO
         LD	BC,5
         LDIR
-        LD	A,(D6683)
+        LD	A,(D6683)               ; slot id of this serial interface
         LD	(EXTBIO+1),A
         LD	A,0F7H
         LD	(EXTBIO+0),A
@@ -443,7 +457,7 @@ J4214:	LD	(HL),A
         LD	(EXTBIO+2),HL
         LD	A,0C9H
         LD	(EXTBIO+4),A
-        LD	BC,00018H
+        LD	BC,S4257
         LD	HL,I4257
         LD	DE,DISINT
         LDIR
@@ -452,12 +466,17 @@ J4214:	LD	(HL),A
         EI
         RET
 
+; DISINT
+
 I4257:	PUSH	DE
-        LD	E,02H	; 2 
+        LD	E,2
         JR	J425F
+
+; ENAINT
+
         PUSH	DE
-        LD	E,03H	; 3 
-J425F:	LD	D,00H
+        LD	E,3
+J425F:	LD	D,0
         PUSH	IX
         PUSH	IY
         CALL	EXTBIO
@@ -467,21 +486,23 @@ J425F:	LD	D,00H
         POP	DE
         RET
 
-;	  Subroutine __________________________
+S4257   EQU     $-I4257
+
+;	  Subroutine enable RS232 interrupt handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C426F:	DI
         LD	A,(X66A3)
-        OR	A
-        RET	NZ
+        OR	A                       ; RS232 interrupt handler enabled ?
+        RET	NZ                      ; yep, quit
         LD	DE,X66A3
         LD	HL,H.KEYI
         LD	BC,5
-        LDIR
+        LDIR                            ; save current H.KEYI handler
         LD	A,0F7H
         LD	(H.KEYI+0),A
-        LD	A,(D6683)
+        LD	A,(D6683)               ; slot id of this serial interface
         LD	(H.KEYI+1),A
         LD	HL,I5514
         LD	(H.KEYI+2),HL
@@ -489,21 +510,21 @@ C426F:	DI
         LD	(H.KEYI+4),A
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine enable new statement handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4297:	DI
         LD	A,(X669E)
-        OR	A
-        RET	NZ
+        OR	A                       ; new statement handler enabled ?
+        RET	NZ                      ; yep, quit
         LD	DE,X669E
         LD	HL,H.NEWS
         LD	BC,5
         LDIR
         LD	A,0F7H
         LD	(H.NEWS+0),A
-        LD	A,(D6683)
+        LD	A,(D6683)               ; slot id of this serial interface
         LD	(H.NEWS+1),A
         LD	HL,I50E4
         LD	(H.NEWS+2),HL
@@ -511,52 +532,52 @@ C4297:	DI
         LD	(H.NEWS+4),A
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine select channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C42BF:	LD	(D6688),A
-        LD	B,A
+C42BF:	LD	(D6688),A               ; update channel
+        LD	B,A                     ; store channel
         LD	HL,I6000+04000H
         ADD	A,H
         LD	H,A
-        LD	(D668D),HL
-        LD	A,B
+        LD	(D668D),HL              ; update receive buffer address current channel
+        LD	A,B                     ; restore channel
         LD	IX,I6400+04000H
         LD	BC,128
         LD	HL,IBFF9
         LD	DE,-8
-        OR	A
-        JP	Z,J42EE
+        OR	A                       ; channel 0 ?
+        JP	Z,J42EE                 ; yep,
         ADD	IX,BC
         ADD	HL,DE
-        DEC	A
-        JP	Z,J42EE
+        DEC	A                       ; channel 1 ?
+        JP	Z,J42EE                 ; yep,
         ADD	IX,BC
         ADD	HL,DE
-        DEC	A
-        JP	Z,J42EE
+        DEC	A                       ; channel 2 ?
+        JP	Z,J42EE                 ; yep,
         ADD	IX,BC
         ADD	HL,DE
-J42EE:	LD	(D6689),IX
-        LD	(D668B),HL
+J42EE:	LD	(D6689),IX              ; update receive status buffer address channel
+        LD	(D668B),HL              ; update memory mapped address channel
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine clear flags and receive buffer
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C42F6:	LD	(IX+9),00H
+C42F6:	LD	(IX+9),0                ; clear flags
 
-;	  Subroutine __________________________
+;	  Subroutine clear receive buffer
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C42FA:	LD	(IX+1),00H
-        LD	(IX+2),00H
+C42FA:	LD	(IX+1),0                ; reset backup byte
+        LD	(IX+2),0                ; reset backup byte status
         PUSH	BC
-        LD	B,04H	; 4 
-        LD	A,05H	; 5 
+        LD	B,4
+        LD	A,5
         CALL	C430C
         POP	BC
         RET
@@ -571,18 +592,20 @@ C430C:	PUSH	IX
         LD	L,A
         JR	NC,J4314
         INC	HL
-J4314:	LD	(HL),00H
+J4314:	LD	(HL),0
         INC	HL
         DJNZ	J4314
         POP	HL
         RET
+
+; default RS232 parameters
 
 I431B:	DEFB	"8N1XHNNN"
         DEFW	1200
         DEFW	1200
         DEFB	0
 
-;	  Subroutine __________________________
+;	  Subroutine reset i8251 (I/O address space)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -596,20 +619,20 @@ C4328:	XOR	A
         OUT	(81H),A
         PUSH	AF
         POP	AF
-        LD	A,40H	; "@"
+        LD	A,40H
         OUT	(81H),A
         EX	(SP),HL
         EX	(SP),HL
         IN	A,(81H)
-        AND	3FH	; "?"
-        CP	05H	; 5 
+        AND	3FH
+        CP	05H
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine reset i8251 (memory mapped address space)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C4342:	LD	HL,(D668B)
+C4342:	LD	HL,(D668B)              ; memory mapped address
         XOR	A
         LD	(HL),A
         PUSH	AF
@@ -625,25 +648,25 @@ C434A:	PUSH	AF
         LD	(HL),A
         PUSH	AF
         POP	AF
-        LD	A,40H	; "@"
+        LD	A,40H
         LD	(HL),A
         EX	(SP),HL
         EX	(SP),HL
-        LD	A,(HL)
-        AND	3FH	; "?"
-        CP	05H	; 5 
+        LD	A,(HL)                  ; read i8251 status register
+        AND	3FH
+        CP	05H
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine extension BASIC statement handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C435A:	EI
         LD	A,(D6682)
-        OR	A
-        SCF
-        RET	NZ
-        LD	(D6685),HL
+        OR	A                       ; BASIC handlers disabled ?
+        SCF                             ; BASIC statement not handled
+        RET	NZ                      ; yep, quit
+        LD	(D6685),HL              ; store BASIC pointer
         LD	DE,I43AF
         CALL	C436D
         RET	C
@@ -683,10 +706,10 @@ J4389:	POP	HL
 ;	     Outputs ________________________
 
 C438C:	LD	A,(DE)
-        CALL	C5229
+        CALL	C5229                   ; to upper
         LD	C,A
         LD	A,(HL)
-        CALL	C5229
+        CALL	C5229                   ; to upper
         CP	C
         JR	NZ,J439E
         OR	A
@@ -729,17 +752,22 @@ I43AF:	DEFB	"COMINI",0
         DEFW	C4E08
         DEFB	0FFH
 
+;	  Subroutine extension BASIC device handler
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 C440C:	EI
         PUSH	AF
         LD	A,(D6682)
-        OR	A
-        JR	Z,J4417
+        OR	A                       ; BASIC handlers enabled ?
+        JR	Z,J4417                 ; yep, handle
         POP	AF
-        SCF
+        SCF                             ; BASIC device not recognized
         RET
+
 J4417:	POP	AF
-        CP	0FFH
-        JP	NZ,J4459
+        CP	0FFH                    ; device inquire ?
+        JP	NZ,J4459                ; nope, handle device function
         LD	HL,PROCNM
         LD	A,(HL)
         CP	"C"
@@ -757,221 +785,240 @@ J4417:	POP	AF
         RET	NZ
         INC	HL
         LD	A,(HL)
-        OR	A
-        JR	NZ,J4439
+        OR	A                       ; end of device name ?
+        JR	NZ,J4439                ; nope,
         DEC	HL
-        LD	A,"0"
+        LD	A,"0"                   ; use COM0
 J4439:	SUB	"0"
         RET	C
-        CP	0AH	; 10 
+        CP	9+1
         CCF
         RET	C
         LD	E,A
-        CALL	C51C7
-        RET	C
+        CALL	C51C7                   ; RS232.SETCHN
+        RET	C                       ; error, quit with device name not recognized
         INC	HL
         LD	A,(HL)
-        OR	A
+        OR	A                       ; end of device name ?
         SCF
-        RET	NZ
-        LD	A,(D6687)
+        RET	NZ                      ; nope, quit with device not recognized
+        LD	A,(D6687)               ; current channel
         LD	HL,D6691
-        SUB	(HL)
+        SUB	(HL)                    ; - msx serial channel number of this serial interface
         LD	HL,D66EB
-        CP	(HL)
-        ADC	A,0FFH
-        OR	A
+        CP	(HL)                    ; channel of msx serial 1.0 interface ?
+        ADC	A,0FFH                  ; calculate device id
+        OR	A                       ; device name recognized
         RET
-J4459:	CP	13H	; 19 
-        JP	NC,J4841
-        BIT	0,A
-        JP	NZ,J4841
-        PUSH	HL
-        PUSH	AF
+
+J4459:	CP	18+1                    ; valid function ?
+        JP	NC,J4841                ; nope, internal error
+        BIT	0,A                     ; valid function ?
+        JP	NZ,J4841                ; nope, internal error
+        PUSH	HL                      ; store pointer to I/O channel
+        PUSH	AF                      ; store function
         LD	HL,I4474
         ADD	A,L
         LD	L,A
         JR	NC,J446D
-        INC	H
+        INC	H                       ; to function entry
 J446D:	LD	A,(HL)
         INC	HL
         LD	H,(HL)
-        LD	L,A
-        POP	AF
-        EX	(SP),HL
-        RET
+        LD	L,A                     ; get function handler
+        POP	AF                      ; restore function
+        EX	(SP),HL                 ; store function handler, restore pointer to I/O channel
+        RET                             ; quit to function handler
 
-I4474:	DEFW	C4488
-        DEFW	C450A
-        DEFW	C4847
-        DEFW	C456C
-        DEFW	C457B
-        DEFW	C4611
-        DEFW	C466C
-        DEFW	C4688
-        DEFW	J4865
-        DEFW	C46B4
+I4474:	DEFW	C4488                   ; OPEN
+        DEFW	C450A                   ; CLOSE
+        DEFW	C4847                   ; random I/O, sequential I/O only
+        DEFW	C456C                   ; sequential output
+        DEFW	C457B                   ; sequential input
+        DEFW	C4611                   ; LOC
+        DEFW	C466C                   ; LOF
+        DEFW	C4688                   ; EOF
+        DEFW	J4865                   ; FPOS, illegal function call error
+        DEFW	C46B4                   ; BACKUP
 
-C4488:	PUSH	HL
+;	  Subroutine BASIC device OPEN function
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C4488:	PUSH	HL                      ; store pointer to I/O channel
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
-        POP	HL
-        OR	A
-        LD	A,02H	; 2 
-        JR	NZ,J44B2
-        LD	A,(D6687)
+        LD	A,(HL)                  ; file mode of channel
+        POP	HL                      ; restore pointer to I/O channel
+        OR	A                       ; channel open ?
+        LD	A,2                     ; channel already open error
+        JR	NZ,J44B2                ; yep, quit with error
+        LD	A,(D6687)               ; current channel
         EX	DE,HL
         PUSH	HL
         ADD	A,A
-        ADD	A,5AH	; "Z"
+        ADD	A,LOW I665A
         LD	L,A
-        LD	H,66H	; "f"
+        LD	H,HIGH I665A
         LD	(HL),E
         INC	HL
-        LD	(HL),D
+        LD	(HL),D                  ; update pointer to I/O channel of channel
         POP	HL
         EX	DE,HL
-        CALL	C44B9
-        JR	C,J44B2
+        CALL	C44B9                   ; RS232.OPEN
+        JR	C,J44B2                 ; error, handle
         LD	(HL),E                  ; update file mode (I/O channel open)
-        LD	(PTRFIL),HL		; redirect BASIC interpreter I/O to I/O channel
+        LD	(PTRFIL),HL		; redirect BASIC interpreter to I/O channel
         RET
 
-J44B2:	DEC	A
-        JP	Z,J483B
-        JP	J484D
+J44B2:	DEC	A                       ; invalid mode ?
+        JP	Z,J483B                 ; yep, bad filename error
+        JP	J484D                   ; file already open error
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.OPEN
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C44B9:	PUSH	BC
         PUSH	HL
         PUSH	DE
-        CALL	C53C7
-        CALL	C426F
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C426F                   ; enable RS232 interrupt handler
         POP	DE
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
-        OR	A
-        JR	NZ,J4505
+        LD	A,(HL)                  ; file mode of channel
+        OR	A                       ; channel open ?
+        JR	NZ,J4505                ; yep, quit with channel already open error
         LD	A,E
-        CP	08H	; 8 
-        JR	NC,J4501
+        CP	8                       ; mode = append ?
+        JR	NC,J4501                ; yep, quit with invalid mode
         DI
-        LD	(HL),E
-        CALL	C42F6
-        CALL	C5500
-        CALL	C5965
+        LD	(HL),E                  ; update mode
+        CALL	C42F6		        ; clear flags and receive buffer
+        CALL	C5500                   ; enable i8251 interrupts
+        CALL	C5965                   ; enable RTS
         SCF
 J44F5:	CCF
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	HL
         POP	BC
         EI
         RET
-J4501:	XOR	A
-        INC	A
-        JR	J44F5
-J4505:	LD	A,02H	; 2 
-        OR	A
-        JR	J44F5
 
-C450A:	CALL	C4709
-        CALL	C4525
-        LD	(HL),00H
-        LD	A,(D6687)
+J4501:	XOR	A                       ; reset Cx
+        INC	A                       ; invalid mode error
+        JR	J44F5                   ; quit with error
+
+J4505:	LD	A,2                     ; channel already open error
+        OR	A                       ; reset Cx
+        JR	J44F5                   ; quit with error
+
+;	  Subroutine BASIC device CLOSE function
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C450A:	CALL	C4709                   ; update current channel by pointer to I/O channel
+        CALL	C4525                   ; RS232.CLOSE
+        LD	(HL),0                  ; clear I/O channel mode (closed)
+        LD	A,(D6687)               ; current channel
         EX	DE,HL
         PUSH	HL
         ADD	A,A
-        ADD	A,5AH	; "Z"
+        ADD	A,LOW I665A
         LD	L,A
-        LD	H,66H	; "f"
-        LD	(HL),00H
+        LD	H,HIGH I665A
+        LD	(HL),0
         INC	HL
-        LD	(HL),00H
+        LD	(HL),0                  ; clear pointer to I/O channel of channel
         POP	HL
         EX	DE,HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.CLOSE
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4525:	PUSH	DE
         PUSH	HL
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
-        LD	(HL),00H
-        CP	02H	; 2 
-        LD	E,00H
+        LD	A,(HL)                  ; file mode of channel
+        LD	(HL),0                  ; channel closed
+        CP	2                       ; file mode = sequential output ?
+        LD	E,0                     ; all Z80 flags cleared
         SCF
-        CCF
-        JR	NZ,J4541
-        LD	A,1AH
-        CALL	C56E7
+        CCF                             ; reset Cx (no break detected)
+        JR	NZ,J4541                ; nope,
+        LD	A,1AH                   ; EOF
+        CALL	C56E7                   ; RS232.SNDCHR
         PUSH	AF
-        POP	DE
+        POP	DE                      ; save Z80 flags in E
 J4541:	DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
-        CALL	C5A09
-        CALL	C596D
-        CALL	C5507
-        CALL	C549F
-        LD	SP,(D6678)
+        PUSH	AF                      ; store slot id
+        CALL	C5A09                   ; wait for empty transmitter
+        CALL	C596D                   ; disable RTS
+        CALL	C5507                   ; disable i8251 interrupts
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         PUSH	DE
-        POP	AF
+        POP	AF                      ; load Z80 flags
         POP	HL
         POP	DE
         EI
         RET
 
-C456C:	CALL	C4709
+;	  Subroutine BASIC device sequential output function
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C456C:	CALL	C4709                   ; update current channel by pointer to I/O channel
         LD	A,C
-        CALL	C56E7
+        CALL	C56E7                   ; RS232.SNDCHR
         EI
-        JP	C,J4871
-        JP	Z,J4871
+        JP	C,J4871                 ; break detected, device I/O error
+        JP	Z,J4871                 ; time out detected, device I/O error
         RET
 
-C457B:	CALL	C4709
-        CALL	C4585
-        JP	M,J4871
+;	  Subroutine BASIC device sequential input function
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C457B:	CALL	C4709                   ; update current channel by pointer to I/O channel
+        CALL	C4585                   ; RS232.GETCHR
+        JP	M,J4871                 ; error, device I/O error
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.GETCHR
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -979,70 +1026,72 @@ C4585:	PUSH	BC
         PUSH	DE
         PUSH	HL
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
-        LD	C,(IX+1)
-        LD	(IX+1),00H
-        LD	A,(IX+2)
-        LD	(IX+2),00H
-        LD	(IX+8),A
+        PUSH	AF                      ; store slot id
+        LD	C,(IX+1)                ; backup byte
+        LD	(IX+1),0                ; reset backup byte
+        LD	A,(IX+2)                ; backup byte status
+        LD	(IX+2),0                ; reset backup byte status
+        LD	(IX+8),A                ; update receive byte status
         PUSH	AF
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	E,(HL)
+        LD	E,(HL)                  ; file mode of channel
         POP	AF
-        CALL	C549F
-        LD	SP,(D6678)
-        OR	A
-        JR	NZ,J4605
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
+        OR	A                       ; any error ?
+        JR	NZ,J4605                ; yep,
         LD	A,C
-        OR	A
-        JR	NZ,J45D6
-        CALL	C552A
+        OR	A                       ; backup byte valid ?
+        JR	NZ,J45D6                ; yep, use backup byte
+        CALL	C552A                   ; get byte from receive buffer
         EI
-        LD	C,A
-        JP	M,J4605
+        LD	C,A                     ; store received byte
+        JP	M,J4605                 ; receive error,
         CALL	C58AA
         JR	C,J4605
         JR	Z,J4605
 J45D6:	LD	A,E
-        CP	04H	; 4 
+        CP	4
         JR	Z,J4609
         LD	A,C
-        CP	1AH
-        JR	NZ,J4609
+        CP	1AH                     ; EOF ?
+        JR	NZ,J4609                ; nope,
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        LD	A,1AH
-        LD	(IX+1),A
-        CALL	C549F
-        LD	SP,(D6678)
+        LD	A,1AH                   ; EOF
+        LD	(IX+1),A                ; update backup byte
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         OR	A
         SCF
         JR	J460C
+
 J4605:	OR	80H
         JR	J460B
+
 J4609:	XOR	A
         INC	A
 J460B:	LD	A,C
@@ -1052,106 +1101,120 @@ J460C:	POP	HL
         EI
         RET
 
-C4611:	CALL	C4709
+;	  Subroutine BASIC device LOC function
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C4611:	CALL	C4709                   ; update current channel by pointer to I/O channel
         PUSH	HL
-        CALL	C4622
-J4618:	LD	(DAC+2),HL
+        CALL	C4622                   ; RS232.LOC
+J4618:	LD	(DAC+2),HL              ; update DAC with integer
         LD	HL,VALTYP
-        LD	(HL),02H	; 2 
+        LD	(HL),2                  ; DAC type = integer
         POP	HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.LOC
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4622:	PUSH	AF
         EI
-        DEFB	0,0
+        NOP                             ; interrupts are enabled after this instruction
+        NOP                             ; allow the interrupt to happen
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
-        CP	01H	; 1 
-        JR	NZ,J465C
+        LD	A,(HL)                  ; file mode of channel
+        CP	1                       ; sequential input ?
+        JR	NZ,J465C                ; nope, no EOF detection
         LD	A,(IX+1)
-        OR	A
-        JR	Z,J4654
-        SUB	1AH
-        JR	Z,J465F
-        LD	A,01H	; 1 
+        OR	A                       ; backup byte valid ?
+        JR	Z,J4654                 ; nope,
+        SUB	1AH                     ; EOF ?
+        JR	Z,J465F                 ; yep,
+        LD	A,1
 J4654:	PUSH	BC
         CALL	C46E1
         ADD	A,C
         POP	BC
         JR	J465F
-J465C:	CALL	C551A
+
+J465C:	CALL	C551A                   ; get number of bytes in receive buffer (with backup)
 J465F:	LD	L,A
-        LD	H,00H
-        CALL	C549F
-        LD	SP,(D6678)
+        LD	H,0
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	AF
         EI
         RET
 
-C466C:	CALL	C4709
-        PUSH	HL
-        CALL	C4675
-J4673:	JR	J4618
+;	  Subroutine BASIC device LOF function
+;	     Inputs  ________________________
+;	     Outputs ________________________
 
-;	  Subroutine __________________________
+C466C:	CALL	C4709                   ; update current channel by pointer to I/O channel
+        PUSH	HL
+        CALL	C4675                   ; RS232.LOF, get number of free bytes in receive buffer (with backup byte and EOF detect)
+J4673:	JR	J4618                   ; update DAC with integer and quit
+
+;	  Subroutine RS232.LOF, get number of free bytes in receive buffer (with backup byte and EOF detect)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4675:	PUSH	AF
         EI
-        CALL	C4622
+        CALL	C4622                   ; RS232.LOC, get number of bytes in receive buffer (with backup byte and EOF detect)
         PUSH	DE
         EX	DE,HL
-        LD	A,80H
+        LD	A,128
         LD	L,A
-        LD	H,00H
-        OR	A
-        SBC	HL,DE
-        INC	HL
+        LD	H,0                     ; weird stuff, why not LD HL,128
+        OR	A                       ; reset Cx
+        SBC	HL,DE                   ; receive buffer size - get number of bytes in receive buffer (with backup byte and EOF detect)
+        INC	HL                      ; +1
         POP	DE
         POP	AF
         RET
 
-C4688:	CALL	C4709
-        PUSH	HL
-        CALL	C4694
-        JP	M,J4871
-        JR	J4673
+;	  Subroutine BASIC device EOF function
+;	     Inputs  ________________________
+;	     Outputs ________________________
 
-;	  Subroutine __________________________
+C4688:	CALL	C4709                   ; update current channel by pointer to I/O channel
+        PUSH	HL
+        CALL	C4694                   ; is received byte EOF ?
+        JP	M,J4871                 ; error, device I/O error
+        JR	J4673                   ; update DAC with integer and quit
+
+;	  Subroutine is received byte EOF ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4694:	PUSH	BC
         LD	B,A
         EI
-        CALL	C4585
+        CALL	C4585                   ; RS232.GETCHR
         JP	M,J46B1
         PUSH	BC
         LD	C,A
-        CALL	C46B7
+        CALL	C46B7                   ; RS232.BACKUP
         POP	BC
-        CP	1AH
-        JR	Z,J46AD
+        CP	1AH                     ; EOF ?
+        JR	Z,J46AD                 ; yep,
         XOR	A
         LD	L,A
         LD	H,A
@@ -1163,31 +1226,35 @@ J46B1:	LD	A,B
         POP	BC
         RET
 
-C46B4:	CALL	C4709
+;	  Subroutine BASIC device BACKUP function
+;	     Inputs  ________________________
+;	     Outputs ________________________
 
-;	  Subroutine __________________________
+C46B4:	CALL	C4709                   ; update current channel by pointer to I/O channel
+
+;	  Subroutine RS232.BACKUP
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C46B7:	PUSH	AF
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        LD	(IX+1),C
-        LD	A,(IX+8)
-        AND	38H	; "8"
-        LD	(IX+2),A
-        CALL	C549F
-        LD	SP,(D6678)
+        LD	(IX+1),C                ; update backup byte
+        LD	A,(IX+8)                ; receive status
+        AND	38H
+        LD	(IX+2),A                ; update backup byte status
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	AF
         RET
 
@@ -1197,35 +1264,35 @@ C46B7:	PUSH	AF
 
 C46E1:	PUSH	AF
         PUSH	HL
-        LD	C,00H
-        LD	A,(IX+5)
-        OR	A
-        JR	Z,J46F7
-        LD	B,A
-J46EC:	CALL	C46FA
+        LD	C,0                     ; offset = 0
+        LD	A,(IX+5)                ; number of bytes in receive buffer
+        OR	A                       ; receive buffer empty ?
+        JR	Z,J46F7                 ; yep,
+        LD	B,A                     ; number of bytes = number of bytes in receive buffer
+J46EC:	CALL	C46FA                   ; calculate get pointer receive buffer current channel and offset
         LD	A,(HL)
-        CP	1AH
-        JR	Z,J46F7
-        INC	C
-        DJNZ	J46EC
+        CP	1AH                     ; EOF ?
+        JR	Z,J46F7                 ; yep,
+        INC	C                       ; increase offset
+        DJNZ	J46EC                   ; next
 J46F7:	POP	HL
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine calculate get pointer receive buffer current channel and offset
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C46FA:	LD	A,(IX+6)
-        ADD	A,C
-        JP	P,J4703
-        SUB	80H
-J4703:	LD	HL,(D668D)
-        ADD	A,A
+C46FA:	LD	A,(IX+6)                ; get offset
+        ADD	A,C                     ; + extra offset
+        JP	P,J4703                 ; still in buffer, continue
+        SUB	128                     ; warp around
+J4703:	LD	HL,(D668D)              ; receive buffer address current channel
+        ADD	A,A                     ; * 2 (received byte + receive status)
         LD	L,A
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine update current channel by pointer to I/O channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1233,20 +1300,20 @@ C4709:	PUSH	AF
         PUSH	BC
         EX	DE,HL
         PUSH	HL
-        LD	B,0FFH
+        LD	B,-1
         LD	HL,I665A
 J4712:	INC	B
         LD	A,(HL)
         INC	HL
-        LD	C,(HL)
+        LD	C,(HL)                  ; pointer to I/O channel of channel
         INC	HL
-        CP	E
-        JR	NZ,J4712
+        CP	E                       ; same pointer to I/O channel ?
+        JR	NZ,J4712                ; nope, next
         LD	A,C
-        CP	D
-        JR	NZ,J4712
+        CP	D                       ; same pointer to I/O channel ?
+        JR	NZ,J4712                ; nope, next
         LD	A,B
-        LD	(D6687),A
+        LD	(D6687),A               ; update current channel
         POP	HL
         EX	DE,HL
         POP	BC
@@ -1270,177 +1337,191 @@ I4727:	EI
         DEC	A			; return numer of trap entries ?
         JR	Z,J474F			; yep,
         DEC	A			; disable interrupt ?
-        JR	Z,J4761
+        JR	Z,J4761                 ; yep, handle
         DEC	A			; enable interrupt ?
-        JR	Z,J47A7
-        JP	J4826			; unknown function, quit
+        JR	Z,J47A7                 ; yep, handle
+        JP	J4826			; unknown function, chain to other extended BIOS handler
 
-J4742:	LD	A,08H
-        CALL	C4878			; RS232 device (8)
-        LD	A,00H
-        CALL	C4878			; reserved byte
-        JP	J4826			; quit
+J4742:	LD	A,08H                   ; device id MSX-serial
+        CALL	C4878			; write byte to slot
+        LD	A,00H                   ; reserved
+        CALL	C4878			; write byte to slot
+        JP	J4826			; chain to other extended BIOS handler
+
+; disable interrupt
 
 J474F:	PUSH	BC
         PUSH	DE
-        CALL	C53C7
+        CALL	C53C7                   ; update msx serial 2.0 channel table
         POP	DE
         POP	BC
         POP	AF
         PUSH	HL
         LD	HL,D6690
-        ADD	A,(HL)
+        ADD	A,(HL)                  ; + number of channels handled by this interface
         POP	HL
         PUSH	AF
-        JP	J4826			; quit
+        JP	J4826			; chain to other extended BIOS handler
 
 J4761:	PUSH	BC
         PUSH	DE
         PUSH	HL
-        LD	A,(D661E)
-        INC	A
-        JR	Z,J47A1
+        LD	A,(D661E+0)
+        INC	A		        ; msx serial 2.0 channel table empty ?
+        JR	Z,J47A1                 ; yep, quit
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
-        CALL	C53A8
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        LD	A,(D6691)
-        LD	D,A
-        LD	E,00H
+        LD	A,(D6691)               ; msx serial channel number of this serial interface
+        LD	D,A                     ; store msx serial channel number
+        LD	E,0                     ; channel counter = 0
         LD	HL,I664B
         ADD	A,L
         LD	L,A
-J4781:	LD	A,(HL)
-        OR	A
-        JR	Z,J4791
-        LD	A,D
+J4781:	LD	A,(HL)                  ; file mode of channel
+        OR	A                       ; channel open ?
+        JR	Z,J4791                 ; nope, skip
+        LD	A,D                     ; msx serial channel number
         PUSH	HL
-        CALL	C544A
-        CALL	C56B7
-        CALL	C5507
+        CALL	C544A                   ; select serial interface in slot 2 and select channel
+        CALL	C56B7                   ; signal suspend sending
+        CALL	C5507                   ; disable i8251 interrupts
         POP	HL
 J4791:	INC	HL
-        INC	D
-        INC	E
-        LD	A,(D6690)
-        CP	E
-        JR	NZ,J4781
-        CALL	C549F
-        LD	SP,(D6678)
+        INC	D                       ; next msx serial channel
+        INC	E                       ; next channel
+        LD	A,(D6690)               ; number of channels handled by this interface
+        CP	E                       ; finished all channels of this interface ?
+        JR	NZ,J4781                ; nope, next
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
 J47A1:	POP	HL
         POP	DE
         POP	BC
-        JP	J4826
+        JP	J4826                   ; chain to other extended BIOS handler
+
+; enable interrupt
 
 J47A7:	PUSH	BC
         PUSH	DE
         PUSH	HL
-        LD	A,(D661E)
-        INC	A
-        JR	Z,J47A1
+        LD	A,(D661E+0)
+        INC	A		        ; msx serial 2.0 channel table empty ?
+        JR	Z,J47A1                 ; yep, quit
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
-        CALL	C53A8
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        LD	A,(D6691)
-        LD	D,A
-        LD	E,00H
+        LD	A,(D6691)               ; msx serial channel number of this serial interface
+        LD	D,A                     ; msx serial channel number
+        LD	E,0                     ; channel counter = 0
         LD	HL,I664B
         ADD	A,L
         LD	L,A
-J47C7:	LD	A,(HL)
-        OR	A
-        JR	Z,J47DA
-        LD	A,D
+J47C7:	LD	A,(HL)                  ; file mode of channel
+        OR	A                       ; channel open ?
+        JR	Z,J47DA                 ; nope, skip
+        LD	A,D                     ; msx serial channel number
         PUSH	HL
-        CALL	C544A
-        CALL	C5500
-        CALL	C5965
-        CALL	C56A1
+        CALL	C544A                   ; select serial interface in slot 2 and select channel
+        CALL	C5500                   ; enable i8251 interrupts
+        CALL	C5965                   ; enable RTS
+        CALL	C56A1                   ; signal resume sending
         POP	HL
 J47DA:	INC	HL
-        INC	D
-        INC	E
-        LD	A,(D6690)
-        CP	E
-        JR	NZ,J47C7
-        CALL	C549F
-        LD	SP,(D6678)
+        INC	D                       ; next msx serial channel number
+        INC	E                       ; next channel
+        LD	A,(D6690)               ; number of channels handled by this interface
+        CP	E                       ; finished all channels of this interface ?
+        JR	NZ,J47C7                ; nope, next
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         JR	J47A1
 
 J47EC:	LD	A,E
-        OR	A			; Build slot address table ?
+        OR	A			; function = build slot address table ?
         JR	NZ,J47FD		; nope, quit
-        CALL	C482A			; slotid + jumptable start
-        LD	A,00H
-        CALL	C4878			; reserved byte
-        LD	A,00H
-        CALL	C4878			; reserved byte
-J47FD:	JR	J4826			; quit
-J47FF:	CP	08H			; device RS232 ?
-        JR	NZ,J4826		; nope, quit
+        CALL	C482A			; write slot id + address jump tabel to slot
+        LD	A,00H                   ; reserved
+        CALL	C4878			; write byte to slot
+        LD	A,00H                   ; reserved
+        CALL	C4878			; write byte to slot
+J47FD:	JR	J4826			; chain to other extended BIOS handler
+
+J47FF:	CP	08H			; device id = MSX serial ?
+        JR	NZ,J4826		; nope, chain to other extended BIOS handler
         LD	A,E
         OR	A
         JR	Z,J480D
-        CP	01H	; 1 
+        CP	1
         JR	Z,J4817
-        JR	J4826
-J480D:	CALL	C482A			; slotid + jumptable start
-        LD	A,00H
-        CALL	C4878			; reserved byte
-        JR	J4826
+        JR	J4826                   ; chain to other extended BIOS handler
+
+J480D:	CALL	C482A			; write slot id + address jump tabel to slot
+        LD	A,00H                   ; reserved
+        CALL	C4878			; write byte to slot
+        JR	J4826                   ; chain to other extended BIOS handler
 
 J4817:	PUSH	BC
         PUSH	DE
-        CALL	C53C7
+        CALL	C53C7                   ; update msx serial 2.0 channel table
         POP	DE
         POP	BC
         POP	AF
         PUSH	HL
         LD	HL,D6690
-        ADD	A,(HL)
+        ADD	A,(HL)                  ; + number of channels handled by this interface
         POP	HL
         PUSH	AF
 J4826:	POP	AF
-        JP	J6699
+        JP	J6699                   ; chain to extended BIOS handler
 
-;	  Subroutine __________________________
+;	  Subroutine write slot id + address jump tabel to slot
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C482A:	CALL	C5389			; get current slotid page 1
-        CALL	C4878			; slotid
-        LD	A,LOW A4010
-        CALL	C4878
-        LD	A,HIGH A4010
-        CALL	C4878
+C482A:	CALL	C5389			; get slot id on page 1
+        CALL	C4878			; write byte to slot
+        LD	A,LOW A4010             ; low byte of jump table
+        CALL	C4878                   ; write byte to slot
+        LD	A,HIGH A4010            ; high byte of jump table
+        CALL	C4878                   ; write byte to slot
         RET
+
 J483B:	LD	IX,DERNMF
         JR	J4875
+
 J4841:	LD	IX,DERIER
         JR	J4875
 
 C4847:	LD	IX,DERSOO
         JR	J4875
+
 J484D:	LD	IX,DERFAO
         JR	J4875
+
 J4853:	LD	IX,DERFNO
         JR	J4875
-J4859:	LD	IX,M481C
+
+J4859:	LD	IX,USERR
         JR	J4875
+
 J485F:	LD	IX,SNERR
         JR	J4875
 
 J4865:	LD	IX,FCERR
         JR	J4875
+
 J486B:	LD	IX,TMERR
         JR	J4875
+
 J4871:	LD	IX,DIOERR
 J4875:	JP	C494A
 
-;	  Subroutine __________________________
+;	  Subroutine write byte to slot
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1460,7 +1541,7 @@ C4878:	PUSH	AF
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine read byte from slot
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1477,7 +1558,7 @@ C488E:	PUSH	BC
         POP	BC
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine CTRL-STOP pressed ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -1487,59 +1568,60 @@ C48A1:	PUSH	IX
         POP	IX
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine character to screen (with literal and printer echo)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C48AD:	PUSH	BC
         LD	B,A
         LD	A,(D66AA)
-        OR	A
-        JR	Z,J48D3
+        OR	A                       ; literal mode ?
+        JR	Z,J48D3                 ; nope,
         LD	A,B
-        CP	20H	; " "
-        JR	NC,J48D3
-        LD	A,5EH	; "^"
-        CALL	C48D5
+        CP	20H                     ; control character ?
+        JR	NC,J48D3                ; nope,
+        LD	A,"^"
+        CALL	C48D5                   ; character to screen (with printer echo)
         LD	A,B
-        ADD	A,40H	; "@"
-        CALL	C48D5
+        ADD	A,40H
+        CALL	C48D5                   ; character to screen (with printer echo)
         LD	A,B
-        CP	0AH	; 10 
+        CP	0AH                     ; LF ?
         POP	BC
-        RET	NZ
-        LD	A,0DH	; 13 
-        CALL	C48D5
-        LD	A,0AH	; 10 
-        JR	C48D5
+        RET	NZ                      ; nope, quit
+        LD	A,0DH
+        CALL	C48D5                   ; character to screen (with printer echo)
+        LD	A,0AH
+        JR	C48D5                   ; character to screen (with printer echo)
+
 J48D3:	LD	A,B
         POP	BC
 
-;	  Subroutine __________________________
+;	  Subroutine character to screen (with printer echo)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C48D5:	PUSH	AF
-        CALL	CHPUT
+        CALL	CHPUT                   ; character to screen
         EI
         LD	A,(D66AC)
-        OR	A
-        JR	Z,J48E6
+        OR	A                       ; printer echo ?
+        JR	Z,J48E6                 ; nope, quit
         POP	AF
         PUSH	AF
-        CALL	LPTOUT
+        CALL	LPTOUT                  ; character to printer
         EI
 J48E6:	POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine check for BASIC character
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C48E8:	LD	A,(HL)
         EX	(SP),HL
         CP	(HL)
-        JP	NZ,J485F
+        JP	NZ,J485F                ; nope, syntax error
         INC	HL
         EX	(SP),HL
 
@@ -1638,42 +1720,42 @@ C494F:	PUSH	IY
         RET
 
 C495B:	EI
-        CALL	C53C7
-        CALL	C5161
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        CALL	C5507
-        LD	A,(IX+12)
-        LD	(D6684),A
+        CALL	C5507                   ; disable i8251 interrupts
+        LD	A,(IX+12)               ; last i8251 command
+        LD	(D6684),A               ; store current DTR status
         EXX
-        LD	(D667A),HL
+        LD	(D667A),HL              ; store return value
         EXX
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         PUSH	BC
         PUSH	DE
         PUSH	HL
         LD	BC,13
-        LD	HL,I431B
-        LD	DE,I66AE
+        LD	HL,I431B                ; default RS232 parameters
+        LD	DE,I66AE                ; current RS232 parameters
         PUSH	DE
         POP	IY
-        LDIR
+        LDIR                            ; update current RS232 parameters
         POP	HL
         POP	DE
         POP	BC
         EXX
-        LD	HL,(D667A)
+        LD	HL,(D667A)              ; return value
         EXX
         LD	A,B
         AND	C
@@ -1686,9 +1768,10 @@ C495B:	EI
         JP	Z,J4A9C
         CP	29H	; ")"
         JP	Z,J4A99
-        CALL	C48E8
-        INC	L
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ','
         JR	J49E6
+
 J49BF:	PUSH	HL
         EXX
         PUSH	HL
@@ -1700,9 +1783,9 @@ J49BF:	PUSH	HL
         PUSH	IY
         POP	DE
 J49CB:	LD	A,(HL)
-        CP	20H	; " "
+        CP	" "
         JR	Z,J49D4
-        CALL	C5229
+        CALL	C5229                   ; to upper
         LD	(DE),A
 J49D4:	INC	DE
         INC	HL
@@ -1712,137 +1795,138 @@ J49D8:	POP	HL
         CALL	C48F0
         CP	29H	; ")"
         JP	Z,J4A99
-        CALL	C48E8
-        INC	L
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ','
 J49E6:	CP	2CH	; ","
         JR	Z,J4A38
         CALL	C490E
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         LD	(IY+8),E
         LD	(IY+9),D
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         LD	A,(HL)
         CP	29H	; ")"
         JR	NZ,J4A38
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         LD	(IY+10),E
         LD	(IY+11),D
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         JR	J4A99
-J4A38:	CALL	C48E8
-        INC	L
+
+J4A38:	CALL	C48E8                   ; check for BASIC character
+        DEFB    ','
         CP	2CH	; ","
         JR	Z,J4A6A
         CALL	C490E
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         LD	(IY+10),E
         LD	(IY+11),D
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         LD	A,(HL)
         CP	29H	; ")"
         JR	Z,J4A99
-J4A6A:	CALL	C48E8
-        INC	L
+J4A6A:	CALL	C48E8                   ; check for BASIC character
+        DEFB    ','
         CP	29H	; ")"
         JR	Z,J4A99
         CALL	C491A
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         LD	(IY+12),E
-        CALL	C549F
-        LD	SP,(D6678)
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
         DEC	HL
 J4A99:	CALL	C48F0
 J4A9C:	DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        CALL	C5232
-        CALL	C549F
-        LD	SP,(D6678)
-        JP	C,J4865
+        CALL	C5232                   ; initialize RS232 channel
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
+        JP	C,J4865                 ; error, illegal function call error
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         PUSH	HL
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
+        LD	A,(HL)                  ; file mode of channel
         POP	HL
-        OR	A
-        CALL	NZ,C5500
+        OR	A                       ; channel open ?
+        CALL	NZ,C5500                ; yep, enable i8251 interrupts
         LD	A,(D6684)
-        BIT	5,A
-        CALL	NZ,C5965
-        CALL	C549F
-        LD	SP,(D6678)
+        BIT	5,A                     ; RTS was enabled ?
+        CALL	NZ,C5965                ; yep, enable RTS
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         EI
         OR	A
         RET
@@ -1852,26 +1936,26 @@ J4A9C:	DI
 ;	     Outputs ________________________
 
 C4AF4:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
-        CALL	C48E8
-        INC	L
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ','
         PUSH	HL
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
+        LD	A,(HL)                  ; file mode of channel
         POP	HL
-        OR	A
-        JP	Z,J4853
+        OR	A                       ; channel open ?
+        JP	Z,J4853                 ; nope, file not open error
         CALL	C490E
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
         LD	A,D
         OR	E
-        CALL	C597D
+        CALL	C597D                   ; RS232.DTR
         EI
         RET
 
@@ -1880,28 +1964,28 @@ C4AF4:	EI
 ;	     Outputs ________________________
 
 C4B1F:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
-        CALL	C48E8
-        INC	L
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ','
         PUSH	HL
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
+        LD	A,(HL)                  ; file mode of channel
         POP	HL
-        OR	A
-        JP	Z,J4853
+        OR	A                       ; channel open ?
+        JP	Z,J4853                 ; nope, skip
         CALL	C4926
         PUSH	HL
-        CALL	C59C1
+        CALL	C59C1                   ; RS232.STAT
         LD	(DAC+2),HL
         POP	HL
         CALL	C51F0
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
         OR	A
         EI
         RET
@@ -1911,18 +1995,18 @@ C4B1F:	EI
 ;	     Outputs ________________________
 
 C4B51:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
         PUSH	HL
         LD	HL,I664B
-        LD	A,(D6687)
+        LD	A,(D6687)               ; current channel
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
+        LD	A,(HL)                  ; file mode of channel
         POP	HL
-        OR	A
-        JP	Z,J4853
+        OR	A                       ; channel open ?
+        JP	Z,J4853                 ; nope, file not open error
         LD	A,D
         CP	2CH	; ","
         JR	Z,J4B7F
@@ -1930,50 +2014,51 @@ C4B51:	EI
         JR	Z,J4B7A
         CP	3AH	; ":"
         JR	Z,J4B7A
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
 J4B7A:	LD	DE,10
         JR	J4B89
+
 J4B7F:	CALL	C48F0
         CALL	C490E
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
 J4B89:	PUSH	HL
         LD	HL,2
         OR	A
-        SBC	HL,DE
-        JP	NC,J4865
-        CALL	C5903
+        SBC	HL,DE                   ; < 2 ?
+        JP	NC,J4865                ; yep, illegal function call error
+        CALL	C5903                   ; RS232.SNDBRK
         POP	HL
         EI
         LD	A,00H
         INC	A
         CALL	C58AA
-        JP	C,J4871
+        JP	C,J4871                 ; error, device I/O error
         OR	A
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine CALL COMTERM
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4BA3:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
         LD	A,D
         OR	A
         JR	Z,J4BB9
-        CP	3AH	; ":"
+        CP	":"
         JR	Z,J4BB9
-        CALL	C48E8
-        ADD	HL,HL
-J4BB9:	LD	(D6685),HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
+J4BB9:	LD	(D6685),HL              ; store BASIC pointer
         XOR	A
-        LD	(D66A8),A
-        LD	(D66AC),A
-        LD	(D66AA),A
-        LD	(D66AB),A
+        LD	(D66A8),A               ; ESC received count = 0
+        LD	(D66AC),A               ; printer echo = off
+        LD	(D66AA),A               ; literal mode = off
+        LD	(D66AB),A               ; duplex mode = full
         LD	HL,FNKSTR+5*16
         LD	DE,I66BB
         LD	BC,3*16
@@ -1984,7 +2069,7 @@ J4BB9:	LD	(D6685),HL
         POP	BC
         LD	B,C
         PUSH	HL
-J4BDA:	LD	(HL),00H
+J4BDA:	LD	(HL),0
         INC	HL
         DJNZ	J4BDA
         POP	DE
@@ -2002,264 +2087,277 @@ J4BDA:	LD	(HL),00H
         LDIR
         POP	BC
         LD	A,(CSRSW)
-        LD	(D66AD),A
+        LD	(D66AD),A               ; save cursor display status at start of comterm
         CALL	C4DDC
-        LD	E,04H	; 4 
-        CALL	C44B9
-        JP	C,J484D
+        LD	E,4                     ; mode = random I/O
+        CALL	C44B9                   ; RS232.OPEN
+        JP	C,J484D                 ; error, file already open error
+
+; comterm main loop
+
 J4C09:	EI
-        CALL	C4622
+        CALL	C4622                   ; RS232.LOC
         EI
         LD	A,L
-        OR	H
-        JR	Z,J4C34
-        CALL	C552A
+        OR	H                       ; receive buffer empty ?
+        JR	Z,J4C34                 ; yep, skip to keyboard
+        CALL	C552A                   ; get byte from receive buffer
         EI
-        JR	C,J4C60
-        LD	C,A
-        JP	M,J4C2F
+        JR	C,J4C60                 ; break detected, quit comterm
+        LD	C,A                     ; store received byte
+        JP	M,J4C2F                 ; receive error,
         LD	HL,D66A8
         LD	A,(HL)
-        CP	02H	; 2 
-        LD	A,C
-        JR	NZ,J4C29
-        LD	(HL),00H
-        JR	J4C90
-J4C29:	CP	1BH
-        JR	NZ,J4C2F
-        INC	(HL)
-        DEFB	001H
-J4C2F:	LD	(HL),0
-        CALL	C48AD
+        CP	2                       ; ESC received count = 2 ?
+        LD	A,C                     ; restore received byte
+        JR	NZ,J4C29                ; nope,
+        LD	(HL),0                  ; ESC received count = 0
+        JR	J4C90                   ; start intel hex file transfer
+
+J4C29:	CP	1BH                     ; ESC received ?
+        JR	NZ,J4C2F                ; nope, clear double ESC flag
+        INC	(HL)                    ; update ESC count
+        DEFB	001H                    ; LD BC,xxxx: trick to skip next instruction
+
+J4C2F:	LD	(HL),0                  ; ESC received count = 0
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
 J4C34:	CALL	C4DFD
         CALL	NZ,C4DD4
-        CALL	C48A1
-        JR	C,J4C60
-        CALL	CHSNS
+        CALL	C48A1                   ; CTRL-STOP pressed ?
+        JR	C,J4C60                 ; yep, quit comterm
+        CALL	CHSNS                   ; key in keyboard buffer ?
         EI
-        JR	Z,J4C09
+        JR	Z,J4C09                 ; nope, comterm main loop
         CALL	CHGET
         EI
         CP	0A0H
         JP	Z,J4D9F
-        CALL	C4DCF
-        LD	C,A
+        CALL	C4DCF                   ; transmit byte
+        LD	C,A                     ; store byte
         LD	A,(D66AB)
-        OR	A
-        JP	Z,J4C09
-        LD	A,C
-        CALL	C48AD
-        JP	J4C09
-J4C60:	CALL	C4525
+        OR	A                       ; full duplex mode ?
+        JP	Z,J4C09                 ; yep, comterm main loop
+        LD	A,C                     ; restore byte
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
+        JP	J4C09                   ; comterm main loop
+
+; quit comterm
+
+J4C60:	CALL	C4525                   ; RS232.CLOSE
         XOR	A
-        LD	(D66A8),A
-        LD	(D66AC),A
-        LD	(D66AA),A
-        LD	(D66AB),A
+        LD	(D66A8),A               ; ESC received count = 0
+        LD	(D66AC),A               ; printer echo = off
+        LD	(D66AA),A               ; literal mode = off
+        LD	(D66AB),A               ; duplex mode = full
         LD	HL,I66BB
         LD	DE,FNKSTR+5*16
         LD	BC,3*16
         LDIR
-        LD	HL,(D6685)
-        LD	A,(D66AD)
-        OR	A
+        LD	HL,(D6685)              ; restore BASIC pointer
+        LD	A,(D66AD)               ; cursor display status at start of comterm
+        OR	A                       ; cursor visable ?
         PUSH	AF
-        CALL	Z,C4DEB
+        CALL	Z,C4DEB                 ; yep, show cursor in COMTERM
         POP	AF
-        CALL	NZ,C4DDC
+        CALL	NZ,C4DDC                ; nope, hide cursor in COMTERM
         XOR	A
         DI
-        LD	(INTFLG),A
+        LD	(INTFLG),A              ; clear STOP / CTRL-STOP pressed flag
         RET
+
 J4C90:	LD	A,(D66AA)
-        OR	A
-        JP	NZ,J4C09
-        CALL	C4DEB
+        OR	A                       ; literal mode ?
+        JP	NZ,J4C09                ; yep, comterm main loop
+        CALL	C4DEB                   ; show cursor in COMTERM
         LD	A,0FFH
-        LD	(D66A9),A
-J4C9F:	CALL	C552A
+        LD	(D66A9),A               ; progress character shown
+
+; intel hex file transfer main loop
+
+J4C9F:	CALL	C552A                   ; get byte from receive buffer
         EI
-        JP	C,J4C60
-        CP	3AH	; ":"
-        JR	NZ,J4C9F
-        CALL	C4D6D
-        JP	C,J4D23
-        OR	A
-        JR	Z,J4CFA
-        LD	B,A
-        LD	E,A
-        CALL	C4D62
-        JP	C,J4D23
-        CALL	C4D6D
-        JP	C,J4D23
+        JP	C,J4C60                 ; break detected, quit comterm
+        CP	":"                     ; starts with line indicator ?
+        JR	NZ,J4C9F                ; nope, intel hex file transfer main loop
+        CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JP	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
+        OR	A                       ; number of bytes = 0 ?
+        JR	Z,J4CFA                 ; yep, handle start address
+        LD	B,A                     ; byte counter = number of bytes
+        LD	E,A                     ; checksum = 0
+        CALL	C4D62                   ; receive hexadecimal word in ASCII (address)
+        JP	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
+        CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JP	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
         ADD	A,L
         ADD	A,H
         ADD	A,E
-        LD	E,A
-J4CC5:	CALL	C4D6D
-        JR	C,J4D23
+        LD	E,A                     ; update checksum
+J4CC5:	CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JR	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
         LD	(HL),A
         ADD	A,E
-        LD	E,A
+        LD	E,A                     ; update checksum
         INC	HL
-        DJNZ	J4CC5
-        CALL	C4D6D
-        JR	C,J4D23
-        ADD	A,E
-        JR	NZ,J4D23
-        LD	A,47H	; "G"
-        CALL	C4DCF
+        DJNZ	J4CC5                   ; next byte
+        CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JR	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
+        ADD	A,E                     ; complement of checksum ?
+        JR	NZ,J4D23                ; nope, bad checksum, transmit bad and return to intel hex file main loop
+        LD	A,"G"                   ; good
+        CALL	C4DCF                   ; transmit byte
         LD	A,(D66A9)
-        OR	A
-        JR	Z,J4CEE
+        OR	A                       ; progress character not shown ?
+        JR	Z,J4CEE                 ; yep, remove progress character
         INC	A
-        LD	(D66A9),A
-        LD	A,2AH	; "*"
-        CALL	C48AD
-        JR	J4CF7
+        LD	(D66A9),A               ; progress character shown
+        LD	A,"*"                   ; character = progress character
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
+        JR	J4CF7                   ; intel hex file transfer main loop
+
 J4CEE:	DEC	A
-        LD	(D66A9),A
-        LD	A,7FH
-        CALL	C48AD
-J4CF7:	JP	J4C9F
-J4CFA:	CALL	C4D62
-        JR	C,J4D23
+        LD	(D66A9),A               ; progress character not shown
+        LD	A,7FH                   ; character = DEL
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
+J4CF7:	JP	J4C9F                   ; intel hex file transfer main loop
+
+J4CFA:	CALL	C4D62                   ; receive hexadecimal word in ASCII
+        JR	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
         LD	A,H
-        OR	L
-        JR	NZ,J4D2B
-        CALL	C4D6D
-        JR	C,J4D23
-        CP	01H	; 1 
-        JR	NZ,J4D23
-        CALL	C4D6D
-        JR	C,J4D23
-        CP	0FFH
-        JR	NZ,J4D23
-J4D15:	LD	A,47H	; "G"
-        CALL	C4DCF
-        CALL	C4DF4
-        CALL	C4DDC
-        JP	J4C09
-J4D23:	LD	A,42H	; "B"
-        CALL	C4DCF
-        JP	J4C9F
-J4D2B:	CALL	C4D6D
-        JR	C,J4D23
-        CP	01H	; 1 
-        JR	NZ,J4D23
+        OR	L                       ; start address = 0 ?
+        JR	NZ,J4D2B                ; nope, start intel hex file
+        CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JR	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
+        CP	1                       ; type = end of file ?
+        JR	NZ,J4D23                ; nope, transmit bad and return to intel hex file main loop
+        CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JR	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
+        CP	0FFH                    ; correct checksum ?
+        JR	NZ,J4D23                ; nope, transmit bad and return to intel hex file main loop
+J4D15:	LD	A,"G"                   ; good
+        CALL	C4DCF                   ; transmit byte
+        CALL	C4DF4                   ; CR/LF to screen (with literal and printer echo)
+        CALL	C4DDC                   ; hide cursor in COMTERM
+        JP	J4C09                   ; comterm main loop
+
+J4D23:	LD	A,"B"                   ; bad
+        CALL	C4DCF                   ; transmit byte
+        JP	J4C9F                   ; intel hex file transfer main loop
+
+; start intel hex file
+
+J4D2B:	CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JR	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
+        CP	1                       ; type = end of file ?
+        JR	NZ,J4D23                ; nope, transmit bad and return to intel hex file main loop
         ADD	A,L
         ADD	A,H
-        LD	E,A
-        CALL	C4D6D
-        JR	C,J4D23
-        ADD	A,E
-        JR	NZ,J4D23
-        CALL	C552A
+        LD	E,A                     ; update checksum
+        CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        JR	C,J4D23                 ; nope, transmit bad and return to intel hex file main loop
+        ADD	A,E                     ; complement to checksum ?
+        JR	NZ,J4D23                ; nope, transmit bad and return to intel hex file main loop
+        CALL	C552A                   ; get byte from receive buffer
         EI
-        JP	C,J4C60
-        CP	0AH	; 10 
-        JR	NZ,J4D15
-        LD	A,47H	; "G"
-        CALL	C4DCF
-        CALL	C4DF4
+        JP	C,J4C60                 ; break detected, quit comterm
+        CP	0AH                     ; LF ?
+        JR	NZ,J4D15                ; nope, transmit good and start comterm head loop
+        LD	A,"G"                   ; good
+        CALL	C4DCF                   ; transmit byte
+        CALL	C4DF4                   ; CR/LF to screen (with literal and printer echo)
         PUSH	IX
-        PUSH	HL
+        PUSH	HL                      ; store start address
         LD	HL,I4D5A
-        EX	(SP),HL
-        JP	(HL)
-I4D5A:	POP	IX
-        CALL	C4DDC
-        JP	J4C09
+        EX	(SP),HL                 ; store return address, restore start address
+        JP	(HL)                    ; start
 
-;	  Subroutine __________________________
+I4D5A:	POP	IX
+        CALL	C4DDC                   ; hide cursor in COMTERM
+        JP	J4C09                   ; comterm main loop
+
+;	  Subroutine receive hexadecimal word in ASCII
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C4D62:	CALL	C4D6D
-        RET	C
+C4D62:	CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        RET	C                       ; nope, quit
         LD	H,A
-        CALL	C4D6D
-        RET	C
+        CALL	C4D6D                   ; receive hexadecimal byte in ASCII
+        RET	C                       ; nope, quit
         LD	L,A
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine receive hexadecimal byte in ASCII
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4D6D:	PUSH	BC
-        CALL	C552A
-        JR	C,J4D88
-        CALL	C4D8A
-        JR	C,J4D88
+        CALL	C552A                   ; get byte from receive buffer
+        JR	C,J4D88                 ; break detected,
+        CALL	C4D8A                   ; is hexadecimal digit ?
+        JR	C,J4D88                 ; nope, quit
         ADD	A,A
         ADD	A,A
         ADD	A,A
-        ADD	A,A
+        ADD	A,A                     ; * 16
         LD	B,A
-        CALL	C552A
-        JR	C,J4D88
-        CALL	C4D8A
-        JR	C,J4D88
+        CALL	C552A                   ; get byte from receive buffer
+        JR	C,J4D88                 ; break detected, quit
+        CALL	C4D8A                   ; is hexadecimal digit ?
+        JR	C,J4D88                 ; nope, quit
         ADD	A,B
 J4D88:	POP	BC
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine is hexadecimal digit ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C4D8A:	CALL	C5229
-        SUB	30H	; "0"
-        RET	C
-        CP	0AH	; 10 
-        JR	C,J4D9D
-        SUB	11H	; 17 
-        RET	C
-        CP	06H	; 6 
+C4D8A:	CALL	C5229                   ; to upper
+        SUB	"0"                     ; valid hexadecimal character ?
+        RET	C                       ; nope, quit with error
+        CP	9+1                     ; valid hexadecimal character ?
+        JR	C,J4D9D                 ; yep, quit with no error
+        SUB	"A"-"0"                 ; valid hexadecimal character ?
+        RET	C                       ; nope, quit with error
+        CP	"F"-"A"+1               ; valid hexadecimal character ?
         CCF
-        RET	C
-        ADD	A,0AH	; 10 
+        RET	C                       ; nope, quit with error
+        ADD	A,10                    ; adjust
 J4D9D:	OR	A
         RET
 
 J4D9F:	CALL	CHGET
         EI
-        SUB	06H	; 6 
-        JR	Z,J4DB2
-        DEC	A
-        JR	Z,J4DB7
-        DEC	A
-        JR	NZ,J4DBD
-        LD	HL,D66AC
+        SUB	6                       ; F6 ?
+        JR	Z,J4DB2                 ; yep,
+        DEC	A                       ; F7 ?
+        JR	Z,J4DB7                 ; yep,
+        DEC	A                       ; F8 ?
+        JR	NZ,J4DBD                ; nope, comterm main loop
+        LD	HL,D66AC                ; printer echo
+        JR	J4DBA                   ; flip
+
+J4DB2:	LD	HL,D66AA                ; literal mode
         JR	J4DBA
-J4DB2:	LD	HL,D66AA
-        JR	J4DBA
-J4DB7:	LD	HL,D66AB
+
+J4DB7:	LD	HL,D66AB                ; duplex mode
 J4DBA:	LD	A,(HL)
         CPL
         LD	(HL),A
-J4DBD:	JP	J4C09
-I4DC0:	AND	B
-        LD	B,00H
-        LD	L,H
-        LD	L,C
-        AND	B
-        RLCA
-        NOP
-        LD	L,B
-        LD	H,(HL)
-        AND	B
-        EX	AF,AF'
-        NOP
-        LD	(HL),B
-        LD	H,L
+J4DBD:	JP	J4C09                   ; comterm main loop
 
-;	  Subroutine __________________________
+; comterm function key definition F6-F8
+
+I4DC0:  DEFB    0A0H,006H,000H,06CH,069H
+        DEFB    0A0H,007H,000H,068H,066H
+        DEFB    0A0H,008H,000H,070H,065H
+
+;	  Subroutine transmit byte
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C4DCF:	CALL	C56E7
+C4DCF:	CALL	C56E7                   ; RS232.SNDCHR
         EI
         RET
 
@@ -2268,104 +2366,105 @@ C4DCF:	CALL	C56E7
 ;	     Outputs ________________________
 
 C4DD4:	LD	DE,100
-        CALL	C5903
+        CALL	C5903                   ; RS232.SNDBRK
         EI
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine hide cursor in COMTERM
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4DDC:	LD	A,1BH
-        CALL	C48AD
-        LD	A,79H	; "y"
-J4DE3:	CALL	C48AD
-        LD	A,35H	; "5"
-J4DE8:	JP	C48AD
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
+        LD	A,"y"
+J4DE3:	CALL	C48AD                   ; character to screen (with literal and printer echo)
+        LD	A,"5"
+J4DE8:	JP	C48AD                   ; character to screen (with literal and printer echo)
 
-;	  Subroutine __________________________
+;	  Subroutine show cursor in COMTERM
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4DEB:	LD	A,1BH
-        CALL	C48AD
-        LD	A,78H	; "x"
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
+        LD	A,"x"
         JR	J4DE3
 
-;	  Subroutine __________________________
+;	  Subroutine CR/LF to screen (with literal and printer echo)
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C4DF4:	LD	A,0DH	; 13 
-        CALL	C48AD
-        LD	A,0AH	; 10 
-        JR	J4DE8
+C4DF4:	LD	A,0DH
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
+        LD	A,0AH
+        JR	J4DE8                   ; character to screen (with literal and printer echo)
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4DFD:	LD	A,(INTFLG)
-        OR	A
-        RET	Z
+        OR	A                       ; STOP / CTRL-STOP pressed ?
+        RET	Z                       ; nope, quit
         XOR	A
-        LD	(INTFLG),A
+        LD	(INTFLG),A              ; clear STOP / CTRL-STOP pressed flag
         INC	A
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine CALL COMHELP
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C4E08:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
-        LD	A,D
-        OR	A
-        JR	Z,J4E1E
-        CP	3AH	; ":"
-        JR	Z,J4E1E
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
+        LD	A,D                     ; seperator
+        OR	A                       ; end of BASIC line ?
+        JR	Z,J4E1E                 ; yep,
+        CP	":"                     ; end of BASIC statement ?
+        JR	Z,J4E1E                 ; yep,
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
 J4E1E:	XOR	A
-        LD	(D66AA),A
-        LD	(D66AC),A
-        LD	(D66AB),A
-        PUSH	HL
-        CALL	C4DF4
+        LD	(D66AA),A               ; literal mode = off
+        LD	(D66AC),A               ; printer echo = off
+        LD	(D66AB),A               ; duplex mode = full
+        PUSH	HL                      ; store BASIC pointer
+        CALL	C4DF4                   ; CR/LF to screen (with literal and printer echo)
         LD	HL,I4E65
 J4E2F:	LD	A,(HL)
         INC	HL
-        INC	A
-        JR	Z,J4E62
+        INC	A                       ; end of string ?
+        JR	Z,J4E62                 ; yep, quit
         DEC	A
         JR	Z,J4E44
-        CALL	C48AD
+        CALL	C48AD                   ; character to screen (with literal and printer echo)
         LD	A,(INTFLG)
-        OR	A
-        JR	Z,J4E2F
-        CP	03H	; 3 
-        JR	Z,J4E62
+        OR	A                       ; STOP / CTRL-STOP pressed ?
+        JR	Z,J4E2F                 ; nope, next character
+        CP	3                       ; CTRL-STOP pressed ?
+        JR	Z,J4E62                 ; yep, quit
 J4E44:	PUSH	HL
         LD	HL,INTFLG
-        LD	(HL),00H
+        LD	(HL),0                  ; clear STOP / CTRL-STOP pressed flag
         CALL	C4DDC
 J4E4D:	EI
         LD	A,(HL)
-        OR	A
-        JR	Z,J4E4D
-        PUSH	AF
-        CALL	C4DEB
-        POP	AF
+        OR	A                       ; STOP / CTRL-STOP pressed ?
+        JR	Z,J4E4D                 ; nope, wait
+        PUSH	AF                      ; store STOP / CTRL-STOP pressed
+        CALL	C4DEB                   ; show cursor in COMTERM
+        POP	AF                      ; restore STOP / CTRL-STOP pressed
         POP	HL
-        CP	03H	; 3 
-        JR	Z,J4E62
+        CP	3                       ; CTRL-STOP pressed ?
+        JR	Z,J4E62                 ; yep, quit
         XOR	A
-        LD	(INTFLG),A
-        JR	J4E2F
-J4E62:	POP	HL
-        OR	A
+        LD	(INTFLG),A              ; clear STOP / CTRL-STOP pressed flag
+        JR	J4E2F                   ; next character
+
+J4E62:	POP	HL                      ; restore BASIC pointer
+        OR	A                       ; statement handled
         RET
 
 I4E65:	DEFB    "Initialize statement options",13,10
@@ -2394,22 +2493,22 @@ I4E65:	DEFB    "Initialize statement options",13,10
 ;	     Outputs ________________________
 
 C5001:	EI
-J5002:	CALL	C53C7
-J5005:	CALL	C5161
-        CALL	C51E6
-        CALL	C48E8
-        INC	L
-J500F:	CALL	C48E8
-        ADC	A,L
+	CALL	C53C7                   ; update msx serial 2.0 channel table
+	CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ','
+	CALL	C48E8                   ; check for BASIC character
+        DEFB    8DH                     ; GOSUB token
         LD	IX,LINGET
         CALL	C494A
-J501A:	PUSH	HL
+	PUSH	HL
         LD	A,E
         OR	D
         JR	Z,J502B
         LD	IX,FNDLIN
-J5023:	CALL	C494A
-        JP	NC,J4859
+	CALL	C494A
+        JP	NC,J4859                ; undefined line number error
         LD	E,C
         LD	D,B
 J502B:	POP	HL
@@ -2417,19 +2516,19 @@ J502B:	POP	HL
         DEC	HL
         CALL	C48F0
         JR	Z,J5037
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
 J5037:	POP	DE
         PUSH	HL
         DI
-        LD	A,(D6687)
-        CALL	C5141
-        JP	C,J4865
+        LD	A,(D6687)               ; current channel
+        CALL	C5141                   ; get pointer to trap entry
+        JP	C,J4865                 ; error, illegal function call error
         INC	HL
         LD	(HL),E
         INC	HL
-        LD	(HL),D
-        CALL	C4297
+        LD	(HL),D                  ; update BASIC line of trap handler
+        CALL	C4297                   ; enable new statement handler
         EI
         POP	HL
         OR	A
@@ -2440,14 +2539,14 @@ J5037:	POP	DE
 ;	     Outputs ________________________
 
 C504E:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
         DEC	HL
         CALL	C48F0
         JR	Z,J5062
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
 J5062:	LD	IX,OFFTRP
         JR	J50CF
 
@@ -2456,14 +2555,14 @@ J5062:	LD	IX,OFFTRP
 ;	     Outputs ________________________
 
 C5068:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
         DEC	HL
         CALL	C48F0
         JR	Z,J507C
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
 J507C:	LD	IX,ONTRP
         JR	J509A
 
@@ -2472,47 +2571,47 @@ J507C:	LD	IX,ONTRP
 ;	     Outputs ________________________
 
 C5082:	EI
-        CALL	C53C7
-        CALL	C5161
-        CALL	C51E6
+        CALL	C53C7                   ; update msx serial 2.0 channel table
+        CALL	C5161                   ; evaluate COM identifier and check if handled by this interface
+        CALL	C51E6                   ; check for empty or no string
         DEC	HL
         CALL	C48F0
         JR	Z,J5096
-        CALL	C48E8
-        ADD	HL,HL
+        CALL	C48E8                   ; check for BASIC character
+        DEFB    ')'
 J5096:	LD	IX,STPTRP
 J509A:	PUSH	HL
         DI
-        LD	A,(D6687)
-        CALL	C5141
-        JP	C,J4865
+        LD	A,(D6687)               ; current channel
+        CALL	C5141                   ; get pointer to trap entry
+        JP	C,J4865                 ; error, illegal function call error
         LD	A,(HL)
-        AND	01H	; 1 
+        AND	01H
         JR	NZ,J50CD
         PUSH	IX
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        CALL	C42FA
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C42FA                   ; clear receive buffer
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	IX
 J50CD:	EI
         POP	HL
 J50CF:	PUSH	HL
         DI
-        LD	A,(D6687)
-        CALL	C5141
-        JP	C,J4865
+        LD	A,(D6687)               ; current channel
+        CALL	C5141                   ; get pointer to trap entry
+        JP	C,J4865                 ; error, illegal function call error
         CALL	C494A
         CALL	C4297
         EI
@@ -2520,102 +2619,102 @@ J50CF:	PUSH	HL
         OR	A
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine new statement handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 I50E4:	EI
-        LD	A,(D661E)
-        INC	A
-        JP	Z,X669E
+        LD	A,(D661E+0)
+        INC	A		        ; msx serial 2.0 channel table empty ?
+        JP	Z,X669E                 ; yep, chain to other new statement handlers
         PUSH	BC
         PUSH	DE
         PUSH	HL
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
-        CALL	C53A8
-        PUSH	AF
-        LD	A,(D6691)
-        LD	D,A
-        LD	E,00H
-J5101:	LD	A,D
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        LD	A,(D6691)               ; msx serial channel number of this serial interface
+        LD	D,A                     ; current msx serial channel number
+        LD	E,0
+J5101:	LD	A,D                     ; current msx serial channel number
         LD	HL,I664B
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
-        OR	A
-        JR	Z,J5116
-        LD	A,D
-        CALL	C544A
-        CALL	C551A
-        LD	A,D
-        CALL	NZ,C512B
-J5116:	INC	D
-        INC	E
-        LD	A,(D6690)
-        CP	E
-        JR	NZ,J5101
-        CALL	C549F
-        LD	SP,(D6678)
+        LD	A,(HL)                  ; file mode of channel
+        OR	A                       ; channel open ?
+        JR	Z,J5116                 ; nope, skip
+        LD	A,D                     ; current msx serial channel number
+        CALL	C544A                   ; select serial interface in slot 2 and select channel
+        CALL	C551A                   ; get number of bytes in receive buffer (with backup)
+        LD	A,D                     ; current msx serial channel number
+        CALL	NZ,C512B                ; receive buffer not empty,
+J5116:	INC	D                       ; next msx serial channel number
+        INC	E                       ; next channel
+        LD	A,(D6690)               ; number of channels handled by this interface
+        CP	E                       ; finished all channels of this interface ?
+        JR	NZ,J5101                ; nope, next
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	HL
         POP	DE
         POP	BC
-        JP	X669E
+        JP	X669E                   ; chain to other new statement handlers
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C512B:	CALL	C5141
-        RET	C
+C512B:	CALL	C5141                   ; get pointer to trap entry
+        RET	C                       ; error, quit
         LD	A,(HL)
-        AND	01H	; 1 
+        AND	01H
         RET	Z
         LD	A,(HL)
-        OR	04H	; 4 
+        OR	04H
         CP	(HL)
         RET	Z
-        CP	05H	; 5 
+        CP	05H
         RET	NZ
         LD	(HL),A
         LD	HL,ONGSBF
         INC	(HL)
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine get pointer to trap entry
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5141:	CALL	C5153
-        RET	C
+C5141:	CALL	C5153                   ; valid trap number ?
+        RET	C                       ; nope, quit with error
         PUSH	BC
         LD	C,A
         ADD	A,A
-        ADD	A,C
+        ADD	A,C                     ; *3
         LD	C,A
-        LD	B,00H
+        LD	B,0
         LD	HL,TRPTBL+18*3
         ADD	HL,BC
         POP	BC
-        OR	A
+        OR	A                       ; no error
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine valid trap number ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5153:	PUSH	HL
-        LD	HL,D6691
+        LD	HL,D6691                ; msx serial channel number of this serial interface
         SUB	(HL)
         LD	HL,D6692
         ADD	A,(HL)
-        CP	06H	; 6 
+        CP	6
         CCF
         POP	HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine evaluate COM identifier and check if handled by this interface
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2627,19 +2726,19 @@ J5168:	XOR	A
         LD	BC,-1
         PUSH	HL
         JR	J51AD
-J516F:	CP	28H	; "("
+J516F:	CP	"("
         JP	Z,J517A
-        CP	2CH	; ","
+        CP	","
         JR	Z,J5168
         JR	J5182
 J517A:	CALL	C48F0
         LD	D,A
-        CP	2CH	; ","
+        CP	","
         JR	Z,J5168
 J5182:	CALL	C4902
         PUSH	HL
         CALL	C4932
-        LD	C,00H
+        LD	C,0
         LD	B,(HL)
         INC	HL
         LD	A,(HL)
@@ -2651,16 +2750,16 @@ J5182:	CALL	C4902
         JR	Z,J51AD
         INC	HL
         LD	A,(HL)
-        CP	3AH	; ":"
+        CP	":"
         JR	Z,J519F
         DEC	HL
         XOR	A
         JR	J51AD
 J519F:	DEC	HL
         LD	A,(HL)
-        SUB	30H	; "0"
+        SUB	"0"
         JR	C,J51C4
-        CP	0AH	; 10 
+        CP	9+1
         JR	NC,J51C4
         INC	HL
         INC	HL
@@ -2676,13 +2775,14 @@ J51AD:	LD	E,A
         CALL	C48F0
         LD	D,A
         PUSH	BC
-        CALL	C51C7
+        CALL	C51C7                   ; RS232.SETCHN
         POP	BC
         RET	NC
 J51BE:	POP	HL
         LD	HL,(D6685)
         SCF
         RET
+
 J51C4:	POP	HL
         JR	J51BE
 
@@ -2691,15 +2791,15 @@ J51C4:	POP	HL
 ;	     Outputs ________________________
 
 C51C7:	PUSH	DE
-        CALL	C53C7
+        CALL	C53C7                   ; update msx serial 2.0 channel table
         POP	DE
         LD	A,(D66EB)
         CP	E
         SCF
         RET	Z
-        LD	A,(D6690)
+        LD	A,(D6690)               ; number of channels handled by this interface
         LD	C,A
-        LD	A,(D6691)
+        LD	A,(D6691)               ; msx serial channel number of this serial interface
         LD	B,A
         ADD	A,C
         LD	C,A
@@ -2709,21 +2809,21 @@ C51C7:	PUSH	DE
         CP	C
         CCF
         RET	C
-        LD	(D6687),A
+        LD	(D6687),A               ; update current channel
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine check for empty or no string
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C51E6:	LD	A,B
-        OR	C
-        RET	Z
+        OR	C                       ; empty string ?
+        RET	Z                       ; yep, quit
         LD	A,B
         AND	C
-        INC	A
-        RET	Z
-        JP	J4865
+        INC	A                       ; no string ?
+        RET	Z                       ; yep, quit
+        JP	J4865                   ; illegal function call error
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -2732,147 +2832,156 @@ C51E6:	LD	A,B
 C51F0:	PUSH	HL
         LD	HL,VALTYP
         LD	A,(HL)
-        CP	02H	; 2 
+        CP	2
         JR	Z,J521E
-        CP	04H	; 4 
+        CP	4
         JR	Z,J520E
-        CP	08H	; 8 
-        JP	NZ,J486B
-        LD	(HL),02H	; 2 
+        CP	8
+        JP	NZ,J486B                ; nope, type mismatch error
+        LD	(HL),2
         PUSH	DE
-        LD	A,08H	; 8 
+        LD	A,8
         CALL	C493E
-        LD	C,08H	; 8 
+        LD	C,8
         JR	J5218
-J520E:	LD	(HL),02H	; 2 
+
+J520E:	LD	(HL),2
         PUSH	DE
-        LD	A,04H	; 4 
+        LD	A,4
         CALL	C493E
-        LD	C,04H	; 4 
+        LD	C,4
 J5218:	POP	DE
         LD	HL,DAC+0
         JR	J5223
+
 J521E:	LD	HL,DAC+2
-        LD	C,02H	; 2 
-J5223:	LD	B,00H
+        LD	C,2
+J5223:	LD	B,0
         LDIR
         POP	HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine to upper
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5229:	CP	61H	; "a"
+C5229:	CP	"a"
         RET	C
-        CP	7BH	; "{"
+        CP	"z"+1
         RET	NC
-        SUB	20H	; " "
+        SUB	20H
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine initialize RS232 channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5232:	LD	A,(IY)
-        SUB	35H	; "5"
-        CP	04H	; 4 
+C5232:	LD	A,(IY+0)
+        SUB	"5"
+        CP	3+1
         JR	NC,J5253
         LD	B,A
         LD	D,A
         CALL	C530A
         LD	A,(IY+1)
-        CP	45H	; "E"
+        CP	"E"
         JR	Z,J5255
-        CP	4FH	; "O"
+        CP	"O"
         JR	Z,J5257
-        CP	49H	; "I"
+        CP	"I"
         JR	Z,J525B
-        CP	4EH	; "N"
+        CP	"N"
         JR	Z,J5262
 J5253:	SCF
         RET
+
 J5255:	SET	3,B
 J5257:	SET	2,B
         JR	J5262
+
 J525B:	LD	A,B
-        CP	03H	; 3 
+        CP	2+1
         JP	Z,J5253
         INC	B
 J5262:	RLC	B
         RLC	B
         LD	A,(IY+2)
-        SUB	31H	; "1"
-        CP	03H	; 3 
+        SUB	"1"
+        CP	2+1
         JP	NC,J5253
         INC	A
         RRCA
         RRCA
         OR	B
         LD	B,A
-        LD	C,00H
+        LD	C,0
         LD	A,(IY+3)
-        CP	58H	; "X"
+        CP	"X"
         JR	NZ,J5282
         SET	0,C
         JR	J5287
-J5282:	CP	4EH	; "N"
+
+J5282:	CP	"N"
         JP	NZ,J5253
 J5287:	LD	A,(IY+4)
-        CP	48H	; "H"
+        CP	"H"
         JR	NZ,J5292
         SET	1,C
         JR	J5297
-J5292:	CP	4EH	; "N"
+
+J5292:	CP	"N"
         JP	NZ,J5253
 J5297:	LD	A,(IY+5)
-        CP	41H	; "A"
+        CP	"A"
         JR	NZ,J52A2
         SET	3,C
         JR	J52A7
-J52A2:	CP	4EH	; "N"
+
+J52A2:	CP	"N"
         JP	NZ,J5253
 J52A7:	LD	A,(IY+6)
-        CP	41H	; "A"
+        CP	"A"
         JR	NZ,J52B2
         SET	2,C
         JR	J52B7
-J52B2:	CP	4EH	; "N"
+
+J52B2:	CP	"N"
         JP	NZ,J5253
 J52B7:	LD	A,(IY+7)
-        CP	53H	; "S"
+        CP	"S"
         JR	NZ,J52C8
         LD	A,D
-        CP	02H	; 2 
+        CP	2
         JP	NZ,J5253
         SET	4,C
         JR	J52CD
-J52C8:	CP	4EH	; "N"
+
+J52C8:	CP	"N"
         JP	NZ,J5253
 J52CD:	LD	A,C
-        LD	(IX+10),A
-        LD	A,02H	; 2 
+        LD	(IX+10),A               ; update protocol flags
+        LD	A,2
         OR	B
-        LD	(IX+13),A
+        LD	(IX+13),A               ; update i8251 mode byte
         PUSH	HL
-        LD	HL,(D668B)
-        CALL	C58DD
+        LD	HL,(D668B)              ; memory mapped address
+        CALL	C58DD                   ; initialize i8251
         LD	E,(IY+8)
-        LD	D,(IY+9)
-        CALL	C531E
-        JR	C,J5308
-        LD	C,00H
-        CALL	C5A36
+        LD	D,(IY+9)		; receiver baudrate
+        CALL	C531E                   ; convert baudrate to counter value
+        JR	C,J5308                 ; error, quit with error
+        LD	C,0                     ; counter = 0
+        CALL	C5A36                   ; initialize i8253 counter
         LD	E,(IY+10)
-        LD	D,(IY+11)
-        CALL	C531E
-        JR	C,J5308
-        LD	C,01H	; 1 
-        CALL	C5A36
+        LD	D,(IY+11)		; transmitter baudrate
+        CALL	C531E                   ; convert baudrate to counter value
+        JR	C,J5308                 ; error, quit with error
+        LD	C,1                     ; counter = 1
+        CALL	C5A36                   ; initialize i8253 counter
         LD	A,(IY+12)
-        LD	(IX+4),A
-        CALL	C59A9
-        OR	A
+        LD	(IX+4),A                ; update time out value
+        CALL	C59A9                   ; enable DTR
+        OR	A                       ; no error
 J5308:	POP	HL
         RET
 
@@ -2882,8 +2991,8 @@ J5308:	POP	HL
 
 C530A:	PUSH	AF
         PUSH	BC
-        XOR	03H	; 3 
-        LD	C,0FFH
+        XOR	03H
+        LD	C,-1
         JR	Z,J5317
         LD	B,A
 J5313:	SRL	C
@@ -2894,7 +3003,7 @@ J5317:	LD	A,C
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine convert baudrate to counter value
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2952,7 +3061,7 @@ I534F:	DEFW       50,00900h
         DEFW    19200,00006h
         DEFW    0
 
-;	  Subroutine __________________________
+;	  Subroutine get slot id on page 1
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2963,7 +3072,7 @@ C5389:	PUSH	BC
         RRCA
         AND	03H	; 3 
         LD	C,A
-        LD	B,00H
+        LD	B,0
         LD	HL,EXPTBL
         ADD	HL,BC
         LD	A,(HL)
@@ -2975,13 +3084,13 @@ J5399:	AND	80H
         INC	HL
         INC	HL
         LD	A,(HL)
-        AND	0CH	; 12 
+        AND	0CH
         OR	C
         POP	HL
         POP	BC
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine get slot id on page 2
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -2990,9 +3099,9 @@ C53A8:	IN	A,(0A8H)
         RRCA
         RRCA
         RRCA
-        AND	03H	; 3 
+        AND	03H
         LD	C,A
-        LD	B,00H
+        LD	B,0
         LD	HL,EXPTBL
         ADD	HL,BC
         LD	A,(HL)
@@ -3010,243 +3119,248 @@ C53A8:	IN	A,(0A8H)
         OR	C
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine update msx serial 2.0 channel table
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C53C7:	PUSH	HL
-        LD	A,(D661E)
-        INC	A
-        JR	Z,J53E0
-        LD	HL,I6600-2
+        LD	A,(D661E+0)
+        INC	A		        ; msx serial 2.0 channel table empty ?
+        JR	Z,J53E0                 ; yep, rebuild msx serial 2.0 channel table
+        LD	HL,I6600-2              ; msx serial 2.0 interface table
 J53D1:	INC	HL
         INC	HL
         LD	A,(HL)
-        OR	A
-        JR	NZ,J53D1
+        OR	A                       ; end of table ?
+        JR	NZ,J53D1                ; nope, next
         LD	DE,(D6680)
-        SBC	HL,DE
+        SBC	HL,DE                   ; end of msx serial 2.0 interface table changed ?
         POP	HL
-        RET	Z
+        RET	Z                       ; nope, quit
         PUSH	HL
-J53E0:	LD	(D6690),A
-        LD	HL,I6600
-        LD	DE,D661E
+J53E0:	LD	(D6690),A               ; number of channels handled by this interface = 0
+        LD	HL,I6600                ; msx serial 2.0 interface table
+        LD	DE,D661E                ; msx serial 2.0 channel table
 J53E9:	LD	A,(HL)
-        OR	A
-        JR	Z,J5436
-        CP	0FFH
-        JR	NZ,J5405
+        OR	A                       ; end of table ?
+        JR	Z,J5436                 ; yep,
+        CP	0FFH                    ; special entry ?
+        JR	NZ,J5405                ; nope,
         LD	(DE),A
         INC	DE
         LD	(DE),A
         INC	DE
         LD	(DE),A
-        INC	DE
+        INC	DE                      ; create channel special entry
         INC	HL
-        INC	HL
-        LD	A,(D6690)
-        LD	(D66EB),A
+        INC	HL                      ; next interface entry
+        LD	A,(D6690)               ; number of channels handled by this interface
+        LD	(D66EB),A               ; update channel of msx serial 1.0 interface
         INC	A
-        LD	(D6690),A
-        JR	J53E9
-J5405:	AND	03H	; 3 
+        LD	(D6690),A               ; update number of channels handled by this interface
+        JR	J53E9                   ; next entry
+
+J5405:	AND	03H                     ; primairy slot
         ADD	A,A
         ADD	A,A
         ADD	A,A
+        ADD	A,A                     ; to b5-b4
+        LD	B,A                     ; store primairy slot OR mask
+        LD	A,(HL)                  ; slot id
+        AND	8CH                     ; slot expanded + secundairy slot
+        JP	P,J5415                 ; slot not expanded,
         ADD	A,A
-        LD	B,A
-        LD	A,(HL)
-        AND	8CH
-        JP	P,J5415
-        ADD	A,A
-        ADD	A,A
-        DEFB	0DAH
+        ADD	A,A                     ; secundairy slot to b5-b4
+        DEFB	0DAH                    ; JP C,xxxx: trick to skip next instruction
+
 J5415:	LD	A,0FFH
-        LD	C,A
+        LD	C,A                     ; store secundairy slot OR mask
         INC	HL
-        LD	A,(HL)
+        LD	A,(HL)                  ; channel counter = number of channels of serial interface
         EX	DE,HL
-J541B:	LD	(HL),B
+J541B:	LD	(HL),B                  ; store primairy slot OR mask
         INC	HL
-        LD	(HL),C
+        LD	(HL),C                  ; store secundairy slot OR mask
         INC	HL
         EX	DE,HL
-        PUSH	AF
-        SUB	(HL)
+        PUSH	AF                      ; store channel counter
+        SUB	(HL)                    ; channel counter - number of channels of serial interface
 
 ; BUGFIX
 
         NEG
 ;
 
-        LD	(DE),A
+        LD	(DE),A                  ; update channel id
         INC	DE
-        LD	A,(D6690)
+        LD	A,(D6690)               ; number of channels handled by this interface
         INC	A
-        LD	(D6690),A
-        POP	AF
+        LD	(D6690),A               ; update number of channels handled by this interface
+        POP	AF                      ; restore channel counter
         EX	DE,HL
-        DEC	A
-        JR	NZ,J541B
+        DEC	A                       ; finished all channels ?
+        JR	NZ,J541B                ; nope, next
         EX	DE,HL
         INC	HL
-        JR	J53E9
+        JR	J53E9                   ; next entry
+
 J5436:	DEC	A
-        LD	(DE),A
-        LD	(D6680),HL
+        LD	(DE),A                  ; end marker
+        LD	(D6680),HL              ; store pointer to end of msx serial 2.0 interface table
         LD	HL,D6690
-        LD	A,(HL)
-        CP	05H	; 5 
-        JR	C,J5445
-        LD	(HL),04H	; 4 
+        LD	A,(HL)                  ; number of channels handled by this interface
+        CP	4+1                     ; > 4 ?
+        JR	C,J5445                 ; nope, quit
+        LD	(HL),4                  ; update number of channels handled by this interface
 J5445:	POP	HL
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine select serial interface in slot 2 and select current channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5447:	LD	A,(D6687)
+C5447:	LD	A,(D6687)               ; current channel
 
-;	  Subroutine __________________________
+;	  Subroutine select serial interface in slot 2 and select channel
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C544A:	DI
         PUSH	DE
-        LD	HL,D6691
+        LD	HL,D6691                ; msx serial channel number of this serial interface
         SUB	(HL)
-        LD	HL,(D6695)
+        LD	HL,(D6695)              ; first channel interrupt values
         JR	Z,J5458
-        LD	HL,(D6697)
-J5458:	LD	(D6693),HL
-        LD	HL,D661E
+        LD	HL,(D6697)              ; other channel interrupt values
+J5458:	LD	(D6693),HL              ; update channel interrupt values
+        LD	HL,D661E                ; msx serial 2.0 channel table
         LD	C,A
         ADD	A,A
-        ADD	A,C
+        ADD	A,C                     ; *3
         ADD	A,L
         LD	L,A
-        LD	B,(HL)
+        LD	B,(HL)                  ; primairy slot OR mask
         INC	HL
-        LD	C,(HL)
+        LD	C,(HL)                  ; secundairy slot OR mask
         INC	HL
-        LD	L,(HL)
-        IN	A,(0A8H)
-        AND	0CFH
-        OR	B
-        OUT	(0A8H),A
-        BIT	7,C
-        JP	NZ,J5499
-        LD	D,A
-        AND	3FH	; "?"
-        LD	E,A
+        LD	L,(HL)                  ; channel id
+        IN	A,(0A8H)                ; read primairy slot
+        AND	0CFH                    ; clear page 2
+        OR	B                       ; update page 2
+        OUT	(0A8H),A                ; update primairy slot
+        BIT	7,C                     ; interface in a secundairy slot ?
+        JP	NZ,J5499                ; nope,
+        LD	D,A                     ; store new primairy slot
+        AND	3FH                     ; clear page 3
+        LD	E,A                     ; store
         LD	A,B
         RLCA
-        RLCA
+        RLCA                            ; page 3
         OR	E
-        OUT	(0A8H),A
-        LD	A,(DFFFF)
+        OUT	(0A8H),A                ; update primairy slot register
+        LD	A,(DFFFF)               ; read secundairy slot register
         CPL
-        AND	0CFH
-        OR	C
-        LD	(DFFFF),A
-        LD	E,A
-        LD	A,D
-        OUT	(0A8H),A
+        AND	0CFH                    ; clear page 2
+        OR	C                       ; update page 2
+        LD	(DFFFF),A               ; update secundairy slot register
+        LD	E,A                     ; store new secundairy slot register
+        LD	A,D                     ; restore new primairy slot
+        OUT	(0A8H),A                ; update primairy slot register
         LD	A,B
         RLCA
         RLCA
         RLCA
-        RLCA
-        LD	D,L
-        ADD	A,0C5H
+        RLCA                            ; primairy slot page 2 to b1-b0
+        LD	D,L                     ; store channel id
+        ADD	A,LOW SLTTBL
         LD	L,A
-        LD	H,0FCH
-        LD	(HL),E
-        LD	L,D
-J5499:	LD	A,L
-        CALL	C42BF
+        LD	H,HIGH SLTTBL
+        LD	(HL),E                  ; update SLTTBL
+        LD	L,D                     ; restore channel id
+J5499:	LD	A,L                     ; channel id
+        CALL	C42BF                   ; select channel
         POP	DE
         RET
 
-;	  Subroutine __________________________
-;	     Inputs  ________________________
+;	  Subroutine restore slot on page 2
+;	     Inputs  orginal slot id on stack
 ;	     Outputs ________________________
 
 C549F:	DI
         EXX
-        POP	HL
-        POP	BC
-        PUSH	HL
-        PUSH	AF
+        POP	HL                      ; restore return address
+        POP	BC                      ; restore slot id
+        PUSH	HL                      ; store return address
+        PUSH	AF                      ; store
         LD	A,B
-        AND	83H
-        JP	M,J54BA
+        AND	83H                     ; slot expanded + primairy slot
+        JP	M,J54BA                 ; slot expanded, handle
         ADD	A,A
         ADD	A,A
         ADD	A,A
-        ADD	A,A
-        LD	B,A
-        IN	A,(0A8H)
-        AND	0CFH
-        OR	B
-        OUT	(0A8H),A
-        POP	AF
-        EXX
-        RET
-J54BA:	LD	A,B
-        AND	03H	; 3 
-        ADD	A,0C5H
-        LD	L,A
-        LD	H,0FCH
-        LD	A,B
-        ADD	A,A
-        ADD	A,A
-        LD	E,A
-        AND	0CH	; 12 
-        ADD	A,A
-        ADD	A,A
-        LD	B,A
-        LD	A,E
-        AND	30H	; "0"
-        LD	C,A
-        LD	A,(HL)
-        AND	30H	; "0"
-        CP	C
-        JR	NZ,J54DF
-        IN	A,(0A8H)
-        AND	0CFH
-        OR	B
-        OUT	(0A8H),A
-        POP	AF
-        EXX
-        RET
-J54DF:	IN	A,(0A8H)
-        AND	0CFH
-        OR	B
-        LD	D,A
-        AND	3FH	; "?"
-        LD	E,A
-        LD	A,B
-        RLCA
-        RLCA
-        OR	E
-        OUT	(0A8H),A
-        LD	A,(DFFFF)
-        CPL
-        AND	0CFH
-        OR	C
-        LD	(DFFFF),A
-        LD	E,A
-        LD	A,D
-        OUT	(0A8H),A
-        LD	(HL),E
-        POP	AF
+        ADD	A,A                     ; to page 2
+        LD	B,A                     ; store primairy slot OR mask
+        IN	A,(0A8H)                ; read primairy slot register
+        AND	0CFH                    ; clear page 2
+        OR	B                       ; update page 2
+        OUT	(0A8H),A                ; update primairy slot register
+        POP	AF                      ; restore
         EXX
         RET
 
-;	  Subroutine __________________________
+J54BA:	LD	A,B
+        AND	03H                     ; primairy slot
+        ADD	A,LOW SLTTBL
+        LD	L,A
+        LD	H,HIGH SLTTBL
+        LD	A,B
+        ADD	A,A
+        ADD	A,A                     ; secundairy slot on page 2
+        LD	E,A                     ; store
+        AND	0CH
+        ADD	A,A
+        ADD	A,A                     ; primairy slot on page 2
+        LD	B,A
+        LD	A,E                     ; restore
+        AND	30H                     ; secundairy slot on page 2
+        LD	C,A                     ; store secundairy slot on page 2
+        LD	A,(HL)                  ; read copy of secundairy slot register
+        AND	30H                     ; page 2
+        CP	C                       ; same secundairy slot on page 2 ?
+        JR	NZ,J54DF                ; nope, switch secundairy slot and primairy slot on page 2
+        IN	A,(0A8H)                ; read primairy slot register
+        AND	0CFH                    ; clear page 2
+        OR	B                       ; update page 2
+        OUT	(0A8H),A                ; update primairy slot register
+        POP	AF                      ; restore
+        EXX
+        RET
+
+J54DF:	IN	A,(0A8H)                ; read primairy slot register
+        AND	0CFH                    ; clear page 2
+        OR	B                       ; update page 2
+        LD	D,A                     ; store new primairy slot register
+        AND	3FH                     ; clear page 3
+        LD	E,A                     ; store
+        LD	A,B
+        RLCA
+        RLCA                            ; page 3
+        OR	E
+        OUT	(0A8H),A                ; update primairy slot register
+        LD	A,(DFFFF)               ; read secundairy slot register
+        CPL
+        AND	0CFH                    ; clear page 2
+        OR	C                       ; update page 2
+        LD	(DFFFF),A               ; update secundairy slot register
+        LD	E,A                     ; store new secundairy slot register
+        LD	A,D                     ; restore new primairy slot register
+        OUT	(0A8H),A                ; update primairy slot register
+        LD	(HL),E                  ; update SLTTBL
+        POP	AF                      ; restore
+        EXX
+        RET
+
+;	  Subroutine enable i8251 interrupts
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3255,38 +3369,43 @@ C5500:	PUSH	AF
         LD	A,(D6693)
         JR	J550C
 
-;	  Subroutine __________________________
+;	  Subroutine disable i8251 interrupts
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5507:	PUSH	AF
         PUSH	HL
-        LD	A,(D6694)
-J550C:	LD	HL,(D668B)
+        LD	A,(D6694)               ; disable i8251 interrupts value
+J550C:	LD	HL,(D668B)              ; memory mapped address
         INC	HL
         LD	(HL),A
         POP	HL
         POP	AF
         RET
-I5514:	CALL	C559D
-        JP	X66A3
 
-;	  Subroutine __________________________
+;	  Subroutine interrupt handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C551A:	LD	A,(IX+5)
+I5514:	CALL	C559D                   ; rs232 interrupt handler
+        JP	X66A3                   ; chain to other KEYI handlers
+
+;	  Subroutine get number of bytes in receive buffer (with backup)
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
+C551A:	LD	A,(IX+5)                ; number of bytes in receive buffer
         PUSH	BC
         LD	B,A
         LD	A,(IX+1)
-        OR	A
-        JR	Z,J5527
-        LD	A,01H	; 1 
+        OR	A                       ; backup byte valid ?
+        JR	Z,J5527                 ; nope, no extra
+        LD	A,1                     ; 1 extra
 J5527:	ADD	A,B
         POP	BC
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine get byte from receive buffer
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3294,103 +3413,107 @@ C552A:	PUSH	HL
         PUSH	DE
         PUSH	BC
 J552D:	EI
-        DEFB	0,0
+        NOP                             ; interrupts are enabled after this instruction
+        NOP                             ; allow the interrupt to happen
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
-        PUSH	AF
-        CALL	C48A1
-        JR	C,J5595
-        LD	HL,(D668B)
-        LD	A,(IX+5)
-        OR	A
-        JR	NZ,J5566
-        CALL	C5965
-        CALL	C56A1
-        JR	C,J5595
-        JR	Z,J5595
-        CALL	C549F
-        LD	SP,(D6678)
-        JR	J552D
-J5566:	CP	03H	; 3 
-        JR	NC,J5574
-        CALL	C5965
-        CALL	C56A1
-        JR	C,J5595
-        JR	Z,J5595
-J5574:	DEC	(IX+5)
-        CALL	C567F
-        LD	C,(HL)
+        PUSH	AF                      ; store slot id
+        CALL	C48A1                   ; CTRL-STOP pressed ?
+        JR	C,J5595                 ; yep,
+        LD	HL,(D668B)              ; memory mapped address
+        LD	A,(IX+5)                ; number of bytes in receive buffer
+        OR	A                       ; receive buffer empty ?
+        JR	NZ,J5566                ; nope,
+        CALL	C5965                   ; enable RTS
+        CALL	C56A1                   ; signal resume sending
+        JR	C,J5595                 ; break detected,
+        JR	Z,J5595                 ; time out detected,
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
+        JR	J552D                   ; again
+
+J5566:	CP	3                       ; low water mark reached ?
+        JR	NC,J5574                ; nope, skip
+        CALL	C5965                   ; enable RTS
+        CALL	C56A1                   ; signal resume sending
+        JR	C,J5595                 ; break detected,
+        JR	Z,J5595                 ; time out detected,
+J5574:	DEC	(IX+5)                  ; update number of bytes in receive buffer
+        CALL	C567F                   ; calculate get pointer receive buffer current channel and increase
+        LD	C,(HL)                  ; received byte
         LD	B,80H
         INC	HL
-        LD	A,(HL)
-        LD	(IX+8),A
-        OR	A
-        JR	Z,J5586
+        LD	A,(HL)                  ; received byte status
+        LD	(IX+8),A                ; update receive status
+        OR	A                       ; any errors ?
+        JR	Z,J5586                 ; nope,
         INC	B
 J5586:	LD	A,C
-        OR	A
-        DEC	B
-J5589:	CALL	C549F
-        LD	SP,(D6678)
+        OR	A                       ; reset Cx (no break)
+        DEC	B                       ; update Sx, reset Zx (no time out)
+J5589:	CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         EI
         POP	BC
         POP	DE
         POP	HL
         RET
+
 J5595:	PUSH	AF
         POP	BC
-        RES	7,C
+        RES	7,C                     ; clear Sx (no receive error)
         PUSH	BC
         POP	AF
-        JR	J5589
+        JR	J5589                   ; quit
 
-;	  Subroutine __________________________
+;	  Subroutine rs232 interrupt handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C559D:	LD	A,(D661E)
-        INC	A
-        RET	Z
+C559D:	LD	A,(D661E+0)
+        INC	A		        ; msx serial 2.0 channel table empty ?
+        RET	Z                       ; yep, quit
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
-        CALL	C53A8
-        PUSH	AF
-        LD	A,(D6691)
-        LD	D,A
-        LD	E,00H
-J55B4:	LD	A,D
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        LD	A,(D6691)               ; msx serial channel number of this serial interface
+        LD	D,A                     ; msx serial channel number
+        LD	E,0                     ; channel counter = 0
+J55B4:	LD	A,D                     ; msx serial channel number
         LD	HL,I664B
         ADD	A,L
         LD	L,A
-        LD	A,(HL)
-        OR	A
-        JR	Z,J55C7
-        LD	A,D
-        CALL	C544A
-        LD	A,(HL)
-        AND	02H	; 2 
-        JR	NZ,J55D7
-J55C7:	INC	D
-        INC	E
-        LD	A,(D6690)
-        CP	E
-        JR	NZ,J55B4
-        CALL	C549F
-        LD	SP,(D6678)
+        LD	A,(HL)                  ; file mode of channel
+        OR	A                       ; channel open ?
+        JR	Z,J55C7                 ; nope, skip
+        LD	A,D                     ; msx serial channel number
+        CALL	C544A                   ; select serial interface in slot 2 and select channel
+        LD	A,(HL)                  ; read i8251 status register
+        AND	02H                     ; received byte ?
+        JR	NZ,J55D7                ; yep, handle
+J55C7:	INC	D                       ; next msx serial channel number
+        INC	E                       ; next channel
+        LD	A,(D6690)               ; number of channels handled by this interface
+        CP	E                       ; finished all channels of this interface ?
+        JR	NZ,J55B4                ; nope, next
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         RET
+
 J55D7:	CALL	C55E2
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         RET
 
 ;	  Subroutine __________________________
@@ -3398,174 +3521,183 @@ J55D7:	CALL	C55E2
 ;	     Outputs ________________________
 
 C55E2:	DEC	HL
-        LD	A,(HL)
+        LD	A,(HL)                  ; get received byte
         INC	HL
-        AND	(IX+11)
-        LD	C,A
-        LD	A,(HL)
-        AND	38H	; "8"
-        JP	Z,J55F7
-        PUSH	AF
-        LD	A,(IX+12)
-        OR	10H	; 16 
-        LD	(HL),A
-        POP	AF
-J55F7:	LD	B,A
-        OR	A
-        JR	NZ,J5615
-        LD	A,C
-        CP	11H	; 17 
-        JR	Z,J560A
-        CP	13H	; 19 
-        JR	NZ,J5625
-        SET	2,(IX+9)
+        AND	(IX+11)                 ; mask byte
+        LD	C,A                     ; store received byte
+        LD	A,(HL)                  ; read i8251 receive status
+        AND	38H                     ; any errors ?
+        JP	Z,J55F7                 ; nope,
+        PUSH	AF                      ; store receive status
+        LD	A,(IX+12)               ; last i8251 command
+        OR	10H                     ; set clear error flag
+        LD	(HL),A                  ; write i8251 command
+        POP	AF                      ; restore receive status
+J55F7:	LD	B,A                     ; store receive status
+        OR	A                       ; any errors ?
+        JR	NZ,J5615                ; yep,
+        LD	A,C                     ; restore received byte
+        CP	11H                     ; XON received ?
+        JR	Z,J560A                 ; yep, handle
+        CP	13H                     ; XOFF received ?
+        JR	NZ,J5625                ; nope, put in receive buffer
+        SET	2,(IX+9)                ; suspend sending (other party)
         JR	J560E
-J560A:	RES	2,(IX+9)
-J560E:	BIT	0,(IX+10)
-        RET	NZ
-        JR	J5625
-J5615:	AND	20H	; " "
-        JR	Z,J563D
-        LD	A,C
-        OR	A
-        JR	NZ,J563D
-        SET	4,(IX+9)
-        LD	B,00H
-        JR	J563D
-J5625:	BIT	4,(IX+10)
-        JR	Z,J563D
-        LD	A,C
-        SUB	0FH	; 15 
-        JR	NZ,J5635
-        RES	7,(IX+9)
+
+J560A:	RES	2,(IX+9)                ; resume sending (other party)
+J560E:	BIT	0,(IX+10)               ; XON/XOFF protocol ?
+        RET	NZ                      ; yep, quit
+        JR	J5625                   ; put in receive buffer
+
+J5615:	AND	20H                     ; FE (Framing Error) ?
+        JR	Z,J563D                 ; nope, put byte and status in receive buffer
+        LD	A,C                     ; restore received byte
+        OR	A                       ; null byte ?
+        JR	NZ,J563D                ; nope, put byte and status in receive buffer
+        SET	4,(IX+9)                ; set break detected flag
+        LD	B,0                     ; receive byte status = no errors
+        JR	J563D                   ; put byte and status in receive buffer
+
+J5625:	BIT	4,(IX+10)               ; SI/SO protocol ?
+        JR	Z,J563D                 ; nope, put byte and status in receive buffer
+        LD	A,C                     ; restore received byte
+        SUB	0FH                     ; SI ?
+        JR	NZ,J5635                ; nope,
+        RES	7,(IX+9)                ; reset shift out flag
         RET
-J5635:	INC	A
-        JR	NZ,J563D
-        SET	7,(IX+9)
+
+J5635:	INC	A                       ; SO ?
+        JR	NZ,J563D                ; nope,
+        SET	7,(IX+9)                ; set shift out flag
         RET
-J563D:	LD	A,(IX+5)
-        AND	A
-        RET	M
-        INC	(IX+5)
-        CALL	C5690
-        BIT	4,(IX+10)
-        LD	A,C
-        JR	Z,J565B
-        CP	20H	; " "
-        JR	C,J565B
-        BIT	7,(IX+9)
-        JR	Z,J565B
-        OR	80H
-J565B:	LD	(HL),A
-        LD	A,(IX+5)
-        AND	A
-        JP	P,J5665
-        SET	7,B
-J5665:	CP	60H	; "`"
-        CALL	NC,C56B7
-        LD	A,B
+
+; put byte and status in receive buffer
+
+J563D:	LD	A,(IX+5)                ; number of bytes in receive buffer
+        AND	A                       ; receive buffer full ?
+        RET	M                       ; yep, quit
+        INC	(IX+5)                  ; update number of bytes in receive buffer
+        CALL	C5690                   ; calculate put pointer receive buffer current channel and increase
+        BIT	4,(IX+10)               ; SI/SO protocol ?
+        LD	A,C                     ; restore received character
+        JR	Z,J565B                 ; nope,
+        CP	20H                     ; control character ?
+        JR	C,J565B                 ; yep,
+        BIT	7,(IX+9)                ; shift out ?
+        JR	Z,J565B                 ; nope, b7 = 0
+        OR	80H                     ; b7 = 1
+J565B:	LD	(HL),A                  ; store byte in receive buffer
+        LD	A,(IX+5)                ; number of bytes in receive buffer
+        AND	A                       ; receive buffer full ?
+        JP	P,J5665                 ; nope,
+        SET	7,B                     ; set buffer overrun flag
+J5665:	CP	60H                     ; high water mark ?
+        CALL	NC,C56B7                ; yep, signal suspend sending
+        LD	A,B                     ; receive byte status
         INC	HL
-        LD	(HL),A
-        OR	A
-        RET	NZ
+        LD	(HL),A                  ; store receive byte status in receive buffer
+        OR	A                       ; any error ?
+        RET	NZ                      ; yep, quit
         LD	A,(IX+10)
-        BIT	3,A
-        RET	Z
+        BIT	3,A                     ; auto LF on receive ?
+        RET	Z                       ; nope, quit
         DEC	HL
-        LD	A,(HL)
-        CP	0DH	; 13 
-        RET	NZ
-        LD	BC,10
-        JR	J563D
+        LD	A,(HL)                  ; byte put in receive buffer
+        CP	0DH                     ; CR ?
+        RET	NZ                      ; nope, quit
+        LD	BC,10                   ; receive byte status = no errors, received byte = LF
+        JR	J563D                   ; put byte and status in receive buffer
 
-;	  Subroutine __________________________
+;	  Subroutine calculate get pointer receive buffer current channel and increase
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C567F:	LD	HL,(D668D)
-        LD	A,(IX+6)
-        ADD	A,A
+C567F:	LD	HL,(D668D)              ; receive buffer address current channel
+        LD	A,(IX+6)                ; get offset
+        ADD	A,A                     ; * 2 (received byte + receive status)
         LD	L,A
-        INC	(IX+6)
+        INC	(IX+6)                  ; increase get offset
         RET	P
-        LD	(IX+6),00H
+        LD	(IX+6),0                ; warp around
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine calculate put pointer receive buffer current channel and increase
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5690:	LD	HL,(D668D)
-        LD	A,(IX+7)
-        ADD	A,A
+C5690:	LD	HL,(D668D)              ; receive buffer address current channel
+        LD	A,(IX+7)                ; put offset
+        ADD	A,A                     ; * 2 (received byte + receive status)
         LD	L,A
-        INC	(IX+7)
+        INC	(IX+7)                  ; increase put offset
         RET	P
-        LD	(IX+7),00H
+        LD	(IX+7),0                ; warp around
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine signal resume sending
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C56A1:	LD	A,(IX+9)
-        BIT	1,A
-        JR	NZ,J56AB
-        XOR	A
-        INC	A
-        RET
-J56AB:	LD	C,11H	; 17 
-        CALL	C56CF
-        RET	C
-        RET	Z
-        RES	1,(IX+9)
+        BIT	1,A                     ; suspend sending by XOFF ?
+        JR	NZ,J56AB                ; yep,
+        XOR	A                       ; reset Cx (no break detected)
+        INC	A                       ; reset Zx (no time out detected)
         RET
 
-;	  Subroutine __________________________
+J56AB:	LD	C,11H                   ; XON
+        CALL	C56CF                   ; transmit byte if XON/XOFF protocol enabled
+        RET	C                       ; break detected, quit
+        RET	Z                       ; time out detected, quit
+        RES	1,(IX+9)                ; reset suspend sending
+        RET
+
+;	  Subroutine signal suspend sending
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C56B7:	XOR	A
-        INC	A
+C56B7:	XOR	A                       ; reset Cx (no break detected)
+        INC	A                       ; reset Zx (no time out detected)
         LD	A,(IX+9)
-        BIT	1,A
-        RET	NZ
-        SET	1,(IX+9)
-        LD	C,13H	; 19 
-        CALL	C56CF
-        CALL	C5A09
-        CALL	C596D
+        BIT	1,A                     ; suspend sending ?
+        RET	NZ                      ; yep, quit
+        SET	1,(IX+9)                ; suspend sending
+        LD	C,13H                   ; XOFF
+        CALL	C56CF                   ; transmit byte if XON/XOFF protocol enabled
+        CALL	C5A09                   ; wait for empty transmitter
+        CALL	C596D                   ; disable RTS
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine transmit byte if XON/XOFF protocol enabled
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C56CF:	LD	A,(IX+10)
-        BIT	0,A
-        JR	NZ,J56D9
-        XOR	A
-        INC	A
-        RET
-J56D9:	CALL	C5A09
-        LD	A,C
-        PUSH	HL
-        LD	HL,(D668B)
-        DEC	HL
-        LD	(HL),A
-        POP	HL
-        XOR	A
-        INC	A
+        BIT	0,A                     ; XON/XOFF protocol ?
+        JR	NZ,J56D9                ; yep,
+        XOR	A                       ; reset Cx (no break detected)
+        INC	A                       ; reset Zx (no time out detected)
         RET
 
-;	  Subroutine __________________________
+J56D9:	CALL	C5A09                   ; wait for empty transmitter
+        LD	A,C                     ; byte to transmit
+        PUSH	HL
+        LD	HL,(D668B)              ; memory mapped address
+        DEC	HL
+        LD	(HL),A                  ; transmit byte
+        POP	HL
+        XOR	A                       ; reset Cx (no break detected)
+        INC	A                       ; reset Zx (no time out detected)
+        RET
+
+;	  Subroutine RS232.SNDCHR
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C56E7:	PUSH	BC
-        LD	C,A
+        LD	C,A                     ; store byte
         CALL	C56EF
-        LD	A,C
+        LD	A,C                     ; restore byte
         POP	BC
         RET
 
@@ -3576,237 +3708,245 @@ C56E7:	PUSH	BC
 C56EF:	PUSH	BC
         LD	C,A
         EI
-        DEFB	0,0
+        NOP                             ; interrupts are enabled after this instruction
+        NOP                             ; allow the interrupt to happen
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
-        BIT	4,(IX+10)
-        JR	Z,J5750
-        LD	A,C
-        CP	20H	; " "
-        JR	C,J5750
-        BIT	0,(IX+9)
-        JR	NZ,J5735
-        OR	A
-        JP	P,J5750
-        LD	(D667C),BC
-        LD	C,0EH	; 14 
-        CALL	C577C
-        LD	BC,(D667C)
+        PUSH	AF                      ; store slot id
+        BIT	4,(IX+10)               ; SI/SO protocol ?
+        JR	Z,J5750                 ; nope,
+        LD	A,C                     ; byte to transmit
+        CP	20H                     ; control character ?
+        JR	C,J5750                 ; yep,
+        BIT	0,(IX+9)                ; shift out on transmit ?
+        JR	NZ,J5735                ; yep,
+        OR	A                       ; b7 = 0 ?
+        JP	P,J5750                 ; yep,
+        LD	(D667C),BC              ; store byte and status
+        LD	C,0EH                   ; byte = SO
+        CALL	C577C                   ; transmit byte
+        LD	BC,(D667C)              ; restore byte and status
         JR	C,J576E
         JR	Z,J576E
-        SET	0,(IX+9)
+        SET	0,(IX+9)                ; set shift out on transmit
         JR	J574E
-J5735:	OR	A
-        JP	M,J574E
-        LD	(D667C),BC
-        LD	C,0FH	; 15 
-        CALL	C577C
-        LD	BC,(D667C)
+
+J5735:	OR	A                       ; b7 = 1 ?
+        JP	M,J574E                 ; yep,
+        LD	(D667C),BC              ; store byte and status
+        LD	C,0FH                   ; byte = SI
+        CALL	C577C                   ; transmit byte
+        LD	BC,(D667C)              ; restore byte and status
         JR	C,J576E
         JR	Z,J576E
-        RES	0,(IX+9)
+        RES	0,(IX+9)                ; reset shift out on transmit
 J574E:	RES	7,C
 J5750:	LD	A,C
         JR	J576B
 
 ?5753:	EI
-        PUSH	BC
-        LD	C,A
+        PUSH	BC                      ; store ?, interrupts are enabled after this instruction
+        LD	C,A                     ; store A, allow the interrupt to happen
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-J576B:	CALL	C577C
-J576E:	CALL	C58CC
-        CALL	C549F
-        LD	SP,(D6678)
+J576B:	CALL	C577C                   ; transmit byte
+J576E:	CALL	C58CC                   ; update break and time out flags
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         LD	A,C
         POP	BC
         EI
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine transmit byte
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C577C:	BIT	2,(IX+10)
-        JR	Z,J5792
-        CP	0AH	; 10 
-        JR	NZ,J5792
-        BIT	5,(IX+9)
-        JR	Z,J5792
-        RES	5,(IX+9)
+C577C:	BIT	2,(IX+10)               ; auto LF on transmit ?
+        JR	Z,J5792                 ; nope,
+        CP	0AH                     ; LF ?
+        JR	NZ,J5792                ; nope,
+        BIT	5,(IX+9)                ; CR transmitted ?
+        JR	Z,J5792                 ; nope,
+        RES	5,(IX+9)                ; reset CR transmitted flag
         OR	A
         RET
-J5792:	BIT	0,(IX+10)
-        JR	Z,J5810
-        BIT	2,(IX+9)
-        JR	Z,J5810
-        LD	(D667A),HL
+
+J5792:	BIT	0,(IX+10)               ; XON/XOFF protocol ?
+        JR	Z,J5810                 ; nope,
+        BIT	2,(IX+9)                ; suspend sending (other party) ?
+        JR	Z,J5810                 ; nope,
+        LD	(D667A),HL              ; store return value
         POP	HL
-        LD	(D667E),HL
-        LD	A,(IX+4)
-        LD	H,A
-J57A9:	LD	L,64H	; "d"
-J57AB:	CALL	C5A29
-J57AE:	CALL	C549F
-        LD	SP,(D6678)
+        LD	(D667E),HL              ; store return address
+        LD	A,(IX+4)                ; time out value
+        LD	H,A                     ; 1 s counter
+J57A9:	LD	L,100                   ; 100 ms counter = 100
+J57AB:	CALL	C5A29                   ; initialize i8253 counter 2 for 10 ms
+J57AE:	CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         EI
-        CALL	C48A1
+        CALL	C48A1                   ; CTRL-STOP pressed ?
         DI
-        JR	NC,J57DA
+        JR	NC,J57DA                ; nope,
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        SCF
-J57D2:	LD	HL,(D667E)
+        SCF                             ; set Cx (break detected)
+J57D2:	LD	HL,(D667E)              ; return address
         PUSH	HL
-        LD	HL,(D667A)
+        LD	HL,(D667A)              ; return value
         RET
+
 J57DA:	DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        BIT	2,(IX+9)
-        JR	Z,J5809
-        LD	A,(IX+4)
-        OR	A
-        JR	Z,J57AE
-        CALL	C5A1F
-        JR	NC,J57AE
-        OR	A
-        DEC	L
-        JR	NZ,J57AB
-        DEC	H
-        JR	NZ,J57A9
-        JR	J57D2
-J5809:	LD	HL,(D667E)
+        BIT	2,(IX+9)                ; suspend sending (other party) ?
+        JR	Z,J5809                 ; nope,
+        LD	A,(IX+4)                ; time out value
+        OR	A                       ; time out specified ?
+        JR	Z,J57AE                 ; nope, again
+        CALL	C5A1F                   ; i8253 timer 2 finished ?
+        JR	NC,J57AE                ; nope, again
+        OR	A                       ; reset Cx
+        DEC	L                       ; 100 ms counter finished ?
+        JR	NZ,J57AB                ; nope, again
+        DEC	H                       ; 1 s counter finished ?
+        JR	NZ,J57A9                ; nope, again
+        JR	J57D2                   ; finish with time out detected
+
+J5809:	LD	HL,(D667E)              ; return address
         PUSH	HL
-        LD	HL,(D667A)
-J5810:	CALL	C5A09
-        BIT	1,(IX+10)
-        JP	Z,J5891
+        LD	HL,(D667A)              ; return value
+J5810:	CALL	C5A09                   ; wait for empty transmitter
+        BIT	1,(IX+10)               ; RTS/CTS protocol ?
+        JP	Z,J5891                 ; nope, transmit byte
 
 ; BUGFIX? (code removed)
 ;
 ;	PUSH	HL
-;	LD	HL,(Y668B)	; memory mapped adres
+;	LD	HL,(Y668B)	        ; memory mapped address
 ;	INC	HL
 ;	LD	A,(HL)
 ;	POP	HL
-;	BIT	7,A		; CTS ?
-;	JR	Z,A589A		; yes, continue
+;	BIT	7,A		        ; CTS ?
+;	JR	Z,A589A		        ; yes, continue
 
         
-        LD	(D667A),HL
+        LD	(D667A),HL              ; store return value
         POP	HL
-        LD	(D667E),HL
-        LD	A,(IX+4)
-        LD	H,A
-J5825:	LD	L,64H	; "d"
-J5827:	CALL	C5A29
-J582A:	CALL	C549F
-        LD	SP,(D6678)
+        LD	(D667E),HL              ; store return address
+        LD	A,(IX+4)                ; time out value
+        LD	H,A                     ; 1 s counter
+J5825:	LD	L,100                   ; 100 ms counter = 100
+J5827:	CALL	C5A29                   ; initialize i8253 counter 2 for 10 ms
+J582A:	CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         EI
-        CALL	C48A1
+        CALL	C48A1                   ; CTRL-STOP pressed ?
         DI
-        JR	NC,J5856
+        JR	NC,J5856                ; nope,
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         SCF
-J584E:	LD	HL,(D667E)
+J584E:	LD	HL,(D667E)              ; return address
         PUSH	HL
-        LD	HL,(D667A)
+        LD	HL,(D667A)              ; return value
         RET
+
 J5856:	DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
         PUSH	HL
-        LD	HL,(D668B)
+        LD	HL,(D668B)              ; memory mapped address
         INC	HL
-        LD	A,(HL)
+        LD	A,(HL)                  ; read status register
         POP	HL
-        BIT	7,A
-        JR	Z,J588A
-        LD	A,(IX+4)
-        OR	A
-        JR	Z,J582A
-        CALL	C5A1F
-        JR	NC,J582A
-        OR	A
-        DEC	L
-        JR	NZ,J5827
-        DEC	H
-        JR	NZ,J5825
-        JR	J584E
-J588A:	LD	HL,(D667E)
+        BIT	7,A                     ; CTS ?
+        JR	Z,J588A                 ; yep, transmit byte
+        LD	A,(IX+4)                ; time out value
+        OR	A                       ; time out specified ?
+        JR	Z,J582A                 ; nope, again
+        CALL	C5A1F                   ; i8253 timer 2 finished ?
+        JR	NC,J582A                ; nope, again
+        OR	A                       ; reset Cx
+        DEC	L                       ; 100 ms counter finished ?
+        JR	NZ,J5827                ; nope, again
+        DEC	H                       ; 1 s counter finished ?
+        JR	NZ,J5825                ; nope, again
+        JR	J584E                   ; finish with time out detected
+
+J588A:	LD	HL,(D667E)              ; return address
         PUSH	HL
-        LD	HL,(D667A)
+        LD	HL,(D667A)              ; return value
 J5891:	LD	A,C
         PUSH	HL
-        LD	HL,(D668B)
+        LD	HL,(D668B)              ; memory mapped address
         DEC	HL
-        LD	(HL),A
+        LD	(HL),A                  ; transmit byte
         POP	HL
-        CP	0DH	; 13 
+        CP	0DH
         JR	NZ,J58A3
-        SET	5,(IX+9)
+        SET	5,(IX+9)                ; set CR transmitted flag
         JR	J58A7
-J58A3:	RES	5,(IX+9)
+
+J58A3:	RES	5,(IX+9)                ; reset CR transmitted flag
 J58A7:	XOR	A
         INC	A
         RET
@@ -3817,36 +3957,37 @@ J58A7:	XOR	A
 
 C58AA:	EX	AF,AF'
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
+        PUSH	AF                      ; store slot id
         EX	AF,AF'
-        CALL	C58CC
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C58CC                   ; update break and time out flags
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine update break and time out flags
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C58CC:	LD	(IX+8),00H
-        JR	C,J58D8
-        RET	NZ
-        SET	6,(IX+8)
-        RET
-J58D8:	SET	2,(IX+8)
+C58CC:	LD	(IX+8),0                ; clear receive status
+        JR	C,J58D8                 ; break detected,
+        RET	NZ                      ; no time out, quit
+        SET	6,(IX+8)                ; time out detected
         RET
 
-;	  Subroutine __________________________
+J58D8:	SET	2,(IX+8)                ; break detected
+        RET
+
+;	  Subroutine initialize i8251
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -3860,220 +4001,225 @@ C58DD:	XOR	A
         LD	(HL),A
         PUSH	AF
         POP	AF
-        LD	A,40H	; "@"
+        LD	A,40H
         LD	(HL),A
         PUSH	AF
         POP	AF
-        LD	A,(IX+13)
+        LD	A,(IX+13)               ; i8251 mode byte
         LD	(HL),A
         PUSH	AF
         POP	AF
         DEC	HL
-        LD	A,(HL)
+        LD	A,(HL)                  ; receive byte (force empty receiver)
         INC	HL
-        CALL	C5958
-        LD	A,07H	; 7 
-        CALL	C5A18
+        CALL	C5958                   ; get receive status and clear errors
+        LD	A,07H                   ; no HUNT mode, RTS clear, ERROR RESET clear, SEND BREAK clear, RECEIVE ENABLED, DTR set, TRANSMIT ENABLED
+        CALL	C5A18			; write i8251 command
         DEC	HL
-        LD	A,(HL)
+        LD	A,(HL)                  ; get received byte (force empty receiver)
         INC	HL
-        JP	C5958
+        JP	C5958                   ; get receive status and clear errors
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.SNDBRK
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5903:	PUSH	BC
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
-        CALL	C5507
-        LD	A,(IX+12)
-        OR	08H	; 8 
-        LD	B,A
-J5922:	CALL	C48A1
-        JR	C,J593C
-        CALL	C5A09
-        XOR	A
+        PUSH	AF                      ; store slot id
+        CALL	C5507                   ; disable i8251 interrupts
+        LD	A,(IX+12)               ; last i8251 command
+        OR	08H                     ; set send break flag
+        LD	B,A                     ; store i8251 command
+J5922:	CALL	C48A1                   ; CTRL-STOP pressed ?
+        JR	C,J593C                 ; yep, quit with break detected
+        CALL	C5A09                   ; wait for empty transmitter
+        XOR	A                       ; byte = null
         PUSH	HL
-        LD	HL,(D668B)
+        LD	HL,(D668B)              ; memory mapped address
         DEC	HL
-        LD	(HL),A
+        LD	(HL),A                  ; transmit byte
         INC	HL
-        LD	A,B
-        CALL	C5A18
+        LD	A,B                     ; restore i8251 command
+        CALL	C5A18			; write i8251 command
         POP	HL
         DEC	DE
         LD	A,E
-        OR	D
-        JR	NZ,J5922
-J593C:	PUSH	AF
-        CALL	C5A09
-        LD	A,B
-        AND	0F7H
+        OR	D                       ; finished all break bytes ?
+        JR	NZ,J5922                ; nope, next
+J593C:	PUSH	AF                      ; store break detected status
+        CALL	C5A09                   ; wait for empty transmitter
+        LD	A,B                     ; restore i8251 command
+        AND	0F7H                    ; reset send break flag
         PUSH	HL
-        LD	HL,(D668B)
-        CALL	C5A18
+        LD	HL,(D668B)              ; memory mapped address
+        CALL	C5A18			; write i8251 command
         POP	HL
-        CALL	C5500
-        POP	AF
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C5500                   ; enable i8251 interrupts
+        POP	AF                      ; restore break detected status
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	BC
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine get receive status and clear errors
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5958:	LD	A,(HL)
-        AND	38H	; "8"
-        RET	Z
+C5958:	LD	A,(HL)                  ; read i8251 receive status register
+        AND	38H                     ; any errors ?
+        RET	Z                       ; yep, quit
         PUSH	AF
-        LD	A,(IX+12)
-        OR	10H	; 16 
-        LD	(HL),A
+        LD	A,(IX+12)               ; last i8251 command
+        OR	10H                     ; set clear error flag
+        LD	(HL),A                  ; write i8251 command
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine enable RTS
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5965:	PUSH	AF
-        LD	A,(IX+12)
-        SET	5,A
+        LD	A,(IX+12)               ; last i8251 command
+        SET	5,A                     ; enable RTS
         JR	J5973
 
-;	  Subroutine __________________________
+;	  Subroutine disable RTS
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C596D:	PUSH	AF
-        LD	A,(IX+12)
-        RES	5,A
+        LD	A,(IX+12)               ; last i8251 command
+        RES	5,A                     ; disable RTS
 J5973:	PUSH	HL
-        LD	HL,(D668B)
-        CALL	C5A18
+        LD	HL,(D668B)              ; memory mapped address
+        CALL	C5A18			; write i8251 command
         POP	HL
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.DTR
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C597D:	PUSH	AF
-        LD	(D667C),A
+        LD	(D667C),A               ; store DTR status
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
-        PUSH	AF
-        CALL	C5447
-        POP	AF
+        CALL	C53A8                   ; get slot id on page 2
+        PUSH	AF                      ; store slot id
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
+        POP	AF                      ; restore slot id
         POP	HL
         POP	BC
-        PUSH	AF
-        LD	A,(D667C)
-        CALL	C59A6
-        CALL	C549F
-        LD	SP,(D6678)
+        PUSH	AF                      ; store slot id
+        LD	A,(D667C)               ; DTR status
+        CALL	C59A6                   ; update DTR
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	AF
         EI
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine update DTR
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C59A6:	OR	A
-        JR	Z,J59B1
+        JR	Z,J59B1                 ; disable DTR
 
-;	  Subroutine __________________________
+;	  Subroutine enable DTR
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C59A9:	PUSH	AF
-        LD	A,(IX+12)
-        OR	02H	; 2 
+        LD	A,(IX+12)               ; last i8251 command
+        OR	02H                     ; enable DTR
         JR	J59B7
+
+;	  Subroutine disable DTR
+;	     Inputs  ________________________
+;	     Outputs ________________________
+
 J59B1:	PUSH	AF
-        LD	A,(IX+12)
-        AND	0FDH
+        LD	A,(IX+12)               ; last i8251 command
+        AND	0FDH                    ; disable DTR
 J59B7:	PUSH	HL
-        LD	HL,(D668B)
-        CALL	C5A18
+        LD	HL,(D668B)              ; memory mapped address
+        CALL	C5A18			; write i8251 command
         POP	HL
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine RS232.STAT
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C59C1:	PUSH	AF
         PUSH	DE
         DI
-        LD	(D6678),SP
-        LD	SP,I67FC
+        LD	(D6678),SP              ; store stack pointer
+        LD	SP,I67FC                ; switch to temporary stack
         PUSH	BC
         PUSH	HL
-        CALL	C53A8
+        CALL	C53A8                   ; get slot id on page 2
         PUSH	AF
-        CALL	C5447
+        CALL	C5447                   ; select serial interface in slot 2 and select current channel
         POP	AF
         POP	HL
         POP	BC
         PUSH	AF
-        LD	HL,(D668B)
+        LD	HL,(D668B)              ; memory mapped address
         INC	HL
-        LD	A,(HL)
+        LD	A,(HL)                  ; read status register
         LD	E,0C1H
         XOR	E
-        AND	E
+        AND	E                       ; clear reserved bits (b5-b1)
         LD	E,A
         DEC	HL
-        LD	A,(HL)
-        AND	80H
+        LD	A,(HL)                  ; read i8251 status register
+        AND	80H                     ; DSR
         JR	Z,J59EA
         SET	3,E
 J59EA:	DI
         LD	A,(IX+9)
-        BIT	4,A
-        JR	Z,J59F9
+        BIT	4,A                     ; break detected flag ?
+        JR	Z,J59F9                 ; nope,
         SET	2,E
         RES	4,A
-        LD	(IX+9),A
-J59F9:	LD	A,(IX+8)
+        LD	(IX+9),A                ; reset break detected flag
+J59F9:	LD	A,(IX+8)                ; receive status
         LD	H,A
         LD	L,E
-        CALL	C549F
-        LD	SP,(D6678)
+        CALL	C549F                   ; restore slot on page 2
+        LD	SP,(D6678)              ; restore stack pointer
         POP	DE
         POP	AF
         EI
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine wait for empty transmitter
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5A09:	PUSH	AF
         PUSH	HL
-        LD	HL,(D668B)
-J5A0E:	LD	A,(HL)
+        LD	HL,(D668B)              ; memory mapped address
+J5A0E:	LD	A,(HL)                  ; read i8251 status register
         AND	05H
         CP	05H
         JR	NZ,J5A0E
@@ -4081,30 +4227,30 @@ J5A0E:	LD	A,(HL)
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine write i8251 command
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
-C5A18:	LD	(HL),A
-        LD	(IX+12),A
+C5A18:	LD	(HL),A                  ; write i8251 command
+        LD	(IX+12),A               ; update last i8251 command
         PUSH	AF
         POP	AF
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine i8253 timer 2 finished ?
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C5A1F:	PUSH	HL
-        LD	HL,(D668B)
+        LD	HL,(D668B)              ; memory mapped address
         INC	HL
-        LD	A,(HL)
+        LD	A,(HL)                  ; read status register
         POP	HL
         RLCA
-        RLCA
+        RLCA                            ; b6 to Cx
         RET
 
-;	  Subroutine __________________________
+;	  Subroutine initialize i8253 counter 2 for 10 ms
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -4112,12 +4258,12 @@ C5A29:	PUSH	AF
         PUSH	BC
         PUSH	DE
         PUSH	HL
-        LD	B,30H
-        LD	C,02H
-        LD	DE,04800H
-        JR	J5A3C
+        LD	B,30H                   ; mode = LSB/MSB, interrupt generator, binary
+        LD	C,2                     ; counter = 2
+        LD	DE,04800H               ; 10 ms
+        JR	J5A3C                   ; initialize i8253 counter
 
-;	  Subroutine __________________________
+;	  Subroutine initialize i8253 counter
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -4125,29 +4271,29 @@ C5A36:	PUSH	AF
         PUSH	BC
         PUSH	DE
         PUSH	HL
-        LD	B,36H
-J5A3C:	LD	HL,(D668B)
+        LD	B,36H                   ; mode = LSB/MSB, square wave generator, binary
+J5A3C:	LD	HL,(D668B)              ; memory mapped address
         INC	HL
         INC	HL
+        INC	HL                      ; i8253 counter base address
+        PUSH	HL                      ; store i8253 counter base address
         INC	HL
-        PUSH	HL
         INC	HL
-        INC	HL
-        INC	HL
-        EX	(SP),HL
+        INC	HL                      ; i8253 mode address
+        EX	(SP),HL                 ; store i8253 mode address, restore i8253 counter base address
         PUSH	BC
-        LD	B,00H
-        ADD	HL,BC
+        LD	B,0
+        ADD	HL,BC                   ; adjust address for counter
         POP	BC
-        EX	(SP),HL
+        EX	(SP),HL                 ; store i8253 counter address, restore i8253 mode address
         LD	A,C
         RRCA
-        RRCA
-        OR	B
-        LD	(HL),A
-        POP	HL
+        RRCA                            ; counter in b7,b6
+        OR	B                       ; combine with mode
+        LD	(HL),A                  ; initialize i8253 counter mode
+        POP	HL                      ; restore i8253 counter address
         LD	(HL),E
-        LD	(HL),D
+        LD	(HL),D                  ; initialize i8253 counter value
         POP	HL
         POP	DE
         POP	BC

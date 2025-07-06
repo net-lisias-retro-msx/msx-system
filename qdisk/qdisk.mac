@@ -479,7 +479,7 @@ J41D2:	LD	D,0			; broadcast
 
 L41CA	EQU	$-I41CA
 
-;	  Subroutine ROM extension call statement handler
+;	  Subroutine ROM extension BASIC statement handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -489,20 +489,20 @@ C41E2:	XOR	A
 	LD	A,(D7000)
 	RRCA				; this quick disk enabled ?
 	RET	C			; nope, quit
-	LD	(D700B),HL		; save BASIC pointer
-	PUSH	HL
+	LD	(D700B),HL		; store BASIC pointer
+	PUSH	HL			; store BASIC pointer
 	LD	HL,PROCNM
 	LD	DE,I706F
 	LD	BC,16
 	LDIR				; save devicename
-	POP	HL
-	LD	DE,I4265
+	POP	HL			; restore BASIC pointer
+	LD	DE,I4265		; table with statements
 	CALL	C421F
 	RET	C
 	LD	IX,I420B
-	PUSH	IX
-	PUSH	DE
-	RET
+	PUSH	IX			; return here after statement
+	PUSH	DE			; store statement handler
+	RET				; quit, executes statement handler
 
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
@@ -630,7 +630,7 @@ I4265:	DEFB	"LOAD"
 
 	DEFB	0FFH
 
-;	  Subroutine ROM extension device handler
+;	  Subroutine ROM extension BASIC device handler
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
@@ -640,12 +640,12 @@ C42C0:	EI
 	LD	(D70B6),A		; 'block' check enabled
 	LD	A,(D7000)
 	RRCA				; this quick disk enabled ?
-	JR	C,J42D6			; nope,
+	JR	C,J42D6			; nope, quit with device not recognized
 	POP	AF
 	CP	0FFH			; device inquire ?
 	JR	NZ,J42D9		; nope, handle function
 	CALL	C5A41			; check if devicename is this quick disk devicename
-	RET	Z			; yep, quit
+	RET	Z			; yep, quit with device recognized
 	PUSH	AF
 J42D6:	POP	AF
 	SCF				; device not recognized

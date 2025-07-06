@@ -217,7 +217,7 @@ C6F8F:  CALL    H.GEND
         PUSH    DE                      ; store file mode
         PUSH    AF                      ; store function
         LD      DE,4
-        ADD     HL,DE
+        ADD     HL,DE                   ; +4
         LD      A,(HL)			; device id
         CP      0FCH                    ; internal BASIC device ?
         JP      C,EXTDFN                ; nope, execute i/o function in expansion ROM
@@ -585,7 +585,7 @@ C71A2:  DEFW    J71B6                   ; open, check if output/append and open
 J71B6:  CALL    C72CD                   ; bad filename error if in random i/o mode
         CP      1			; sequential input mode ?
         JP      Z,DERNMF                ; yep, bad filename error
-J71BE:  LD      (PTRFIL),HL             ; update BASIC interpreter I/O channel
+J71BE:  LD      (PTRFIL),HL             ; redirect BASIC interpreter to I/O channel
         LD      (HL),E			; update I/O channel file mode
 J71C2:  RET
 

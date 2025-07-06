@@ -575,9 +575,9 @@ J01D7:  LD      A,(HOKVLD)
         RRCA                            ; EXTBIO valid ?
         RET     NC                      ; nope, quit
         PUSH    DE
-        LD      DE,01100H
+        LD      DE,17*256+0             ; device = kanji, function = get kanji mode
         XOR     A
-        CALL    EXTBIO                  ; KANJI BIOS function 0
+        CALL    EXTBIO                  ; extended BIOS call
         POP     DE
         OR      A
         RET     Z                       ; not in KANJI mode, quit

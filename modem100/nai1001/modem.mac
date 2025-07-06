@@ -86,7 +86,7 @@ D$6158	EQU	6158H			; UNUSED
 D$615C	EQU	615CH			; UNUSED
 D$615D	EQU	615DH			; UNUSED
 D$615E	EQU	615EH			; UNUSED
-D.61C4	EQU	61C4H			; COMTERM with port already open flag
+D.61C4	EQU	61C4H			; COMTERM started with port already open flag
 D.61CB	EQU	61CBH			; dail tone off detect counter
 D$6372	EQU	6372H			; UNUSED
 D$6373	EQU	6373H			; UNUSED
@@ -98,7 +98,7 @@ D$7EE9	EQU	7EE9H			; UNUSED
 ; I/O port 24H
 ;   write, b5 = connect to modem/phone, b1 = dial ?, b0 = on/off hook
 ; I/O port 25H
-;   write, ?
+;   write, DOS2 segment select
 
 ; I/O port 28H
 ;   NCU register select
@@ -155,9 +155,9 @@ C.401C:	CALL	C$412A
 	JP	J.6019
 
 C.4022:	DI
-	LD	A,01H
-	OUT	(25H),A
-	JP	J$4078
+	LD	A,01H			; segment = 0
+	OUT	(25H),A			; initialize DOS2 mapper
+	JP	J$4078			; initialize MSX-modem
 
 I.402A:	DEFB	30H		        ; MSX serial features (no TxReady INT, No Sync detect, No Timer INT, Have CD, Have RI)
 	DEFB	0		        ; MSX serial version (version 1.0)
@@ -924,7 +924,7 @@ J$4422:	LD	A,C
 	DI
 	CALL	C$510D			; update modem mode from receiver and transmitter baudrate
 	LD	A,(IY+12)		; time out parameter
-	LD	(D.602B),A		; update timeout value
+	LD	(D.602B),A		; update time out value
 	CALL	C$4FC6			; reset i8251
 	CALL	C.4F0B			; initialize modem mode
 	OR	A
@@ -955,29 +955,29 @@ J.443E:	LD	A,(D.603F)
 	OR	A			; receiver buffer size = 0 ?
 	JR	NZ,J$445E		; nope,
 	LD	H,D
-	LD	L,B
+	LD	L,B			; receive buffer size
 J$445E:	LD	(D.6051),HL		; update size of receive buffer
 	POP	HL
 	LD	(HL),E			; store open mode
 	XOR	A
 	INC	HL
+	INC	HL			; +2
+	LD	(HL),A			; clear backup byte receive status
 	INC	HL
-	LD	(HL),A
-	INC	HL
-	LD	(HL),A
-	INC	HL
-	INC	HL
-	INC	HL
-	LD	(HL),A
+	LD	(HL),A			; clear backup byte
 	INC	HL
 	INC	HL
-	LD	(HL),A
+	INC	HL			; +6
+	LD	(HL),A			; clear FL.BPS
+	INC	HL
+	INC	HL			; +8
+	LD	(HL),A			; clear FL.OPS
 	CALL	C$4300			; clear flags and receive buffer
 	LD	HL,D.605A		; detection phase
 	LD	A,(D.61C4)
-	OR	A			; COMTERM with port already open ?
+	OR	A			; COMTERM started with port already open ?
 	LD	A,0
-	LD	(D.61C4),A		; clear COMTERM with port already open flag
+	LD	(D.61C4),A		; clear COMTERM started with port already open flag
 	JR	Z,J$4490		; nope, skip
 	LD	A,(D.603E)
 	BIT	1,A			; in answer mode ?
@@ -1042,7 +1042,7 @@ J.44EC:	EI
 	LD	HL,(JIFFY)
 	LD	(D$6158),HL		; UNUSED
 J$4504:	XOR	A
-	LD	(D.606F),A		; clear COMTERM exit code
+	LD	(D.606F),A		; clear COMTERM suspended flag
 	LD	HL,D.603F
 	SET	3,(HL)			; RS232 port open
 	EI
@@ -1073,7 +1073,7 @@ J.4527:	OR	A			; clear Cx
 
 J.452C:	PUSH	HL
 	LD	A,(D.61C4)
-	OR	A			; COMTERM with port already open ?
+	OR	A			; COMTERM started with port already open ?
 	JR	NZ,J.4553		; yep, skip
 	LD	HL,(D.604F)		; pointer to I/O channel
 	LD	A,(HL)			; open mode
@@ -1169,7 +1169,7 @@ C.45AC:	PUSH	HL
 
 C.45BA:	PUSH	HL
 	CALL	C.45C2			; get pointer to I/O channel backup character
-	LD	A,(HL)			; I/O channel mode
+	LD	A,(HL)			; backup byte
 	POP	HL
 	AND	A			; Zx reset if backup byte
 	RET
@@ -1191,7 +1191,7 @@ C.45C2:	LD	HL,(D.604F)		; pointer to I/O channel
 J$45C9:	CALL	C.4646			; number of bytes in receive buffer (with backup)
 	RET	Z			; none, quit
 	PUSH	BC
-	LD	B,A			; store backup byte
+	LD	B,A			; store A
 	EI
 	CALL	C.4568			; RS232.GETCHR
 	JP	M,J.45EA		; error, quit
@@ -1208,7 +1208,7 @@ J$45C9:	CALL	C.4646			; number of bytes in receive buffer (with backup)
 	JR	J.45EA			; quit
 J$45E6:	LD	HL,-1			; eof
 	SCF				; set Cx
-J.45EA:	LD	A,B			; restore backup byte
+J.45EA:	LD	A,B			; restore A
 	POP	BC
 	RET
 
@@ -1746,9 +1746,9 @@ J$48E2:	PUSH	HL
 	LD	B,0
 	LD	A,(D.6070)
 	OR	A			; modem mode 0 ?
-	LD	HL,I$490F
+	LD	HL,I$490F		; modem mode 0 detection phase table
 	JR	Z,J$48F3		; yep,
-	LD	HL,I$48FB
+	LD	HL,I$48FB		; modem mode 1 detection phase table
 J$48F3:	ADD	HL,BC
 	ADD	HL,BC
 	LD	E,(HL)
@@ -2648,8 +2648,8 @@ J$4DFB:	LD	A,B
 ;            Remark  UNUSED
 
 ?.4DFE:	XOR	A
-	LD	(D.606F),A		; clear COMTERM exit code
-	LD	(D.61C4),A		; clear COMTERM with port already open flag
+	LD	(D.606F),A		; clear COMTERM suspended flag
+	LD	(D.61C4),A		; clear COMTERM started with port already open flag
 	LD	HL,BUF			; use as receive buffer
 	LD	E,4			; mode = random
 	LD	C,120			; size of buffer = 120
@@ -2660,9 +2660,9 @@ J$4DFB:	LD	A,B
 ;	     Outputs ________________________
 ;            Remark  UNUSED
 
-?.4E0F:	LD	A,3			; keep existing connection
-J$4E11:	LD	(D.606F),A		; update COMTERM exit code
-	LD	(D.61C4),A		; update COMTERM with port already open flag
+?.4E0F:	LD	A,3			; COMTERM suspended / COMTERM started with port already open
+J$4E11:	LD	(D.606F),A		; update COMTERM suspended flag
+	LD	(D.61C4),A		; update COMTERM started with port already open flag
 	JP	J.452C			; RS232.CLOSE
 
 ;	  Subroutine close COMTERM
@@ -2670,7 +2670,7 @@ J$4E11:	LD	(D.606F),A		; update COMTERM exit code
 ;	     Outputs ________________________
 ;            Remark  UNUSED
 
-?.4E1A:	XOR	A			; new
+?.4E1A:	XOR	A			; COMTERM not suspended / COMTERM started with port closed
 	JR	J$4E11
 
 ;	  Subroutine carrier after dial tone long enough ?

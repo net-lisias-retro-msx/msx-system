@@ -95,7 +95,7 @@ D$61A5	EQU	61A5H	; --S--
 D$634E	EQU	634EH	; ---L-
 D.6351	EQU	6351H                   ; download text/log enabled
 D$6354	EQU	6354H	; --S--
-D.635C	EQU	635CH                   ; do not close connection flag
+D.635C	EQU	635CH                   ; COMTERM started with port already open
 D$635E	EQU	635EH                   ; not CALL TELCOM
 D.635F	EQU	635FH	; --SL-
 D.6360	EQU	6360H                   ; current slot id page 2
@@ -293,6 +293,7 @@ I.4090:	JP	C.4437                  ; CTRL-STOP pressed (clear STOP flag) ?
 ?.40E7:	JP	J$41E5			; get usable screen size
 ?.40EA:	JP	J$52E2			; carrier after dial tone long enough ?
 ?.40ED:	JP	J$55FA                  ; get dial tone dectect flag
+
 ?.40F0:	JP	J$52E8                  ; send 300ms break
 ?.40F3:	JP	C.5077                  ; set communication mode
 ?.40F6:	JP	C.4449                  ; STOP pressed ?
@@ -560,13 +561,13 @@ J$42B4:	LD	(HL),0C9H
         INC	HL
         DJNZ	J$42B4                  ; initialize EXTBIO
 J$42B9:	XOR	A
-        LD	DE,00801H
-        CALL	EXTBIO
+        LD	DE,8*256+1              ; device = MSX-serial, function = get number of channels
+        CALL	EXTBIO                  ; extended BIOS call
         LD	HL,I$604B
         LD	(HL),A			; my COM number
         XOR	A
-        LD	DE,00001H
-        CALL	EXTBIO			; my trap number
+        LD	DE,0*256+1              ; device = broadcast, function = get number of traps
+        CALL	EXTBIO			; extened BIOS call
         ADD	A,A
         ADD	A,A
         ADD	A,A
@@ -683,12 +684,12 @@ C$4351:	CALL	C.6000			; interbank call (EI)
 ?.435B:	RET
 
 I$435C:	PUSH	DE
-        LD	E,2
+        LD	E,2                     ; function = disable interrupts
         JR	J$4364
 
 ?.4361:	PUSH	DE
-        LD	E,3
-J$4364:	LD	D,00H
+        LD	E,3                     ; function = enable interrupts
+J$4364:	LD	D,0                     ; device = broadcast
         PUSH	IX
         PUSH	IY
         CALL	EXTBIO
@@ -1549,34 +1550,34 @@ J.47F1:	LD	A,(D.6086)
         LD	(D.6096),HL             ; store pointer to FCB
         PUSH	HL                      ; store pointer to FCB
         LD	H,0
-        LD	L,C                     ; buffer size
+        LD	L,C                     ; receive buffer size
         LD	A,C
-        OR	A                       ; buffer size = 0 ?
+        OR	A                       ; receive buffer size = 0 ?
         JR	NZ,J$4811               ; nope,
         LD	H,D
-        LD	L,B
-J$4811:	LD	(D.6098),HL             ; buffer size
+        LD	L,B			; receive buffer size
+J$4811:	LD	(D.6098),HL             ; update receive buffer size
         POP	HL                      ; restore pointer to FCB
         LD	(HL),E                  ; store device mode
         XOR	A
         INC	HL
-        INC	HL
+        INC	HL                      ; +2
         LD	(HL),A                  ; clear backup byte status
-        INC	HL
+        INC	HL                      ; +3
         LD	(HL),A                  ; clear backup byte
         INC	HL
         INC	HL
-        INC	HL
-        LD	(HL),A
-        INC	HL
-        INC	HL
-        LD	(HL),A
+        INC	HL                      ; +6
+	LD	(HL),A			; clear FL.BPS
+	INC	HL
+	INC	HL			; +8
+	LD	(HL),A			; clear FL.OPS
         CALL	C$46C5                  ; clear flags and receive buffer
         LD	HL,D.60A1
         LD	A,(D.635C)
-        OR	A                       ; COMTERM with port already open ?
+        OR	A                       ; COMTERM started with port already open ?
         LD	A,0
-        LD	(D.635C),A              ; clear COMTERM with port already open flag
+        LD	(D.635C),A              ; clear COMTERM started with port already open flag
         JR	Z,J$4843                ; nope, skip
         LD	A,(D.6085)
         BIT	1,A                     ; answer mode ?
@@ -1639,7 +1640,7 @@ J.489F:	EI
         LD	HL,600
         LD	(D$61A1),HL             ; timer value = 600
 J$48BD:	XOR	A
-        LD	(D.60B6),A              ; clear COMTERM exit code
+        LD	(D.60B6),A              ; clear COMTERM suspended flag
         LD	HL,D.6086
         SET	3,(HL)                  ; RS232 port open
         EI
@@ -1668,7 +1669,7 @@ J.48E0:	OR	A
 
 J.48E5:	PUSH	HL
         LD	A,(D.635C)
-        OR	A                       ; COMTERM with port already open ?
+        OR	A                       ; COMTERM started with port already open ?
         JR	NZ,J.490C               ; yep, skip
         LD	HL,(D.6096)             ; pointer to FCB
         LD	A,(HL)                  ; device mode
@@ -3347,7 +3348,7 @@ J$52C0:	LD	A,B
 
 J$52C3:	XOR	A
         LD	(D.60B6),A              ; clear COMTERM exit code
-        LD	(D.635C),A              ; clear COMTERM with port already open flag
+        LD	(D.635C),A              ; clear COMTERM started with port already open flag
         LD	HL,RSTMP
         LD	E,4                     ; file mode = random
         LD	C,120                   ; buffer size = 120
@@ -3355,7 +3356,7 @@ J$52C3:	XOR	A
 
 J$52D4:	LD	A,3                     ; keep current connection
 J$52D6:	LD	(D.60B6),A              ; update COMTERM exit code
-        LD	(D.635C),A              ; update COMTERM with port already open flag
+        LD	(D.635C),A              ; update COMTERM started with port already open flag
         JP	J.48E5			; RS232.CLOSE
 
 J$52DF:	XOR	A                       ; close current connection

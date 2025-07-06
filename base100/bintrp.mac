@@ -3083,7 +3083,7 @@ C4AFF:  CALL    H.FINP
         PUSH    HL
         LD      H,A
         LD      L,A
-        LD      (PTRFIL),HL             ; BASIC interpreter I/O channel = none (end redirect)
+        LD      (PTRFIL),HL             ; end BASIC interpreter redirect
         POP     HL
         RET
 

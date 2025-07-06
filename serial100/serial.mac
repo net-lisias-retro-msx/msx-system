@@ -915,7 +915,7 @@ J4436:  LD      A,E
 ; build BIOS table
 
         CALL    C4468                   ; write slotid and pointer to BIOS jumptable
-        LD      A,0                     ; reserved byte
+        LD      A,0			; maker ID = ASCII
         CALL    C44B6                   ; write byte to slot
         LD      A,0                     ; reserved byte
         CALL    C44B6                   ; write byte to slot

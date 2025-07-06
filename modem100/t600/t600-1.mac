@@ -1158,7 +1158,7 @@ J$466B:	LD	HL,D.615B
 	AND	0C6H			; b6,b7,b2,b1
 	XOR	0C6H			; MSX-JE invoked, MSX-JE execution, all confirmed ?
 	JR	Z,J.46BE		; yep,
-	LD	A,6
+	LD	A,6			; keyboard row = 6
 	CALL	SNSMAT			; read keyboard row
 	LD	HL,I$62F2
 	LD	B,(HL)

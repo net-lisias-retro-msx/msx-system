@@ -263,7 +263,7 @@ A408B:	ld	hl,0
         call	A549D		        ; restore slotid on page 2
         ld	sp,(Y6678)              ; restore stackpointer
         ret	z		        ; no bytes, quit
-        call	A4694
+        call	A4694                   ; determine EOF
         ret
 
 ;         Subroutine extension init
@@ -1492,7 +1492,7 @@ A47EC:	ld	a,e
         or	a                       ; function = build BIOS table ?
         jr	nz,A47FD	        ; nope, let other EXTBIO handle it
         call	A482A		        ; write slotid and pointer to BIOS jumptable
-        ld	a,0		        ; maker = ASCII
+        ld	a,0			; maker ID = ASCII
         call	A4878                   ; write byte to slot
         ld	a,0                     ; reserved byte
         call	A4878                   ; write byte to slot

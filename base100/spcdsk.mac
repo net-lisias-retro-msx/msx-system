@@ -278,7 +278,7 @@ C6A9E:  DEC     HL
 SETFIL:
 C6AAA:  CALL    FILIDX                  ; get pointer to I/O channel
         JP      Z,DERFNO                ; I/O channel not open, file not open error
-        LD      (PTRFIL),HL             ; update BASIC interpreter I/O channel
+        LD      (PTRFIL),HL             ; redirect BASIC interpreter to I/O channel
         CALL    H.SETF
         RET
 
@@ -379,7 +379,7 @@ C6B24:  PUSH    HL			; store HL
         JP      NZ,POPHR2               ; yep, restore HL and quit
 J6B30:  CALL    FILIDX                  ; get pointer to I/O channel
         JR      Z,J6B4A                 ; I/O channel not open, skip close I/O channel
-        LD      (PTRFIL),HL             ; udpate BASIC interpreter I/O channel
+        LD      (PTRFIL),HL             ; redirect BASIC interpreter to I/O channel
         PUSH    HL			; store pointer to I/O channel
         JR      C,J6B41                 ; not a disk drive device, use i/o function dispatcher
         CALL    H.NTFL                  ; close for disk hook
@@ -395,7 +395,7 @@ J6B4A:  PUSH    HL			; store pointer to I/O channel
         LD      (HL),A			; clear I/O channel flags
         LD      H,A
         LD      L,A
-        LD      (PTRFIL),HL             ; BASIC interpreter I/O channel = none (end redirect)
+        LD      (PTRFIL),HL             ; end BASIC interpreter redirect
         POP     HL			; restore pointer to I/O channel
         ADD     A,(HL)			; file mode, Zx set if I/O channel already closed, Zx reset if I/O channel closed
         LD      (HL),0			; I/O channel closed
@@ -747,7 +747,7 @@ J6C87:  _RST    CHRGTR                  ; get next BASIC character
         LD      HL,(PTRFIL)
         PUSH    HL                      ; store BASIC interpreter I/O channel
         LD      HL,0
-        LD      (PTRFIL),HL             ; BASIC interpreter I/O channel = none (end redirect)
+        LD      (PTRFIL),HL             ; end BASIC interpreter redirect
         POP     HL                      ; restore BASIC interpreter I/O redirect
         EX      (SP),HL                 ; store BASIC interpreter I/O redirect, restore BASIC pointer
         CALL    GETBYT                  ; evaluate byte operand
@@ -792,7 +792,7 @@ J6CD0:  LD      (HL),A                  ; store character in string
         POP     BC                      ; restore BASIC pointer
         POP     HL                      ; restore BASIC interpreter I/O channel
         CALL    H.RSLF
-        LD      (PTRFIL),HL             ; update BASIC interpreter I/O channel
+        LD      (PTRFIL),HL             ; redirect BASIC interpreter to I/O channel
         PUSH    BC                      ; store BASIC pointer
         JP      PUTNEW                  ; push temporary descriptor to temporary descriptor heap and quit
 

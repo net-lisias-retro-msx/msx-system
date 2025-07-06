@@ -7133,25 +7133,25 @@ C6800:  LD      A,(HOKVLD)
         RRA
 J682E:  OR      C
         LD      B,A
-        LD      DE,1000H
+        LD      DE,16*256+0             ; device = MSX-JE, function = 0
         POP     HL
         PUSH    HL
-        CALL    EXTBIO                  ; MSX-JE function 0 ()
+        CALL    EXTBIO                  ; extended BIOS call
         POP     DE
         OR      A
         SBC     HL,DE                   ; found MSX-JE ?
-        JR      Z,J684E                ; nope, quit
+        JR      Z,J684E                 ; nope, quit
         SRA     L
         SRA     L
         LD      B,L                     ; number of MSX-JE
 J6843:  LD      A,(DE)
         INC     DE
         AND     07H                     ; MSX-JE with virtual terminal input interface AND dictonary interface
-        JR      Z,J6851                ; yep,
+        JR      Z,J6851                 ; yep,
         INC     DE
         INC     DE
         INC     DE
-        DJNZ    J6843                  ; next MSX-JE
+        DJNZ    J6843                   ; next MSX-JE
 J684E:  SCF                             ; no MSX-JE found
         JR      J6858
 

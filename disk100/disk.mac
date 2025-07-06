@@ -6995,7 +6995,7 @@ A6778:  cp      8
         dec     hl
         dec     hl
         dec     hl                      ; +3
-        ld      (hl),a
+        ld      (hl),a                  ; update backup character
         cp      0FFH                    ; binairy saved BASIC file ?
         jr      nz,A6775                ; nope, quit
         inc     hl
@@ -7079,18 +7079,18 @@ A682A:  push    hl
         ld      d,h
         inc     hl
         inc     hl
-        inc     hl
+        inc     hl                      ; +3
         ld      a,(hl)
         and     a                       ; backup char ?
         jr      nz,A6866                ; yep, use that
         inc     hl
         inc     hl
-        inc     hl
+        inc     hl                      ; +6
         inc     (hl)                    ; update counter
         ld      a,(hl)
         inc     hl
         inc     hl
-        inc     hl                      ; to the buffer
+        inc     hl                      ; +9, to the buffer
         jr      nz,A6861                ; still characters left, use them
         push    hl
         ld      (DMAADD),hl             ; transferaddress is I/O channel buffer
@@ -7124,7 +7124,7 @@ A6866:  ld      b,a
         pop     hl
         inc     hl
         inc     hl
-        inc     hl
+        inc     hl                      ; +3
         ld      (hl),0                  ; no backup char
         ret     nc                      ; no CTRL-Z, quit
         ld      (hl),a                  ; CTRL-Z as backup char, so it is always read again
@@ -7148,7 +7148,7 @@ A6882:  add     hl,sp
         pop     hl
         inc     hl
         inc     hl
-        inc     hl
+        inc     hl                      ; +3
         ld      (hl),c
         ret
 
@@ -7169,27 +7169,27 @@ A688E:  ld      ix,RETRTN
 
 A68A7:  push    hl
         ld      bc,6
-        add     hl,bc
+        add     hl,bc                   ; +6
         ld      c,(hl)                  ; position
         inc     (hl)                    ; update
         inc     hl
         inc     hl
-        inc     hl                      ; to buffer
+        inc     hl                      ; +9, to buffer
         add     hl,bc
         ld      (hl),a                  ; put char in buffer
         pop     hl
         ret     nz                      ; buffer not full, quit
 A68B5:  push    hl
-        inc     hl
+        inc     hl                      ; +1
         ld      e,(hl)
         inc     hl
         ld      d,(hl)                  ; pointer to FCB
         ld      bc,4
-        add     hl,bc
+        add     hl,bc                   ; +6
         ld      a,(hl)                  ; position
         inc     hl
         inc     hl
-        inc     hl
+        inc     hl                      ; +9
         ld      (DMAADD),hl             ; transferaddress
         and     a
         ld      l,a

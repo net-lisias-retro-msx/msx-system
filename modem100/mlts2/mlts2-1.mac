@@ -81,7 +81,7 @@ D$6097	EQU	6097H			; flags
 D$60A1	EQU	60A1H	; ---L-
 D$60BE	EQU	60BEH			; modem type
 D.60C6	EQU	60C6H                   ; fixed/automatic dial method
-D.60CE	EQU	60CEH	; --SL-
+D.60CE	EQU	60CEH			; COMTERM exit code
 I.60D0	EQU	60D0H	; ----I
 D.6170	EQU	6170H	; --SL-
 D.6172	EQU	6172H	; --SL-
@@ -1584,8 +1584,8 @@ J$4866:	CALL	C.6000
 	DEFW	C.40D2			; port open ?
 	JR	Z,J.4873		; nope,
 	LD	A,0FFH
-	LD	(D$6358),A
-J.4873:	PUSH	HL
+	LD	(D$6358),A		; COMTERM with port already open
+J.4873:	PUSH	HL			; store BASIC pointer
 	CALL	C.5892			; close all I/O channels
 	XOR	A
 	LD	H,A
@@ -1600,9 +1600,9 @@ J.4873:	PUSH	HL
 	LD	HL,(FORCLR)
 	LD	(D.6BBC),HL
 	CALL	C.49F1			; comterm
-	POP	HL
-	SUB	03H	; 3 
-	RET	Z
+	POP	HL			; restore BASIC pointer
+	SUB	3			; suspend COMTERM ?
+	RET	Z			; yep, quit
 	PUSH	AF
 	LD	A,1			; connect to phone
 	CALL	C.6000
@@ -1931,7 +1931,7 @@ C.49F1:	CALL	C.49AB			; disable disk prompt
 	LD	(D.6185),A
 	LD	(D.6187),DE
 	CALL	C.4D19
-	LD	A,04H	; 4 
+	LD	A,4
 	JP	C,J.5102
 J.4A7B:	LD	HL,I$4DC8
 	PUSH	HL			; after this, release MSX-JE
@@ -1939,27 +1939,27 @@ J.4A7B:	LD	HL,I$4DC8
 	LD	DE,(D.617F)
 	CALL	C$446B
 	JR	J$4A93
+
 J$4A8B:	CALL	C.4DAE
-	LD	A,04H	; 4 
+	LD	A,4
 	JP	C,J.5102
 J$4A93:	LD	HL,(D.6183)
-	LD	DE,I$0009
+	LD	DE,9
 	OR	A
 	SBC	HL,DE
 	SRL	H
 	RR	L
 	LD	D,H
-	LD	B,L
-	LD	HL,(D.6181)
-	LD	E,04H	; 4 
-	LD	C,00H
+	LD	B,L			; receive buffer size
+	LD	HL,(D.6181)		; receive buffer
+	LD	E,4			; mode = random I/O
+	LD	C,0			; use 16 bit receive buffer size
 	CALL	C.6000
 	DEFB	0
 	DEFW	C.412F			; RS232.OPEN
 	CALL	C$4821
 	OR	A
 	JP	NZ,J.5102
-;
 	XOR	A
 	LD	(D.618D),A
 	LD	HL,(D.6179)
@@ -2108,14 +2108,11 @@ J$4B87:	LD	D,A
 ;
 	JR	NC,J.4B97
 ;
-J.4B8D:	CP	02H	; 2 
+J.4B8D:	CP	2
 	JP	Z,J.5102
-;
 	CALL	C.480A
-;
 	JR	J.4BAE
-;
-;	-----------------
+
 J.4B97:	CALL	C.4CBB
 	CP	D
 	JR	Z,J.4B4C
@@ -2132,14 +2129,11 @@ J.4BAE:	LD	HL,I.0000
 	LD	(D.6179),HL
 J.4BB4:	EI
 	CALL	C.4824
-;
 	AND	A
 	JP	NZ,J.5102
-;
 	LD	A,(D.6074)
 	OR	A
 	JR	NZ,J.4BD4
-;
 	LD	A,(D.6075)
 	OR	A			; printer output enabled
 	JR	Z,J.4BD4		; nope,
@@ -2173,7 +2167,7 @@ J.4BE7:	CALL	NZ,C.4CAB
 J$4BF8:	CALL	C.6000
 	DEFB	0
 	DEFW	C.4060			; CTRL-STOP pressed ?
-	LD	A,01H	; 1 
+	LD	A,1
 	JP	C,J.5102		; yep,
 	CALL	CHSNS
 	EI
@@ -2212,6 +2206,7 @@ J$4C22:	POP	AF
 	DEFB	3
 	DEFW	C.408D
 J.4C4A:	JP	J.4BB4
+
 J$4C4D:	POP	AF
 	CP	18H
 	JR	Z,J$4C54
@@ -2399,13 +2394,10 @@ C.4D0B:	LD	A,0DH	; 13
 ;
 	LD	A,0AH	; 10 
 	JR	C.4CFC
-;
-;	-----------------
-J$4D14:	LD	A,01H	; 1 
+
+J$4D14:	LD	A,1
 	JP	J.5102
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
@@ -2886,9 +2878,9 @@ C.4F74:	CALL	C.45BF			; to upper
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C$4F88:	LD	H,A
-	LD	A,06H	; 6 
+	LD	A,6
 	CALL	SNSMAT
 	LD	L,A
 	LD	A,H
@@ -2904,7 +2896,6 @@ C$4F88:	LD	H,A
 ;	-----------------
 J$4FA0:	BIT	1,L
 	RET	NZ
-;
 J$4FA3:	CALL	C.449E
 	LD	HL,J.4BB4
 J$4FA9:	EX	(SP),HL
@@ -3151,28 +3142,23 @@ J$50F2:	CP	"C"
 	CALL	C.50FB
 	SCF
 	RET
-;
-;	-----------------
-;
+
 ;	  Subroutine __________________________
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
-;
+
 C.50FB:	XOR	A
 	LD	(D.6074),A
 	JP	J$5075
-;
-;	-----------------
+
 J.5102:	DEC	A
-	CP	04H	; 4 
+	CP	4
 	JP	NC,J.4BB4
-;
 	INC	A
-	LD	(D.60CE),A
-	CP	02H	; 2 
+	LD	(D.60CE),A		; update COMTERM exit code
+	CP	2
 	JR	NZ,J$5125
-;
-	LD	E,02H	; 2 
+	LD	E,2
 	CALL	C.6000
 	DEFB	3
 	DEFW	C.4090
@@ -3195,9 +3181,9 @@ J$5131:	LD	A,(D.634F)
 	DEFB	3
 	DEFW	C.4075
 J$513D:	CALL	C$57F8
-	LD	A,(D.60CE)
-	CP	03H	; 3 
-	JR	Z,J$514F
+	LD	A,(D.60CE)		; COMTERM exit code
+	CP	3			; suspend ?
+	JR	Z,J$514F		; yep, skip
 	LD	A,1			; connect to phone
 	CALL	C.6000
 	DEFB	0
@@ -3213,7 +3199,6 @@ J$514F:	LD	A,(D.6075)
 	XOR	A
 	LD	(INTFLG),A		; clear STOP key status
 	CALL	KILBUF
-;
 	CALL	C.6000
 	DEFB	2
 	DEFW	C.4066
@@ -3227,8 +3212,9 @@ J$514F:	LD	A,(D.6075)
 	LD	(CNSDFG),A
 	XOR	A
 	LD	(D.618A),A
-	LD	A,(D.60CE)
+	LD	A,(D.60CE)		; COMTERM exit code
 	RET
+
 I$5187:	DEFB	0FFH
 	DEFB	6
 	DEFB	0

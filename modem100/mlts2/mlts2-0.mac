@@ -101,14 +101,14 @@ D.60CA	EQU	60CAH			; dialtone ?? counter
 D.60CB	EQU	60CBH			; dail tone handler
 D.60CC	EQU	60CCH	; --S-I
 D.60CD	EQU	60CDH	; --S--
-D.60CE	EQU	60CEH			; ???? flag
+D.60CE	EQU	60CEH			; COMTERM suspended flag
 D.60CF	EQU	60CFH			; equalizer bits
 D$6175	EQU	6175H			; comterm mode
 D.6176	EQU	6176H			; flags before disable interrupts
 D.6189	EQU	6189H			; received byte
 D.61AA	EQU	61AAH			; extended printer mode flag
 D$634A	EQU	634AH			; in disk operation flag
-D.6358	EQU	6358H			; ??? flag
+D.6358	EQU	6358H			; COMTERM with port already open flag
 D$6618	EQU	6618H	; ---L-
 I$6900	EQU	6900H			; start of phone book data
 D.6BC3	EQU	6BC3H			; transmitter power bits
@@ -260,6 +260,7 @@ I.4060:	JP	C.43E9                  ; CTRL-STOP pressed ?
 ?.40C0:	JP	C.4BAC			; initialize NCU registers 0-2, save NCU registers 0/1
 ?.40C3:	JP	C.4617			; setup NCU registers 0-2 from saved NCU register 0/1
 ?.40C6:	JP	J$5435			; get dial tone dectect flag
+
 ?.40C9:	JP	J$5200                  ; send 300ms break
 ?.40CC:	JP	C.4FD5                  ; set communication mode
 ?.40CF:	JP	C.43FB			; STOP pressed ?
@@ -285,8 +286,9 @@ I.4060:	JP	C.43E9                  ; CTRL-STOP pressed ?
 ?.410B:	JP	J$51E4                  ; close COMTERM
 ?.410E:	JP	J$4FC6			; determine number of bytes left in receive buffer
 ?.4111:	JP	C.4FD0			; determine number of bytes in receive buffer
-?.4114:	JP	J$5430
+?.4114:	JP	J$5430                  ; disable dail tone handler
 ?.4117:	JP	J$55B0			; initialize buffer
+
 ?.411A:	JP	J$55DA			; put byte in buffer (with alt registers and interrupts)
 ?.411D:	JP	C.55C9			; get free space in buffer
 ?.4120:	JP	C.55D4			; get number of bytes in buffer
@@ -1545,7 +1547,7 @@ J$4791:	AND	03H			; modem type
 	LD	A,(IY+12)
 	LD	(D.6072),A              ; update timeout value
 	LD	A,(D.60CE)
-	CP	03H			; ???? flag set ?
+	CP	3			; COMTERM suspended ?
 	JR	NZ,J$47B3		; nope, skip
 	CALL	C$4574			; update NCU register 1 with data bit size and parity
 	JR	J$47BC			; quit without error
@@ -1577,35 +1579,35 @@ J.47BE:	LD	A,(D.6097)
 	PUSH	HL
 	LD	(D.60A7),HL		; store pointer to FCB
 	PUSH	HL
-	LD	H,00H
-	LD	L,C
+	LD	H,0
+	LD	L,C			; receive buffer size
 	LD	A,C
-	OR	A
-	JR	NZ,J$47DE
+	OR	A			; receive buffer size = 0 ?
+	JR	NZ,J$47DE		; nope,
 	LD	H,D
-	LD	L,B
+	LD	L,B			; receive buffer size
 J$47DE:	LD	(D.60A9),HL		; update receive buffer size
 	POP	HL
 	LD	(HL),E			; store mode
 	XOR	A
 	INC	HL
-	INC	HL
+	INC	HL			; +2
 	LD	(HL),A
-	INC	HL
-	LD	(HL),A
-	INC	HL
-	INC	HL
-	INC	HL
+	INC	HL			; +3
 	LD	(HL),A
 	INC	HL
 	INC	HL
-	LD	(HL),A
+	INC	HL			; +6
+	LD	(HL),A			; clear FL.BPS
+	INC	HL
+	INC	HL			; +8
+	LD	(HL),A			; clear FL.OPS
 	CALL	C$455C			; clear flags and receive buffer
 	LD	HL,D.60B2
 	LD	A,(D.6358)
-	OR	A              		; ??? flag set ?
+	OR	A			; COMTERM with port already open ?
 	LD	A,0
-	LD	(D.6358),A		; clear ??? flag
+	LD	(D.6358),A		; clear COMTERM with port already open flag
 	JR	Z,J$4810		; nope, skip
 	LD	A,(D.6096)
 	BIT	1,A			; currently in answer mode ?
@@ -1624,7 +1626,7 @@ J$4810:	LD	A,(D.6096)
 	DI
 	CALL	C$5252
 	LD	A,(D.60CE)
-	CP	03H			; ???? flag set ?
+	CP	3			; COMTERM suspended ?
 	CALL	NZ,C.48D1		; nope, NCU register 0 b6=0
 	LD	A,(HL)
 	CP	128+2*16+0		; detection phase 2 with carrier ?
@@ -1638,7 +1640,7 @@ J$482C:	LD	(HL),1*16+0		; detection phase = 1
 
 ; answer mode
 J$4833:	LD	A,(D.60CE)
-	CP	03H			; ???? flag set ?
+	CP	3			; COMTERM suspended ?
 	JR	Z,J.485E		; yep, skip
 	DI
 	CALL	C.48A9
@@ -1670,7 +1672,7 @@ J.485E:	CALL	C.497D			; NCU register 2 b5=1
 	DI
 	CALL	C$48A5
 J.4879:	XOR	A
-	LD	(D.60CE),A		; clear ???? flag
+	LD	(D.60CE),A		; clear COMTERM suspended
 	LD	HL,D.6097
 	SET	3,(HL)                  ; RS232 port open
 	EI
@@ -1761,7 +1763,7 @@ J$48D8:	CALL	C.4633			; write NCU register 0
 
 J.48DD:	PUSH	HL
 	LD	A,(D.6358)
-	OR	A			; ??? flag set ?
+	OR	A			; COMTERM with port already open ?
 	JR	NZ,J.4907		; yep,
 	LD	HL,(D.60A7)		; restore pointer to FCB
 	LD	A,(HL)			; mode
@@ -1772,7 +1774,7 @@ J.48DD:	PUSH	HL
 	LD	C,30			; 500 ms
 	CALL	C.4C34			; wait for number interrupts
 	LD	A,(D.60CE)
-	CP	03H			; ???? flag set ?
+	CP	3			; COMTERM suspended ?
 	JR	Z,J.4907		; yep, skip
 	CALL	C$4985			; NCU register 2 b5=0
 	CALL	C.48D1			; NCU register 0 b6=0
@@ -3299,19 +3301,19 @@ J$51C4:	LD	A,B
 	RET
 
 J$51C8:	XOR	A
-	LD	(D.60CE),A		; clear ???? flag
-	LD	(D.6358),A              ; clear ??? flag
+	LD	(D.60CE),A		; clear COMTERM suspended
+	LD	(D.6358),A              ; clear COMTERM started with port already open flag
 	LD	HL,RSTMP
 	LD	E,4                     ; file mode = random
 	LD	C,120                   ; buffer size = 120
 	JP	J.47BE			; RS232.OPEN
 
-J$51D9:	LD	A,3
-J$51DB:	LD	(D.60CE),A		; update ???? flag
-	LD	(D.6358),A		; update ??? flag
+J$51D9:	LD	A,3			; COMTERM suspended / COMTERM started with port already open
+J$51DB:	LD	(D.60CE),A		; update COMTERM suspended flag
+	LD	(D.6358),A		; update COMTERM started with port already open flag
 	JP	J.48DD			; RS232.CLOSE
 
-J$51E4:	XOR	A
+J$51E4:	XOR	A			; COMTERM not suspended / COMTERM started with port already open
 	JR	J$51DB
 
 ;	  Subroutine carrier after dial tone long enough ?

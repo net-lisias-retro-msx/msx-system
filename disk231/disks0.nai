@@ -1,154 +1,154 @@
 
 ?.47D6:	CALL	INIHRD
 	DI
-	LD	A,(D$002D)
-	OR	A
-	RET	Z
-	LD	A,(D.FD99)
-	OR	A			; disksystem initialization disabled ?
-	RET	M			; yep, quit
-	JR	NZ,J$4865
-	LD	HL,I$FB20
-	BIT	0,(HL)
-	JR	NZ,J$47F9
-	SET	0,(HL)
-	LD	HL,I.FFCA
-	LD	B,0FH	; 15 
+	LD	A,(IDBYT2)
+	OR	A			; MSX1 ?
+	RET	Z			; yep, quit
+	LD	A,(DEVICE)
+	OR	A			; disk interface count
+	RET	M			; disk system initialization canceled, quit
+	JR	NZ,J$4865		; not the first disk interface, skip
+	LD	HL,HOKVLD
+	BIT	0,(HL)			; extended BIOS intialized ?
+	JR	NZ,J$47F9		; yep, skip
+	SET	0,(HL)			; extended BIOS initialized
+	LD	HL,EXTBIO
+	LD	B,3*5
 J$47F4:	LD	(HL),0C9H
 	INC	HL
-	DJNZ	J$47F4
-J$47F9:	LD	HL,(D.FC48)
-	LD	DE,I$C001
-	RST	20H
-	JR	NC,J.4817		; disable disksystem initialization and quit
-	LD	HL,(D.FC4A)
-	LD	DE,I$F380
-	RST	20H
-	JR	NZ,J.4817		; disable disksystem initialization and quit
-	LD	A,06H	; 6 
-	CALL	C.0141
+	DJNZ	J$47F4			; initialize EXTBIO,DISINT and ENAINT
+J$47F9:	LD	HL,(BOTTOM)
+	LD	DE,I$C000+1
+	RST	20H			; at least 16 KB RAM ?
+	JR	NC,J.4817		; nope, cancel disksystem initialization and quit
+	LD	HL,(HIMEM)
+	LD	DE,VARWRK
+	RST	20H			; memory allocated below VARWRK ?
+	JR	NZ,J.4817		; yep, cancel disksystem initialization and quit
+	LD	A,6			; keyboard row = 6
+	CALL	SNSMAT			; read keyboard row
 	DI
-	RRCA
-	JR	C,J$481D
-	LD	A,07H	; 7 
-	RST	18H
+	RRCA				; SHIFT pressed ?
+	JR	C,J$481D		; nope, continue
+	LD	A,07H
+	RST	18H			; BEEP
 J.4817:	LD	A,0FFH
-	LD	(D.FD99),A
+	LD	(DEVICE),A		; cancel disk system initialization
 	RET
 
-J$481D:	CALL	C.492A
-	RET	C
-	LD	HL,I.01B7
-	CALL	C.5604
-	RET	C
-	LD	BC,I.01B7
+J$481D:	CALL	C.492A			; select system memory mapper with at least 6 segments
+	RET	C			; error, quit
+	LD	HL,VARWRK-DATABA	; number of bytes = size of static work area
+	CALL	C.5604			; allocate memory (static work area disk system)
+	RET	C			; error, quit
+	LD	BC,VARWRK-DATABA	; number of bytes = size of static work area
 J$482B:	XOR	A
 	LD	(HL),A
 	INC	HL
 	DEC	BC
 	LD	A,C
 	OR	B
-	JR	NZ,J$482B
-	LD	(D.F6AB),BC
-	LD	B,14H	; 20 
+	JR	NZ,J$482B		; clear static workarea disk system
+	LD	(D.F6AB),BC		; biggest sector size sofar = 0
+	LD	B,4*2+4*3
 	LD	HL,I.FB21
 J$483C:	LD	(HL),A
 	INC	HL
-	DJNZ	J$483C
+	DJNZ	J$483C			; clear DRVTBL, HOOKSA
 	LD	HL,C.F24F
-	LD	B,69H	; "i"
+	LD	B,69H
 J$4845:	LD	(HL),0C9H
 	INC	HL
-	DJNZ	J$4845
+	DJNZ	J$4845			; initialize DOS1 disk system hooks
 	LD	HL,I$F365
 	LD	(HL),0DBH
 	INC	HL
 	LD	(HL),0A8H
 	INC	HL
-	LD	(HL),0C9H
-	LD	A,06H	; 6 
-	CALL	C.0141
+	LD	(HL),0C9H		; initialize disk system read primairy slot register routine
+	LD	A,6			; keyboard row = 6
+	CALL	SNSMAT			; read keyboard row
 	DI
-	AND	02H	; 2 
-	LD	(D.F33F),A
-	LD	A,07H	; 7 
-	RST	18H
-	JR	J$4870
+	AND	02H			; CTRL key pressed ?
+	LD	(D.F33F),A		; save for later (phantom mode)
+	LD	A,7
+	RST	18H			; BEEP
+	JR	J$4870			; skip
 
 J$4865:	LD	A,(D.F313)
-	CP	23H
-	JR	NC,J$4888
-	CALL	C.492A
-	RET	C
+	CP	23H			; other disk system at least version 2.3x ?
+	JR	NC,J$4888		; yep, leave control
+	CALL	C.492A			; select system memory mapper with at least 6 segments
+	RET	C			; error, quit
 J$4870:	LD	A,23H
-	LD	(D.F313),A
-	CALL	C.402D
-	LD	HL,I.FECB
+	LD	(D.F313),A		; disk system 2.3x is doing the init
+	CALL	C.402D			; get my slotid
+	LD	HL,H.RUNC
 	LD	(HL),0F7H
 	INC	HL
 	LD	(HL),A
 	INC	HL
-	LD	(HL),5BH	; "["
+	LD	(HL),LOW C.495B
 	INC	HL
-	LD	(HL),49H	; "I"
+	LD	(HL),HIGH C.495B
 	INC	HL
-	LD	(HL),0C9H
-J$4888:	CALL	C.4906
-	RET	Z
+	LD	(HL),0C9H		; hook H.RUNC for further disk system init
+J$4888:	CALL	C.4906			; check DRVTBL
+	RET	Z			; no entries left, quit
 	LD	HL,MYSIZE
-	CALL	C.5604
-	JR	C,J.48FE
+	CALL	C.5604			; allocate memory (driver workarea)
+	JR	C,J.48FE		; error,
 	EX	DE,HL
-	CALL	C.4DBA
+	CALL	C.4DBA			; get SLTWRK entry
 	LD	(HL),E
 	INC	HL
 	LD	(HL),D
-	LD	HL,(D.F6AB)
+	LD	HL,(AUTLIN)
 	LD	DE,SECLEN
-	RST	20H
-	JR	NC,J$48A8
-	LD	(D.F6AB),DE
-J$48A8:	CALL	C.4906
+	RST	20H			; sector size driver bigger then sofar ?
+	JR	NC,J$48A8		; nope,
+	LD	(AUTLIN),DE
+J$48A8:	CALL	C.4906			; check DRVTBL
 	LD	HL,I.FB21
-	LD	D,00H
+	LD	D,0
 	ADD	HL,DE
 	ADD	HL,DE
 	EX	DE,HL
 	LD	A,(D.F33F)
-	OR	A
-	LD	A,C
-	CALL	DRIVES
-	ADD	A,L
-	CP	8+1
-	JR	C,J$48C2
+	OR	A			; phantom drive flag
+	LD	A,C			; store total drives so far
+	CALL	DRIVES			; driver: get number of drives
+	ADD	A,L			; update total drives
+	CP	8+1			; total more as 8 drives ?
+	JR	C,J$48C2		; nope,
 	LD	A,8
-J$48C2:	SUB	C
-	JR	Z,J.48FE
-	LD	(DE),A
+J$48C2:	SUB	C			; as much drives as possible
+	JR	Z,J.48FE		; no drives from this interface,
+	LD	(DE),A			; store number of drives
 	INC	DE
-	CALL	C.402D
-	LD	(DE),A
-	LD	B,00H
+	CALL	C.402D			; get my slot id
+	LD	(DE),A			; store slot id
+	LD	B,0
 	LD	HL,I$F355
 	ADD	HL,BC
 	ADD	HL,BC
-	PUSH	HL
+	PUSH	HL			; store pointer to $DPBLI entry
 	DEC	DE
-	LD	A,(DE)
-	PUSH	AF
+	LD	A,(DE)			; number of drives
+	PUSH	AF			; store number of drives
 	LD	C,A
 	ADD	A,A
 	ADD	A,A
 	ADD	A,C
 	ADD	A,A
 	ADD	A,A
-	ADD	A,C
+	ADD	A,C			; *21
 	LD	L,A
 	LD	H,B
-	CALL	C.4C4F
+	CALL	C.4C4F			; allocate memory
 	EX	DE,HL
-	POP	AF
-	POP	HL
+	POP	AF			; restore number of drives
+	POP	HL			; restore pointer to $DPBLI entry
 J$48E5:	LD	(HL),E
 	INC	HL
 	LD	(HL),D
@@ -156,23 +156,23 @@ J$48E5:	LD	(HL),E
 	PUSH	HL
 	LD	HL,DEFDPB
 	LD	BC,21
-	LDIR
+	LDIR				; initialize DPB
 	POP	HL
 	DEC	A
-	JR	NZ,J$48E5
+	JR	NZ,J$48E5		; next drive
 	CALL	INIENV
-	LD	HL,D.FD99
-	INC	(HL)
+	LD	HL,DEVICE
+	INC	(HL)			; update disk interface count
 	RET
 
 J.48FE:	LD	HL,D.FD99
 	INC	(HL)
-	DEC	(HL)
-	RET	NZ
-	INC	(HL)
+	DEC	(HL)			; disk interface count = 0 ?
+	RET	NZ			; nope, quit
+	INC	(HL)			; disk interface count = 1
 	RET
 
-;	 Subroutine __________________________
+;	 Subroutine check DRVTBL
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
@@ -203,14 +203,14 @@ J.491B:	ADD	A,(HL)
 	RET	C
 J.4927:	JP	J.4C53
 
-;	 Subroutine __________________________
+;	 Subroutine select system memory mapper with at least 6 segments
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
 
-C.492A:	CALL	C.4E11
+C.492A:	CALL	C.4E11			; get current slotid page 2
 	CALL	C$4100
 	RET	C
-	LD	HL,BDOS
+	LD	HL,5
 	ADD	HL,SP
 	IN	A,(0A8H)
 	RRD
@@ -235,40 +235,40 @@ J$4954:	DEC	HL
 	LD	(HL),A
 	RET
 
-?.495B:	LD	HL,I.FECB
+C.495B:	LD	HL,H.RUNC
 	LD	B,05H	; 5 
 J$4960:	LD	(HL),0C9H
 	INC	HL
-	DJNZ	J$4960
-	LD	HL,D.FD99
-	LD	A,(HL)
-	LD	(HL),B
+	DJNZ	J$4960			; clear H.RUNC
+	LD	HL,DEVICE
+	LD	A,(HL)			; disk interface count
+	LD	(HL),B			; clear DEVICE
 	OR	A
-	RET	M
-	LD	D,A
-	CALL	C.4906
-	LD	(D$F347),A
+	RET	M			; disk system initialization canceled, quit
+	LD	D,A			; store disk interface count
+	CALL	C.4906			; check DRVTBL
+	LD	(D$F347),A		; update number of drives
 	LD	A,D
-	SUB	E
-	JR	Z,J$4986
-	DEC	A
-	JP	NZ,J.4C53
+	SUB	E			; number of used DRVTBL entries same as disk interface count ?
+	JR	Z,J$4986		; yep,
+	DEC	A			; 1 extra (standalone DOS2) ?
+	JP	NZ,J.4C53		; nope,
 	LD	DE,I.FB29
 	LD	HL,I$FB2C
 	LD	BC,4*3
 	LDIR
-J$4986:	CALL	C.402D
-	LD	(D.F348),A
+J$4986:	CALL	C.402D			; get my slot id
+	LD	(D.F348),A		; update disk system slot id
 	LD	HL,CHAR_16
 	LD	DE,I$F30F
 	LD	BC,I$0004
-	LDIR
+	LDIR				; intialize double byte
 	LD	A,(D$002B)
 	RRCA
 	RRCA
 	RRCA
 	RRCA
-	AND	07H	; 7 
+	AND	07H
 	LD	(D$F30E),A
 	LD	HL,I$F327
 	LD	(HL),3EH	; ">"
@@ -298,183 +298,175 @@ J$49AE:	LD	(HL),0C9H
 	LD	A,0FFH
 	LD	(D$F338),A
 	LD	HL,I.0015
-	CALL	C.4C4F
+	CALL	C.4C4F			; allocate memory
 	LD	(D.F353),HL
-	LD	HL,(D.F6AB)
-	LD	DE,I.0200
+	LD	HL,(AUTLIN)
+	LD	DE,512
 	RST	20H
 	JR	NC,J$49F9
 	EX	DE,HL
 J$49F9:	LD	(D.F34F),HL
 	INC	HL
-	CALL	C.4C4F
-	LD	(HL),00H
+	CALL	C.4C4F			; allocate memory
+	LD	(HL),00H		; FAT buffer flag = clean
 	INC	HL
-	LD	(D.F34D),HL
+	LD	(D.F34D),HL		; update pointer to sector buffer
 	LD	HL,D.F353
-	LD	BC,I$09FF
+	LD	BC,9*256+0FFH		; 9 drives (8 + RAM disk), drive id = RAM disk drive id
 J$4A0C:	LD	E,(HL)
 	INC	HL
-	LD	D,(HL)
+	LD	D,(HL)			; pointer to DPB
 	INC	HL
 	LD	A,E
-	OR	D
-	JR	Z,J$4A24
+	OR	D			; drive allocated ?
+	JR	Z,J$4A24		; nope, skip
 	EX	DE,HL
-	LD	(HL),C
+	LD	(HL),C			; update drive id
 	PUSH	BC
-	LD	BC,I$0013
-	ADD	HL,BC
-	LD	BC,(D.F34D)
+	LD	BC,19
+	ADD	HL,BC			; offset 19 = pointer to FAT buffer
+	LD	BC,(D.F34D)		; pointer to sector buffer
 	LD	(HL),C
 	INC	HL
-	LD	(HL),B
+	LD	(HL),B			; FAT buffer = sector buffer (some sort of compatibility)
 	POP	BC
 	EX	DE,HL
-J$4A24:	INC	C
-	DJNZ	J$4A0C
-	CALL	C.4E11
-	CALL	C$4103
-	JP	C,J.4C53
-	LD	HL,I$0148
-	CALL	C.4C4F
+J$4A24:	INC	C			; update drive id
+	DJNZ	J$4A0C			; next drive
+	CALL	C.4E11			; get current slotid page 2
+	CALL	C$4103			; install disk system routines
+	JP	C,J.4C53		; error,
+	LD	HL,100+64+100+64	; size of BDOS buffers
+	CALL	C.4C4F			; allocate memory
 	LD	(D$F2F5),HL
-	LD	DE,I.0064
+	LD	DE,100
 	ADD	HL,DE
 	LD	(D$F2F7),HL
-	LD	DE,I$0040
+	LD	DE,64
 	ADD	HL,DE
 	LD	(D$F2F9),HL
-	LD	DE,I.0064
+	LD	DE,100
 	ADD	HL,DE
 	LD	(D$F2FB),HL
 	LD	HL,(D.FC4A)
-	LD	(D.F349),HL
-	LD	HL,I$FD9F
+	LD	(D.F349),HL		; register highest memory used by basic disk system
+	LD	HL,H.TIMI
 	PUSH	HL
 	LD	DE,J.F2C0
-	LD	BC,BDOS
-	LDIR
+	LD	BC,5
+	LDIR				; save current H.TIMI handler
 	POP	HL
-	LD	DE,I$4049
-	CALL	C.4C72
-	LD	HL,I.FFCA
+	LD	DE,I$4049		; vdp interrupt handler
+	CALL	C.4C72			; install handler
+	LD	HL,EXTBIO
 	LD	DE,I$F2D5
-	LD	BC,BDOS
+	LD	BC,5
 	PUSH	HL
-	LDIR
+	LDIR				; save current EXTBIO handler
 	POP	HL
-	LD	DE,I$4043
-	CALL	C.4C72
-	CALL	C$56A5
-	LD	HL,I$7D30
-	LD	A,(D.FCC1)
+	LD	DE,I$4043		; EXTBIO handler
+	CALL	C.4C72			; install handler
+	CALL	C$56A5			; setup hooks for disk system handlers
+	LD	HL,I$7D2F+1
+	LD	A,(EXPTBL+0)		; slot id MAIN ROM
 	CALL	C.000C
 	PUSH	AF
 	INC	SP
 	DEC	HL
-	LD	A,(D.FCC1)
+	LD	A,(EXPTBL+0)		; slot id MAIN ROM
 	CALL	C.000C
 	PUSH	AF
 	INC	SP
-	POP	IX
-	LD	IY,(D.FCC0)
-	CALL	C.001C
-	CALL	C$4C65
-	LD	SP,I.C200
-	LD	A,(D$FEDA)
-	CP	0C9H
+	POP	IX			; get address of BASIC screen init
+	LD	IY,(EXPTBL+0-1)		; slot id MAIN ROM
+	CALL	C.001C			; execute routine in slot
+	CALL	C$4C65			; setup H.LOPD if H.CLEA is hooked
+	LD	SP,I.C200		; temporary stack
+	LD	A,(H.STKE+0)
+	CP	0C9H			; H.STKE hooked ?
 	LD	IX,I$7D17
-	JR	NZ,J.4ABA
-	LD	A,(D$FBB1)
-	OR	A
+	JR	NZ,J.4ABA		; yep, initialize and start DiskBASIC (allow interception by ROM)
+	LD	A,(BASROM)
+	OR	A			; about to start BASIC program in ROM ?
 	LD	IX,I$7DE9
-	JR	NZ,J.4ABA
-	CALL	C.4C15
+	JR	NZ,J.4ABA		; yep, initialize and start DiskBASIC (allow interception by ROM)
+	CALL	C.4C15			; disable MSXDOS page 1 support
 	JR	J$4AC0
 
-J.4ABA:	CALL	C.4BE7
-	JP	C.0159
+J.4ABA:	CALL	C.4BE7			; initialize DiskBASIC
+	JP	CALBAS			; start BASIC
 
 J$4AC0:	LD	HL,I.4B1A
-	PUSH	HL
-	CALL	C.6952
-	RET	Z
-	CALL	C$4AFA
+	PUSH	HL			; start DiskBASIC when returned
+	CALL	C.6952			; try to load bootsector from any drive
+	RET	Z			; no valid bootdrive, quit to DiskBASIC
+	CALL	C$4AFA			; start bootloader with Cx reset
 	LD	HL,(D.FC48)
 	LD	DE,I$8000
-	RST	20H
-	RET	NZ
-	LD	A,(D$F23C)
-	LD	HL,I$4B17
-	JR	J$4ADE
+	RST	20H			; at least 32 KB RAM ?
+	RET	NZ			; nope, quit to DiskBASIC
+	LD	A,(D$F23C)		; start MSX-DOS2 from default drive
+	LD	HL,I$4B17		; empty commandline
+	JR	J$4ADE			; start MSX-DOS2
 
-?.4ADB:	LD	A,(D$F2FD)
-J$4ADE:	LD	SP,I.C200
+?.4ADB:	LD	A,(D$F2FD)		; start MSX-DOS2 from boot drive
+J$4ADE:	LD	SP,I.C200		; temporary stack
 	PUSH	HL
-	LD	HL,I.4B1A
-	EX	(SP),HL
-	PUSH	AF
+	LD	HL,I.4B1A		; start DiskBASIC when returned
+	EX	(SP),HL			; command line
+	PUSH	AF			; store drive
 	LD	A,0FFH
-	LD	(D.F346),A
+	LD	(D.F346),A		; MSXDOS was started
 	POP	AF
-	CALL	C$68BB
-	CALL	C.6952
-	RET	Z
-	LD	A,0C3H
-	CALL	C$4C17
-	SCF
-;	 Subroutine __________________________
+	CALL	C$68BB			; prepare for DOS, try to load and start MSXDOS2.SYS
+	CALL	C.6952			; try to load bootsector from any drive
+	RET	Z			; no valid bootdrive, quit to DiskBASIC
+	LD	A,0C3H			; JP = enable
+	CALL	C$4C17			; update MSXDOS page 1 support
+	SCF				; start bootloader with Cx set (MSXDOS disk system)
+
+;	 Subroutine start boot loader
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4AFA:	LD	HL,D.F323
 	LD	DE,D.F368
 	LD	A,(D.F340)
 	JP	J$C01E
 
-I$4B06:	LD	D,D
-	LD	D,L
-	LD	C,(HL)
-	LD	(D$415C),HL
-	LD	D,L
-	LD	D,H
-	LD	C,A
-	LD	B,L
-	LD	E,B
-	LD	B,L
-	LD	B,E
-	LD	L,42H	; "B"
-	LD	B,C
-	LD	D,E
-I$4B17:	NOP
-I$4B18:	LD	A,D
-	LD	C,E
-I.4B1A:	LD	SP,I.C200
-	CALL	C.4C15
+I$4B06:	DEFB	'RUN"\AUTOEXEC.BAS'
+I$4B17:	DEFB	0
+
+I$4B18:	DEFW	J.4B7A
+
+; start DiskBASIC
+
+I.4B1A:	LD	SP,I.C200		; temporary stack
+	CALL	C.4C15			; disable MSXDOS page 1 support
 	LD	HL,I$4B06
 	LD	DE,I$F56A
 	LD	BC,I$0012
-	LDIR
+	LDIR				; prepare RUN command in temporary buffer
 	LD	HL,D.F340
 	LD	A,(HL)
-	OR	A
-	LD	(HL),H
-	JR	NZ,J$4B4F
-	LD	(D.F346),A
+	OR	A			; first start of DiskBASIC ?
+	LD	(HL),H			; not any more
+	JR	NZ,J$4B4F		; nope, skip
+	LD	(D.F346),A		; MSXDOS not started yet
 	LD	HL,I$4B18
-	LD	(D.F323),HL
-	LD	DE,I.F56E
-	LD	A,01H	; 1 
-	LD	C,43H	; "C"
+	LD	(D.F323),HL		; register DOS1 disk error handler
+	LD	DE,I.F56E		; \AUTOEXEC.BAS
+	LD	A,1			; no write
+	LD	C,43H			; Open file handle
 	CALL	C.F37D
-	JR	NZ,J.4B7A
-	LD	C,45H	; "E"
+	JR	NZ,J.4B7A		; error,
+	LD	C,45H			; Close file handle
 	CALL	C.F37D
-	JR	J.4B7E
+	JR	J.4B7E			; start BASIC with running AUTOEXEC.BAS
 
 J$4B4F:	LD	A,(D.0000)
-	CP	0C3H
-	JR	NZ,J.4B7A
+	CP	0C3H			; start DiskBASIC from MSXDOS ?
+	JR	NZ,J.4B7A		; nope,
 	LD	HL,DBUF
 	LD	B,(HL)
 	INC	B
@@ -490,6 +482,7 @@ J$4B5E:	INC	HL
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4B69:	CP	09H	; 9 
 	RET	Z
 	CP	20H	; " "
@@ -504,18 +497,18 @@ J$4B6F:	XOR	A
 	JR	J.4B7E
 
 J.4B7A:	XOR	A
-	LD	(D$F56D),A
-J.4B7E:	LD	SP,I.C200
-	LD	A,(D$F343)
-	LD	H,80H
-	CALL	C.0024
-	LD	A,(D.FCC1)
-	LD	H,00H
-	CALL	C.0024
-	CALL	C.4BE7
-J$4B94:	LD	BC,I$0061
+	LD	(D$F56D),A		; BASIC command is just RUN
+J.4B7E:	LD	SP,I.C200		; temporary stack
+	LD	A,(D$F343)		; DOS RAM page 2
+	LD	H,HIGH 8000H		; page 2
+	CALL	C.0024			; enable slot
+	LD	A,(D.FCC1)		; slot id MAIN ROM
+	LD	H,HIGH 0000H		; page 0
+	CALL	C.0024			; enable slot
+	CALL	C.4BE7			; initialize DiskBASIC
+J$4B94:	LD	BC,0*256+61H		; Rejoin parent process
 	CALL	C.F37D
-	JR	NZ,J$4B94
+	JR	NZ,J$4B94		; error, try again
 	LD	HL,(D.FC48)
 	XOR	A
 	LD	(HL),A
@@ -526,7 +519,7 @@ J$4B94:	LD	BC,I$0061
 	LD	(HL),A
 	INC	HL
 	LD	(D$F6C2),HL
-	LD	HL,D.FFFF
+	LD	HL,-1
 	LD	(D$F41C),HL
 	LD	SP,(D$F674)
 	LD	A,0FFH
@@ -546,13 +539,14 @@ J$4B94:	LD	BC,I$0061
 	LD	(HL),0E1H
 	INC	HL
 	LD	(HL),0C9H
-	LD	A,(D.FCC1)
-	LD	H,40H	; "@"
-	JP	C.0024
+	LD	A,(D.FCC1)		; slot id MAIN ROM
+	LD	H,HIGH 4000H		; page 1
+	JP	C.0024			; enable slot
 
-;	 Subroutine __________________________
+;	 Subroutine initialize DiskBASIC
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4BE7:	LD	HL,(D.F349)
 	LD	(D.FC4A),HL
 	CALL	C$6A0E
@@ -568,14 +562,17 @@ C.4BE7:	LD	HL,(D.F349)
 	CALL	C.4C3F
 	CALL	C$4C21
 	CALL	C$565C
-;
+
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4C15:	LD	A,0C9H
+
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4C17:	LD	(D.F368),A
 	LD	(D$F36B),A
 	LD	(D$F36E),A
@@ -584,6 +581,7 @@ C$4C17:	LD	(D.F368),A
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4C21:	LD	(D$F2F1),HL
 	EX	DE,HL
 	LD	HL,I$4C8F
@@ -603,6 +601,7 @@ C$4C21:	LD	(D$F2F1),HL
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4C3F:	LD	HL,(D.FC4A)
 	OR	A
 	SBC	HL,BC
@@ -612,9 +611,10 @@ C.4C3F:	LD	HL,(D.FC4A)
 	CP	0C2H
 	JR	J$4C52
 
-;	 Subroutine __________________________
+;	 Subroutine allocate memory
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4C4F:	CALL	C.5604
 J$4C52:	RET	NC
 J.4C53:	LD	A,0CH	; 12 
@@ -629,15 +629,18 @@ J.4C53:	LD	A,0CH	; 12
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4C65:	LD	HL,I$FED0
 	LD	A,(HL)
 	CP	0C9H
 	RET	Z
 	LD	HL,D.FED5
 	LD	DE,I$4C81
-;	 Subroutine __________________________
+
+;	 Subroutine install handler
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4C72:	LD	(HL),0F7H
 	INC	HL
 	LD	A,(D.F348)
@@ -690,6 +693,7 @@ J$4CAA:	LD	L,A
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4CB8:	PUSH	BC
 	LD	(D.F33F),A
 	LD	HL,I.FB21
@@ -740,6 +744,7 @@ J$4CD7:	INC	HL
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4CFD:	LD	DE,I.FB21
 	LD	HL,I.FB29
 	LD	B,04H	; 4 
@@ -778,6 +783,7 @@ J$4D26:	INC	HL
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4D2C:	JP	NZ,C.001C
 	JP	(IX)
 
@@ -802,6 +808,7 @@ J$4D53:	CALL	C.4D5A
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4D5A:	CALL	C$4D85
 	CP	03H	; 3 
 	RET
@@ -809,6 +816,7 @@ C.4D5A:	CALL	C$4D85
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4D60:	PUSH	AF
 	LD	A,0DH	; 13 
 	CALL	C.4D96
@@ -820,6 +828,7 @@ C.4D60:	PUSH	AF
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4D6D:	PUSH	HL
 	PUSH	DE
 	LD	DE,(D.F34D)
@@ -832,6 +841,7 @@ C.4D6D:	PUSH	HL
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4D7C:	LD	A,(DE)
 	INC	DE
 	OR	A
@@ -842,6 +852,7 @@ C.4D7C:	LD	A,(DE)
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4D85:	PUSH	IX
 	PUSH	HL
 	LD	IX,I$0156
@@ -853,6 +864,7 @@ C$4D85:	PUSH	IX
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4D96:	PUSH	IX
 	LD	IX,I$00A2
 J$4D9C:	CALL	C.4DA2
@@ -862,6 +874,7 @@ J$4D9C:	CALL	C.4DA2
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4DA2:	PUSH	IY
 	LD	IY,(D.FCC0)
 	CALL	C.001C
@@ -881,6 +894,7 @@ C.4DA2:	PUSH	IY
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4DBA:	IN	A,(0A8H)
 	AND	0CH	; 12 
 	RRCA
@@ -905,9 +919,11 @@ C.4DBA:	IN	A,(0A8H)
 	OR	C
 	ADD	A,A
 	LD	HL,I$FD09
+
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4DDB:	LD	C,A
 	LD	B,00H
 	ADD	HL,BC
@@ -941,6 +957,7 @@ C.4DDB:	LD	C,A
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4E04:	PUSH	HL
 	PUSH	BC
 	IN	A,(0A8H)
@@ -950,9 +967,10 @@ C$4E04:	PUSH	HL
 	JR	Z,J.4E34
 	JR	J.4E2F
 
-;	 Subroutine __________________________
+;	 Subroutine get current slotid page 2
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C.4E11:	PUSH	HL
 	PUSH	BC
 	IN	A,(0A8H)
@@ -967,6 +985,7 @@ C.4E11:	PUSH	HL
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
+
 C$4E20:	PUSH	HL
 	PUSH	BC
 	IN	A,(0A8H)
@@ -988,7 +1007,8 @@ J.4E34:	POP	BC
 ;	 Subroutine __________________________
 ;	    Inputs  ________________________
 ;	    Outputs ________________________
-C.4E37:	AND	03H	; 3 
+
+C.4E37:	AND	03H
 	LD	C,A
 	LD	B,00H
 	LD	HL,D.FCC1

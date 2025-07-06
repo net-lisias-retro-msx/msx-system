@@ -390,12 +390,12 @@ J$4138:	LD	A,100			; number of phone book entries
 ;	     Outputs ________________________
 
 J$4141:	CALL	C$51B3			; initialize modem
-	LD	A,4
-	CALL	SNSMAT
+	LD	A,4			; keyboard row = 4
+	CALL	SNSMAT			; read keyboard row
 	AND	04H			; M key pressed ?
 	JR	Z,J$4156		; yep, disable
-	LD	A,6
-	CALL	SNSMAT
+	LD	A,6			; keyboard row = 6
+	CALL	SNSMAT			; read keyboard row
 	AND	04H			; GRAPH key pressed ?
 	JR	NZ,J$415C		; nope, continue initialize
 J$4156:	DEC	A
@@ -1338,8 +1338,8 @@ C.465A:	CALL	C.45CB			; store screen color settings
 J$466D:	CALL	C.439D			; port open ?
 	JR	Z,J$4677		; nope,
 	LD	A,0FFH
-	LD	(D.62F1),A		; COMTERM with port already open
-J$4677:	PUSH	HL
+	LD	(D.62F1),A		; COMTERM started with port already open
+J$4677:	PUSH	HL			; store BASIC pointer
 J$4678:	CALL	C.5053			; close all I/O channels
 	XOR	A
 	LD	H,A
@@ -1348,10 +1348,10 @@ J$4678:	CALL	C.5053			; close all I/O channels
 	LD	(D.7EFC),A		; duplex mode = full
 	CALL	C.5E83			; MODEM.LINSEL (connect to modem)
 	CALL	C.4736			; comterm
-	POP	HL
+	POP	HL			; restore BASIC pointer
 	JR	NC,J$4690
-	SUB	3
-	RET	Z
+	SUB	3			; COMTERM suspended ?
+	RET	Z			; yep, quit
 J$4690:	XOR	A
 	INC	A			; connect to phone
 	JP	C.5E83			; MODEM.LINSEL
@@ -1662,7 +1662,7 @@ J.4850:	CALL	NZ,C.48D1
 	CP	18H			; SELECT key pressed ?
 	JR	Z,J$487C		; yep,
 	CP	20H			; SPACE key pressed ?
-J$487C:	CALL	Z,C$4AD9		; yep, check special keys
+J$487C:	CALL	Z,C$4AD9		; yep, check and handle special keys
 J$487F:	CALL	C.6000			; inter segment call (EI)
 	DEFB	1
 	DEFW	C.4046
@@ -2060,13 +2060,13 @@ C.4AC5:	CALL	C.43A3			; to upper
 	ADD	A,10
 	RET
 
-;	  Subroutine __________________________
+;	  Subroutine check and handle special keys
 ;	     Inputs  ________________________
 ;	     Outputs ________________________
 
 C$4AD9:	LD	H,A			; store key
-	LD	A,6
-	CALL	SNSMAT
+	LD	A,6			; keyboard row = 6
+	CALL	SNSMAT			; read keyboard row
 	LD	L,A
 	LD	A,H			; restore key
 	CP	20H			; SPACE pressed ?
@@ -3901,23 +3901,23 @@ C.548E:	LD	A,(D.6083)
 	LD	(HL),E			; store mode
 	XOR	A
 	INC	HL
-	INC	HL
+	INC	HL			; +2
 	LD	(HL),A
-	INC	HL
-	LD	(HL),A
-	INC	HL
-	INC	HL
-	INC	HL
+	INC	HL			; +3
 	LD	(HL),A
 	INC	HL
 	INC	HL
-	LD	(HL),A
+	INC	HL			; +6
+	LD	(HL),A			; clear FL.BPS
+	INC	HL
+	INC	HL			; +8
+	LD	(HL),A			; clear FL.OPS
 	CALL	C$520E			; clear flags and receive buffer
 	LD	HL,D.6092
 	LD	A,(D.62F1)
-	OR	A			; COMTERM with port already open ?
+	OR	A			; COMTERM started with port already open ?
 	LD	A,0
-	LD	(D.62F1),A		; reset COMTERM with port already open
+	LD	(D.62F1),A		; reset COMTERM started with port already open
 	JR	Z,J$54D5		; nope,
 	LD	A,(D.6082)
 	BIT	1,A			; answer mode ?
@@ -4075,8 +4075,8 @@ J$559D:	CALL	C.52E1			; write NCU register 0
 
 C.55A2:	PUSH	HL
 	LD	A,(D.62F1)
-	OR	A
-	JR	NZ,J.55CC
+	OR	A			; COMTERM started with port already open ?
+	JR	NZ,J.55CC		; yep, skip
 	LD	HL,(D.6088)		; pointer to FCB
 	LD	A,(HL)
 	CP	2                       ; sequential output mode ?
